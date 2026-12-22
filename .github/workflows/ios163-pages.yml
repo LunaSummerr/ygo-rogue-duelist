@@ -77,6 +77,22 @@ jobs:
               p.write_text(s, encoding='utf-8')
               print('patched', name)
           PY
+      - name: Fix the offline download (two relic pictures have a # in their name)
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('tools/pwa/pwa-sw.js');s=p.read_text(encoding='utf-8')
+          def sub(old,new,count=1):
+              global s
+              assert s.count(old)==count,(old[:50],s.count(old))
+              s=s.replace(old,new)
+          sub("const root=new URL('./',self.location.href);",
+              "const root=new URL('./',self.location.href);\n// File names with # ? % must be escaped, or the address points at a different file (GitHub Pages answers 404).\nconst addr=path=>new URL(path.replace(/[#?%]/g,c=>encodeURIComponent(c)),root);")
+          sub("new URL(path,root).href","addr(path).href",3)
+          sub("if(!response.ok)throw Error(`${new URL(href).pathname}: ${response.status}`);",
+              "if(response.status===404)return null;\n   if(!response.ok)throw Error(`${new URL(href).pathname}: ${response.status}`);")
+          p.write_text(s,encoding='utf-8');print('patched',p)
+          PY
       - name: Build the web app
         run: |
           python3 -B tools/build_android.py --sync-only
