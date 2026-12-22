@@ -1,0 +1,96 @@
+# Builds Yu-Gi-Oh! Rogue Duelist for iOS 16.3 and older and publishes it on your own GitHub Pages address.
+# Put this file in your fork at .github/workflows/ios163-pages.yml, then run it from the Actions tab.
+name: Build iOS 16.3 fix and publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Pillow
+        run: pip install pillow
+      - name: Fetch the card scripts
+        run: git submodule update --init --depth 1
+      - name: Replace the regular expressions that Safari before 16.4 cannot read
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          root = pathlib.Path('android/web')
+          EDITS = {
+           'random-text.js': [
+            (r"""const CUT=/(?:[:;](?=\s|$)|(?<!\b(?:max|min))\.(?=\s|$)|, then(?= )|, and if you do,(?= ))\s*/g;""",
+             r"""const CUT=/(?:[:;](?=\s|$)|\.(?=\s|$)|, then(?= )|, and if you do,(?= ))\s*/g;"""),
+            (r"""while((m=CUT.exec(masked))){
+          """,
+             r"""while((m=CUT.exec(masked))){
+            // "(max. 3)" is no sentence end (old Safari has no lookbehind, so this is checked here)
+            if(m[0].charCodeAt(0)===46&&/\b(?:max|min)$/.test(masked.slice(0,m.index))){CUT.lastIndex=m.index+1;continue}
+          """),
+           ],
+           'effect-chooser.js': [
+            (r"""line.split(marked?/(?=[①-⑳])/:/(?<=。)/)""",
+             r"""(marked?line.split(/(?=[①-⑳])/):(line.match(/[^。]*。|[^。]+$/g)||[line]))"""),
+            (r"""part.split(/(?<=[.!?]["')]?)\s+(?=["(●①-⑳A-Z])/)""",
+             r"""part.replace(/([.!?]["')]?)\s+(?=["(●①-⑳A-Z])/g,"$1\uE000").split("\uE000")"""),
+           ],
+           'pack-summary.js': [
+            (r"""(?<![\\w"-])${ONE_TYPE}""", r"""(?:^|[^\\w"-])${ONE_TYPE}"""),
+           ],
+           'mod-merge.js': [
+            (r"""/(?<![A-Za-z0-9_.])c?(\d{4,9})(?![0-9])/g""", r"""/(?:^|[^A-Za-z0-9_.])c?(\d{4,9})(?![0-9])/g"""),
+           ],
+           'card-links.js': [
+            (r"""before=cjk?'':'(?<![\\p{L}\\p{N}-])',""", r"""before='',"""),
+            (r"""return cache={lang,content,terms,names,re,quotes:QUOTES.length};""", r"""return cache={lang,content,terms,names,re,cjk,quotes:QUOTES.length};"""),
+            (r"""const {terms,names,re,quotes}=build(content);""", r"""const {terms,names,re,cjk,quotes}=build(content);"""),
+            (r"""for(const m of shown.matchAll(re)){""",
+             r"""const rx=new RegExp(re.source,re.flags);
+           for(let m;(m=rx.exec(shown));){
+            // A word must not touch a letter, digit or hyphen before it (old Safari has no lookbehind, so this is checked here).
+            if(!cjk&&m[1]===undefined&&/[\p{L}\p{N}-]$/u.test(shown.slice(0,m.index))){rx.lastIndex=m.index+(m[0].codePointAt(0)>0xffff?2:1);continue}"""),
+           ],
+          }
+          for name, edits in EDITS.items():
+              p = root / name
+              s = p.read_text(encoding='utf-8')
+              for old, new in edits:
+                  assert s.count(old) == 1, (name, s.count(old), old[:60])
+                  s = s.replace(old, new)
+              p.write_text(s, encoding='utf-8')
+              print('patched', name)
+          PY
+      - name: Build the web app
+        run: |
+          python3 -B tools/build_android.py --sync-only
+          python3 -B tools/build_pwa.py --output web-out
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web-out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
