@@ -361,7 +361,9 @@ def material_table() -> str:
 def tribute_fusion() -> str:
     """Rapid Morph: a summon procedure on each Level 6 or lower Fusion Monster in the Extra Deck (each_card, as Soul Fusion):
     Tribute 1 face-up monster you control that its text names as a material (by name, Type or Attribute); it is Fusion
-    Summoned with that monster as its only material."""
+    Summoned with that monster as its only material. A randomized Fusion Monster, whose materials are often any monster of a
+    Type, Attribute or Level, brings its own list (fusion_mats, randomizer.lua; RegalSeraph on Discord, 2026-12-28).
+    """
     from approved_relic_effects import each_card
 
     start, finish = each_card(
@@ -369,12 +371,15 @@ def tribute_fusion() -> str:
         "Duel.GetMatchingGroup(Card.IsType,0,LOCATION_EXTRA,0,nil,TYPE_FUSION)",
     )
     return f"""do local D=(_G and _G.Duel) or Duel {material_table()}
-local function mat(fc,c) local m=M[fc:GetOriginalCode()] if not m then return false end
+local function dealt(fc,c) for _,m in ipairs(fc.fusion_mats) do
+  if type(m)=="number" and c:IsCode(m) or type(m)=="function" and m(c,fc,SUMMON_TYPE_FUSION,0) then return true end end return false end
+local function mat(fc,c) if fc.fusion_mats then return dealt(fc,c) end
+ local m=M[fc:GetOriginalCode()] if not m then return false end
  for _,x in ipairs(m.c) do if c:IsCode(x) then return true end end
  return (m.r~=0 and c:IsRace(m.r)) or (m.a~=0 and c:IsAttribute(m.a)) end
 local function cand(c,fc,tp) return c:IsFaceup() and mat(fc,c) and c:IsReleasable() and c:IsCanBeFusionMaterial(fc) and D.GetLocationCountFromEx(tp,tp,c,fc)>0 end
 {start}
- if M[fc:GetOriginalCode()] and fc:IsLevelBelow({FUSION_LEVEL}) then
+ if (M[fc:GetOriginalCode()] or fc.fusion_mats) and fc:IsLevelBelow({FUSION_LEVEL}) then
  local e=Effect.CreateEffect(fc) e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_SPSUMMON_PROC) e:SetProperty(EFFECT_FLAG_UNCOPYABLE) e:SetRange(LOCATION_EXTRA) e:SetValue(SUMMON_TYPE_FUSION)
  e:SetCondition(function(e,c) if c==nil then return true end local tp=c:GetControler() return D.IsExistingMatchingCard(cand,tp,LOCATION_MZONE,0,1,nil,c,tp) end)
  e:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk,c)
@@ -604,22 +609,48 @@ def devil_price(run: Run) -> int:
     return min(DEVIL_MAX_PRICE, DEVIL_FIRST_PRICE * 2**bought)
 
 
-def devil_stock(run: Run, items: list, kept, rng: Rng = random) -> None:
-    """Deal with the Devil: each rolled relic slot (not a locked or guaranteed one, `kept`) becomes a shadow relic 1 time in 5.
-    The item is marked devil=True and priced devil_price."""
-    if not has(run, "deal_with_the_devil"):
-        return
+def shadow_pool(run: Run) -> list:
+    """The shadow relics Deal with the Devil may offer this run: fitting, and not owned."""
     import cursed_relics
     from content import ARTIFACTS
 
-    taken = {item["id"] for item in items}
-    pool = [
+    return [
         key
         for key in cursed_relics.approved()
         if key in ARTIFACTS
         and key not in run.get("artifacts", [])
         and cursed_relics.team_eligible(run, key)
     ]
+
+
+def locked_shadow_relics(run: Run) -> list:
+    """The shadow relics the player locked in the shop; the next stock offers them again."""
+    if not has(run, "deal_with_the_devil"):
+        return []
+    pool = shadow_pool(run)
+    banished = run.get("relic_banishes") or []
+    return [
+        key
+        for key in dict.fromkeys(run.get("relic_locks") or [])
+        if key in pool and key not in banished
+    ]
+
+
+def devil_items(run: Run, keys: list) -> list:
+    """Shop items for these shadow relics, at Deal with the Devil's current price."""
+    return [
+        dict(kind="artifact", id=key, price=devil_price(run), sold=False, devil=True)
+        for key in keys
+    ]
+
+
+def devil_stock(run: Run, items: list, kept, rng: Rng = random) -> None:
+    """Deal with the Devil: each rolled relic slot (not a locked or guaranteed one, `kept`) becomes a shadow relic 1 time in 5.
+    The item is marked devil=True and priced devil_price."""
+    if not has(run, "deal_with_the_devil"):
+        return
+    taken = {item["id"] for item in items}
+    pool = shadow_pool(run)
     for item in items:
         if item["kind"] != "artifact" or item["id"] in kept or item.get("sold"):
             continue
@@ -644,6 +675,7 @@ def devil_bought(run: Run, item: dict) -> None:
         ar.trim_to_copy_limit(run)
     ar.reconcile_turn_order(run)
     run["devil_bought"] = int(run.get("devil_bought", 0) or 0) + 1
+    __import__("relics_dec26").settle(run)  # Millennium Puzzlebox's copies
     for other in run.get("shop") or []:
         if other.get("devil") and not other.get("sold"):
             other["price"] = devil_price(run)

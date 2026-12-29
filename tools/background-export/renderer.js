@@ -150,10 +150,11 @@ function draw(stage) {
   }
   if (scene === "vortex-victory" || scene === "vortex-defeat") {
     // Shared geometry and motion; only the palette changes with the outcome.
+    // Each card's angle is part of its animation: Chrome drops a parent <g>'s rotation while the child animates.
     const radius = Math.hypot(viewWidth / 2, 250) * 1.2;
     art += `<g transform="translate(${viewWidth / 2} 250)"><g class="outcome-orbit">`;
     for (let i = 0; i < 26; i++)
-      art += `<g transform="rotate(${i * 137.5})"><g class="outcome-card ${i % 3 === 0 ? "accent" : ""}" style="--reach:${radius}px;--delay:-${(i * 28) / 26}s"><rect x="-16" y="-23" width="32" height="46" rx="2"/><rect x="-12" y="-19" width="24" height="38" rx="1"/></g></g>`;
+      art += `<g class="outcome-card ${i % 3 === 0 ? "accent" : ""}" style="--angle:${i * 137.5}deg;--reach:${radius}px;--delay:-${(i * 28) / 26}s"><rect x="-16" y="-23" width="32" height="46" rx="2"/><rect x="-12" y="-19" width="24" height="38" rx="1"/></g>`;
     art += "</g></g>";
   }
   stage.innerHTML = `<svg class="art" viewBox="0 0 ${viewWidth} 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${art}</svg><div class="veil"></div>`;

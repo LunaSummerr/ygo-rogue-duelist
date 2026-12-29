@@ -66,5 +66,8 @@ def test_old_crops_are_gone_and_unlinked():
         assert not any(f"relics/{card_id}.jpg" in page for page in pages), key
 
 
-def test_bottomless_draw_keeps_its_art():
-    assert _custom_art()["inkwell"] == "Bottomless Draw.png"
+def test_bottomless_draw_uses_its_placeholder_card_art():
+    # Placeholder until the user's own picture (user, 2026-12-27): Sasuke Samurai #3, the art with two big cards.
+    assert "inkwell" not in _custom_art()
+    assert content.ART_INFO["inkwell"]["art"] == "Sasuke Samurai #3"
+    assert (RELIC_ART / "77379481.jpg").exists()

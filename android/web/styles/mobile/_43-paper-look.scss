@@ -356,8 +356,12 @@
   border-color: #ffffff !important;
   box-shadow: none !important;
 }
+/* Past phases: dark grey on full paper, marked by a dashed edge instead of fading the whole pill. The shared 0.78
+   opacity left them at 1.8-2.6 : 1 (smoke test 2026-12-25, item 7); this is about 7 : 1. */
 :root[data-duel-theme="paper"] .duel .phases button:disabled:not(.active) {
-  color: #8a8a8a !important;
+  color: #555555 !important;
+  opacity: 1 !important;
+  border-style: dashed !important;
 }
 :root[data-duel-theme="paper"] .duel .zone {
   background: #ffffff12 !important;
@@ -789,7 +793,10 @@
   background: transparent !important;
   border-radius: 0 !important;
 }
-:root[data-duel-theme="paper"] .routes .opponent .encounter-reveal {
+:root[data-duel-theme="paper"]
+  .routes
+  .opponent
+  :is(.encounter-reveal, .reveal-question) {
   background: var(--ink) !important;
   background-image: none !important;
   border: 2px solid var(--ink) !important;
@@ -800,7 +807,8 @@
   .routes
   .opponent
   .encounter-reveal
-  :is(span, b, strong, small, em) {
+  :is(span, b, strong, small, em),
+:root[data-duel-theme="paper"] .routes .opponent .reveal-question p {
   color: #ffffff !important;
 }
 /* Floating panels sit outside the shared modal. */

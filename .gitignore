@@ -62,6 +62,7 @@ __pycache__/
 /android/web/public/sound/
 /android/web/public/textures/
 /android/web/public/campaign-files.json
+/android/web/public/campaign-pyc.zip
 /android/web/public/content.json
 /android/web/public/build.json
 /android/web/src/generated/system-strings.js

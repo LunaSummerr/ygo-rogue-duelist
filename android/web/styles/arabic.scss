@@ -102,6 +102,46 @@ html[lang="ar"]
   unicode-bidi: plaintext;
 }
 
+/* Headings, buttons and short descriptions keep their place in the left-to-right layout; only the words inside them read
+   right-to-left, so a closing "." or "!" and a Latin name land where an Arabic reader expects them. The body starts its
+   text on the left by name, because the default `start` would move these texts to the right edge. */
+html[lang="ar"] body {
+  text-align: left;
+}
+
+html[lang="ar"]
+  :is(
+    h1,
+    h2,
+    h3,
+    h4,
+    a,
+    button,
+    label,
+    legend,
+    summary,
+    small,
+    button > b,
+    button > strong,
+    button > span,
+    .mod-restart > span,
+    .mod-warning > b,
+    .relic-banish-request > b,
+    .shadow-victory-seal > span
+  ) {
+  unicode-bidi: plaintext;
+}
+
+/* The line at the foot of the main menu is centred and names EDOPro in the middle of the Arabic words. */
+html[lang="ar"] .title > small {
+  unicode-bidi: plaintext;
+}
+
+/* The "New" badge on a card: Arabic dots hang below the letters, where its Latin line height cuts them off. */
+html[lang="ar"] .cardbtn .new-card-marker {
+  line-height: 1.8;
+}
+
 /* The duel screen as a whole stays left-to-right so the board geometry never flips. */
 html[lang="ar"] .duel {
   direction: ltr;

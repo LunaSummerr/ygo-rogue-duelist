@@ -3,6 +3,7 @@
 // (backend) and sends the guest (seat 1) its view; during a duel both devices run their own TagDuel (tag-duel.js) from
 // one shared log of answers. Created by tag-ui.js, collector-ui.js and spectate-ui.js (spectators use the exports below
 // to check the host).
+import { playUISound } from "../audio/ui-sounds.js";
 import { partnerSleeve } from "../cosmetics/sleeves.js";
 import { phaseCheckpoint } from "../core/state-update.js";
 import {
@@ -21,6 +22,7 @@ import { TagPeer } from "./tag-peer.js";
 import { TagDuel } from "../engine/tag-duel.js";
 import { M } from "../engine/duel.js";
 import { replayVersion } from "../generated/replay-version.js";
+import { findDuelist } from "../replays/replay-files.js";
 import { modsInfo } from "../mods/mod-loader.js";
 import { isDuelAdmin, isRunAdmin, showAdminText } from "./room-admin.js";
 import {
@@ -75,6 +77,8 @@ const PROTOCOL = 5,
 // The game's content (2.2 MB as JSON) never changes after loading, so each Tag session reuses its hash (2026-11-09).
 // A partner's mod list is shown with at most this many names.
 const MAX_PARTNER_MODS = 20;
+// assets/sfx sound played to the host when a guest joins its room (reward-ding.wav, a short bright chime).
+const PARTNER_JOINED_SOUND = "reward-ding";
 // The guest waits at most this long for a finished duel's last animations before the next screen.
 const LAST_ANIMATIONS_MS = 15000;
 // Leaving waits at most this long for the partner's acknowledgement.
@@ -366,6 +370,7 @@ export class TagSession {
       profile: this.profile,
       version: PROTOCOL,
       build: replayVersion,
+      finaleDecks: true, // knows the final duel's deck step (tag-finale.js); older games start that duel at once
       contentHash: await this.contentHash,
       modHash: modsInfo().hash,
       mods: modsInfo().mods.map((mod) => `${mod.name} v${mod.version}`),
@@ -508,6 +513,7 @@ export class TagSession {
       return;
     }
     if (message.kind === "hello") {
+      this.partnerFinaleDecks = message.finaleDecks === true;
       // The partner's card sleeve (sleeves.js), checked against the profile they sent; a cosmetic, never stored.
       this.partnerSleeve = partnerSleeve(this.content, message);
       // Their shiny cards (shiny-cards.js) from the same profile; shiny-cards.js cleans the list before use.
@@ -537,6 +543,13 @@ export class TagSession {
         this.tell(await this.greeting(true));
         this.sendChatHistory();
       }
+      // Pending input 2026-12-27, item 53: the host hears a chime when someone joins the room's code (a lobby seat).
+      if (
+        !this.connected &&
+        this.seat === 0 &&
+        (!this.active || this.view?.phase === "lobby")
+      )
+        playUISound(PARTNER_JOINED_SOUND);
       this.partnerLeft = false;
       this.connected = true;
       try {
@@ -993,7 +1006,7 @@ export class TagSession {
     if (request.action === "flag-submit") {
       const capture = this.behaviourCaptures?.get(request.value?.token);
       if (!capture || capture.context.seat !== seat)
-        throw Error("That report expired. Open Flag behaviour again.");
+        throw Error("That report expired. Open Send a Flag again.");
       if (capture.result) return capture.result;
       capture.result = await uploadBehaviour(
         capture,
@@ -1024,7 +1037,11 @@ export class TagSession {
     }
     // A guest outbox saved by an older page. Duel answers now travel in the log.
     if (request.action === "duel-response") return { ok: true, stale: true };
-    const result = await this.backend("tag-command", { seat, request });
+    // The final duel's deck step needs both games to know it (tag_campaign.start_finale_decks).
+    const result = await this.backend("tag-command", {
+      seat,
+      request: { ...request, finaleDecks: !!this.partnerFinaleDecks },
+    });
     await this.broadcast();
     // A shared purchase runs when the second player presses Buy, so it opens both players' packs.
     const event = result.result;
@@ -1046,6 +1063,17 @@ export class TagSession {
         }
       }
     return result.result;
+  }
+  // Host: the partner's time to get ready for the final duel ran out and their game sent no deck (tag-finale.js).
+  finishPartnerDeck() {
+    return this.enqueue(() =>
+      this.perform(1, {
+        id: crypto.randomUUID(),
+        revision: this.view.revision,
+        action: "finale-time-up",
+        value: null,
+      }),
+    );
   }
   // Random Packs in Tag (2026-11-16): the host's views carry each player's pack seeds (view.randomBoosters); both
   // devices build the same cards from them before a view, a pack opening or a duel needs them.
@@ -1085,6 +1113,17 @@ export class TagSession {
       this.onPacks(event),
     );
   }
+  // Keeps who plays this duel with its replay, for the pictures in Collection > Replays.
+  noteDuelists() {
+    const record = this.engine.replayRecord,
+      characters = this.content.characters;
+    if (!record || !characters) return;
+    record.meta = {
+      teams: this.engine.tagNames.map((side) =>
+        side.map((name) => findDuelist(characters, null, name)),
+      ),
+    };
+  }
   async startEngine(config) {
     await this.randomLoad;
     this.engine = this.duelFactory
@@ -1095,6 +1134,7 @@ export class TagSession {
         ]).init();
     this.randomCards?.prepare?.(this.engine);
     this.engine.startTag(config);
+    this.noteDuelists();
     this.duelSeed = config.seed;
     this.log = [];
     this.resyncs = 0;

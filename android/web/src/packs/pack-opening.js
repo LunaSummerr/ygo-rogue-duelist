@@ -1,6 +1,7 @@
 // The pack-opening screen shown after a pack is won or bought (imported by mobile.js, draft-ui.js and tag-ui.js). Presentation only.
 import { forcedUltra as ULTRA_RARE, shineOf } from "./ultra-rarity.js";
 import { shinyFoil } from "../cosmetics/shiny-cards.js";
+import { fitPulls } from "./pull-layout.js";
 // CSS classes for a card's rarity (rare / super-rare / ultra / secret); styles are in mobile.css
 const shineClass = (shine) =>
   `${shine.rare ? "rare" : ""} ${shine.superRare ? "super-rare" : ""} ${shine.ultra ? "ultra" : ""} ${shine.secret ? "secret" : ""}`;
@@ -98,6 +99,7 @@ export function openPacks({
   let index = 0,
     revealed = 0,
     timers = [],
+    stopFitting = () => {},
     closed = false,
     opening = false,
     jackpot = false;
@@ -118,6 +120,7 @@ export function openPacks({
     if (closed) return;
     closed = true;
     clear();
+    stopFitting();
     stopSound();
     dialog.close();
     dialog.remove();
@@ -263,8 +266,10 @@ export function openPacks({
     dialog.querySelector(".pack-open-all")?.remove();
     // Puts the cards face down on the stage, then turns them over one by one (REVEAL_GAP_MS apart before the stretch).
     const deal = () => {
-      dialog.querySelector(".pack-stage").innerHTML =
-        `<div class="pack-reveal-dust" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div><div class="pack-pulls">${ids().map(cardMarkup).join("")}</div>`;
+      const stage = dialog.querySelector(".pack-stage");
+      stage.innerHTML = `<div class="pack-reveal-dust" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div><div class="pack-pulls">${ids().map(cardMarkup).join("")}</div>`;
+      stopFitting();
+      stopFitting = fitPulls(stage, stage.querySelector(".pack-pulls"));
       dialog.querySelector(".pack-skip").hidden = false;
       if (!instant) ids().forEach((_, i) => later(revealOne, 200 + i * 210));
     };

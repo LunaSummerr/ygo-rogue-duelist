@@ -147,17 +147,26 @@ it("reads an old single value (a card link, an older state) as a list of one", (
   openDialog.close();
 });
 
-it("toggles the quick Monster / Spell / Trap buttons, and All clears them", () => {
+// User, Dec 28: the quick buttons switch; the frame window still takes several.
+it("switches between the quick Monster / Spell / Trap buttons, and All clears them", () => {
   press("quick-frame", { frame: "monster" });
   press("quick-frame", { frame: "spell" });
-  expect(searches[KEY].frame).toEqual(["monster", "spell"]);
+  expect(searches[KEY].frame).toEqual(["spell"]);
   expect(deckQuickTypes(KEY)).toContain(
     'data-frame="spell" aria-pressed="true"',
   );
   expect(deckQuickTypes(KEY)).toContain('data-frame="" aria-pressed="false"');
   expect(matchesDeckFilters(SPELL, searches[KEY])).toBe(true);
+  // A second tap on the button that is on shows everything again.
+  press("quick-frame", { frame: "spell" });
+  expect(searches[KEY].frame).toBeUndefined();
+  press("frame");
+  openDialog.tap("monster");
+  openDialog.tap("spell");
+  openDialog.close();
+  expect(searches[KEY].frame).toEqual(["monster", "spell"]);
   press("quick-frame", { frame: "monster" });
-  expect(searches[KEY].frame).toEqual(["spell"]);
+  expect(searches[KEY].frame).toEqual(["monster"]);
   press("quick-frame", { frame: "" });
   expect(searches[KEY].frame).toBeUndefined();
   expect(deckBarFiltered(KEY)).toBe(false);
@@ -166,8 +175,21 @@ it("toggles the quick Monster / Spell / Trap buttons, and All clears them", () =
 it("starts from the editor's older type tab, and clears it", () => {
   tab = "Monster";
   press("quick-frame", { frame: "trap" });
-  expect(searches[KEY].frame).toEqual(["monster", "trap"]);
+  expect(searches[KEY].frame).toEqual(["trap"]);
   expect(tab).toBe("All");
+  tab = "Monster";
+  delete searches[KEY];
+  press("quick-frame", { frame: "monster" });
+  expect(searches[KEY].frame).toBeUndefined();
+  expect(tab).toBe("All");
+});
+
+it("shows a greyed-out card on the two card boxes while they are off", () => {
+  const html = deckBarBoxes(KEY);
+  expect(html).toContain('class="frame-face f-monster off"');
+  expect(html).toContain('class="frame-face f-spell-trap off"');
+  searches[KEY] = { effects: [], frame: ["trap"] };
+  expect(deckBarBoxes(KEY)).toContain('class="frame-face f-trap"');
 });
 
 it("shows how many values a box holds, and a right-click resets that box only", () => {

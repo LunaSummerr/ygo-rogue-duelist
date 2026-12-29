@@ -1,5 +1,5 @@
-// The list of visual effects a player can switch off, and the switch state. Imported by duel-motion.js, juice.js and
-// mobile.js.
+// The list of visual effects a player can switch off, the switch state and the presets that set them all. Imported by
+// duel-motion.js, juice.js and mobile.js.
 // Visual effects each player can switch off in Settings → Effects. Stored as settings.effectsOff, so everything is
 // on by default. An effect that is off does no work at all; none of them changes duel pacing or rules.
 export const VISUAL_EFFECTS = [
@@ -48,6 +48,55 @@ function paint() {
       off.has(key) || forced.has(key),
     );
 }
+// One tap for every switch of Settings › Effects (user, 2026-12-25, UI ideas 81.1): [id, title, what it means].
+// Calm keeps everything that neither shakes, flashes nor burns; Off switches the whole tab off.
+export const EFFECT_PRESETS = [
+  ["everything", "Everything", "All effects on"],
+  ["calm", "Calm", "No shake, flashes or flames"],
+  ["off", "Off", "Smoothest on old phones"],
+];
+const CALM_OFF = [
+  "flames",
+  "shake",
+  "impact",
+  "lp",
+  "summon",
+  "particles",
+  "vibration",
+];
+// The effects a preset turns off.
+const presetOff = (id) =>
+  id === "off"
+    ? VISUAL_EFFECTS.map(([key]) => key)
+    : id === "calm"
+      ? CALM_OFF
+      : [];
+// The settings a preset stands for (spinEffects is the tab's one switch that is not a visual effect).
+export const presetSettings = (id) => ({
+  effectsOff: presetOff(id),
+  spinEffects: id !== "off",
+});
+// The preset the settings match, or null. offered: the effects this device has a switch for; the others do not count.
+export function matchingPreset(settings, offered) {
+  const matches = ([id]) => {
+    const preset = presetSettings(id);
+    return (
+      preset.spinEffects === (settings.spinEffects !== false) &&
+      offered.every(
+        (key) =>
+          preset.effectsOff.includes(key) ===
+          (settings.effectsOff || []).includes(key),
+      )
+    );
+  };
+  return EFFECT_PRESETS.find(matches)?.[0] ?? null;
+}
+// The three preset buttons; chosen: the id matchingPreset found.
+export const effectPresetsMarkup = (chosen) =>
+  `<div class="effect-presets" role="group" aria-label="Effects">${EFFECT_PRESETS.map(
+    ([id, title, text]) =>
+      `<button type="button" data-do="effect-preset" data-preset="${id}" aria-pressed="${id === chosen}"><b>${title}</b><small>${text}</small></button>`,
+  ).join("")}</div>`;
 // Loads the saved list from settings.effectsOff.
 export function applyEffectOptions(list) {
   off = new Set(Array.isArray(list) ? list : []);

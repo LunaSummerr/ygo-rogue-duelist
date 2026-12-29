@@ -111,7 +111,7 @@
  {"term": "Bounty", "note": "GAME: bonus objective in a run"},
  {"term": "Duel Look", "note": "GAME: visual theme of the duel board"},
  {"term": "Chain button: Always / Sometimes / Never", "note": "GAME: when the game asks you to chain"},
- {"term": "Flag behaviour", "note": "GAME: report a CPU or rules problem"},
+ {"term": "Send a Flag", "note": "GAME: report a CPU or rules problem"},
  {"term": "Cloud save", "note": "GAME: online save code"},
  {"term": "Achievement", "note": "GAME: unlockable goal"},
  {"term": "Unlock", "note": "GAME: unlock a character, booster, etc."},

@@ -29,6 +29,7 @@ os.chdir(ROOT)
 import campaign as g  # noqa: E402
 import challenge_levels
 import content  # noqa: E402
+import mod_blocks
 import randomizer
 import relic_fusions
 from artifact_text import description  # noqa: E402
@@ -97,6 +98,15 @@ def cards():
         ]
         for card in g.CARDS
     ]
+
+
+def card_setcodes():
+    """{card ID: set codes} of the game cards in an archetype: a mod can add more, up to EDOPro's 4 a card."""
+    return {
+        str(card["id"]): card["data"]["setcodes"]
+        for card in g.CARDS
+        if card["data"].get("setcodes")
+    }
 
 
 def tokens():
@@ -711,6 +721,8 @@ def blocks():
             # per turn."): no text of their own, so the Maker's blocks read "opt" without a label (Dec 8).
             # Timings and forced timings: the game writes "You can ..." after a timing unless it is forced (Dec 8).
             # forced as the Lua plays it (a timing with no R.Event entry of its own keeps the block's flag)
+            if spec.get("mod"):
+                rows[-1]["label"] = mod_blocks.BLOCKS[key]["label"]
             if cat == "conds" and spec.get("kind") == "event":
                 rows[-1]["event"] = True
                 if LUA_FORCED.get(key, spec.get("forced")):
@@ -723,7 +735,7 @@ def blocks():
     return categories
 
 
-SEARCH_ZONES = ["deck", "gy", "deck_gy", "banished"]
+SEARCH_ZONES = ["deck", "gy", "deck_gy", "banished", "gy_banished"]
 SUMMON_ZONES = [
     "hand",
     "deck",
@@ -733,8 +745,10 @@ SUMMON_ZONES = [
     "deck_hand",
     "hand_gy",
     "deck_hand_gy",
+    "gy_banished",
+    "extra",
 ]
-TARGET_ZONES = ["mzone", "st", "field", "gy", "banished", "field_gy"]
+TARGET_ZONES = ["mzone", "st", "field", "gy", "banished", "field_gy", "gy_banished"]
 MOVE_ZONES = [
     "mzone",
     "st",
@@ -747,11 +761,33 @@ MOVE_ZONES = [
     "hand_gy",
     "hand_field",
     "field_gy",
+    "hand_field_gy",
+    "gy_banished",
+    "extra",
+]
+# Where a moving block can send its cards (randomizer.lua): the last three are for mods only.
+DESTINATIONS = [
+    "destroy",
+    "banish",
+    "hand",
+    "grave",
+    "deck",
+    "decktop",
+    "facedown",
+    "defense",
+    "attack",
+    "toggle",
+    "deckbottom",
+    "banish_down",
+    "give",
 ]
 
 # Extra block settings, labels and texts only the Maker needs (blocks() adds them; see the comments there).
 MOD_PARAMS = {
-    ("acts", "stat_mod_all"): {"duration": list(randomizer.STAT_DURATIONS)},
+    **{
+        ("acts", key): {"duration": list(mod_blocks.DURATIONS["labels"])}
+        for key in mod_blocks.DURATIONS["blocks"]
+    },
     # What "destroy all cards on the field, except ..." keeps (randomizer.lua real_sel); all empty: all other cards
     # (Puddin' on Discord, Dec 11: Demise). '' and False first, so a new block starts with none of them set.
     ("acts", "destroy_all_except_sel"): {
@@ -775,10 +811,14 @@ MOD_PARAMS = {
             "ss_optional",
         )
     },
-    ("acts", "move_select"): {"zone": MOVE_ZONES, "up_to": [False]},
-    ("acts", "move_all"): {"zone": MOVE_ZONES},
+    ("acts", "move_select"): {
+        "zone": MOVE_ZONES,
+        "to": DESTINATIONS,
+        "up_to": [False],
+    },
+    ("acts", "move_all"): {"zone": MOVE_ZONES, "to": DESTINATIONS},
     # a target is never in the Deck (official rules): targeting blocks keep to the field, the GY and the banished cards
-    ("acts", "move_target"): {"zone": TARGET_ZONES},
+    ("acts", "move_target"): {"zone": TARGET_ZONES, "to": DESTINATIONS},
     ("acts", "ss_target"): {"zone": ["gy", "banished"]},
     # Tribute Summoned by Tributing N monsters (user, Dec 12): ticked, a forced trigger ("ATK becomes N").
     ("conds", "tribute_summoned_n"): {"mandatory": [False]},
@@ -1268,6 +1308,7 @@ def main(target):
         format=1,
         version=(ROOT / "VERSION").read_text().strip(),
         cards=cards(),
+        cardSetcodes=card_setcodes(),
         packs=[
             dict(
                 id=pack["id"],
@@ -1316,7 +1357,9 @@ def main(target):
         effectKinds=effect_kinds(),
         blocks=blocks(),
         # A die range's own costs and limits (randomizer.BAND_COSTS; mod_hooks.band_extras_problem), Dec 8.
-        statDurations=randomizer.STAT_DURATIONS,
+        statDurations=mod_blocks.DURATIONS["words"],
+        # The Mod Maker's own blocks: settings, defaults and texts (data/mod-blocks.json).
+        modBlocks=mod_blocks.maker_data(),
         dieResults=dict(
             costs=list(randomizer.BAND_COSTS),
             once=randomizer.BAND_ONCE,
@@ -1364,7 +1407,8 @@ def main(target):
     )
     lua = Path(target).parent.parent / "game/lua"
     lua.mkdir(parents=True, exist_ok=True)
-    (lua / "randomizer.lua").write_text(scripts["randomizer.lua"], encoding="utf8")
+    for name in ("randomizer.lua", "mod-blocks.lua"):
+        (lua / name).write_text(scripts[name], encoding="utf8")
     code = relic_code()
     Path(target).with_name("relic-code.json").write_text(
         json.dumps(code, ensure_ascii=False, separators=(",", ":")), encoding="utf8"

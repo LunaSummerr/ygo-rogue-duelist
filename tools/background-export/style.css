@@ -465,14 +465,14 @@ dialog.game-vector-host {
 }
 @keyframes gv-outcome-card {
   0% {
-    transform: translateX(0) rotate(34deg);
+    transform: rotate(var(--angle)) translateX(0) rotate(34deg);
     opacity: 0;
   }
   45% {
     opacity: 0.28;
   }
   100% {
-    transform: translateX(var(--reach)) rotate(34deg);
+    transform: rotate(var(--angle)) translateX(var(--reach)) rotate(34deg);
     opacity: 0;
   }
 }

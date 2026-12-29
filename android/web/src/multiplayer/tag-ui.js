@@ -43,6 +43,7 @@ import { revealPrice } from "../relics/jar-relics.js";
 import {
   deckMinimum,
   deckMaximum,
+  mainDeckCount,
   fixedDeck,
   overCopyLimit,
   tapLimit,
@@ -54,6 +55,22 @@ import { playUISound, playRerollSound } from "../audio/ui-sounds.js";
 import { bossNameVoice } from "../duel/juice.js";
 
 import { roomCodeControl } from "./room-code.js";
+import {
+  CODE_JOIN,
+  CODE_WATCH,
+  CODE_LENGTH,
+  cleanCode,
+  codeField,
+  focusCodeField,
+  isCode,
+} from "./code-field.js";
+import {
+  choiceToLevel,
+  firstHostSlot,
+  levelChoiceOf,
+  tagHostMarkup,
+  tagLevelRow,
+} from "./tag-host.js";
 
 import {
   characterEntrance,
@@ -71,9 +88,8 @@ import { coinLabel } from "../shop/coin-label.js";
 import {
   rememberedLevel,
   alternateUnlocked,
-  unlockedLevel,
 } from "../campaign/difficulty-preference.js";
-import { tagModeOptions, canSkipShadow } from "../mods/mod-modes-ui.js";
+import { canSkipShadow } from "../mods/mod-modes-ui.js";
 
 import {
   encounterPortrait,
@@ -81,14 +97,16 @@ import {
   shopCategoryAttrs,
   shopCategoryHint,
   hasSpyglass,
-  bossBanner,
   bossRerollPrice,
   playEncounterReveal,
   playPortraitReveal,
-  revealCost,
-  revealCostLabel,
   swordsIcon,
 } from "../campaign/encounter-reveal.js";
+import {
+  acceptReveal,
+  askReveal,
+  redrawTile,
+} from "../campaign/reveal-question.js";
 
 import { shopRerollPrice, lastPlayed } from "../packs/experience-ui.js";
 
@@ -134,10 +152,21 @@ import { pendingRelicChoice } from "../relics/choice-relics-ui.js";
 
 import { TagSession } from "./tag-session.js";
 import {
-  listingFields,
+  FinaleClock,
+  clockMarkup,
+  clockText,
+  deckDraftKey,
+  deckLocked,
+  finaleDecksMarkup,
+  finaleDecksOpen,
+  finaleInSetup,
+  tagDeckEditable,
+} from "./tag-finale.js";
+import {
   listingBody,
+  setListed,
   RoomBrowser,
-  LIST_REFRESH,
+  afterListRefresh,
 } from "./room-list.js";
 import { replayVersion } from "../generated/replay-version.js";
 import { roomVersion } from "../mods/mod-loader.js";
@@ -200,10 +229,14 @@ const TAG_DECK_SORTS = [
   "ATK",
   "DEF",
   "Level",
+  "Randomized",
   "Oldest",
 ];
 // The scrolling deck area (see the note above).
 const tagDeckArea = (root) => root?.querySelector(".tag-deck-scroll");
+// Search key of the trade screen's card search (TheLarvi, Discord Dec 25; user, 2026-12-27): names, effect text and the
+// usual search-window filters, on top of the filter tabs. Cleared for each new trade.
+const TRADE_SEARCH = "tag-trade";
 // The trade grid scrolls in .tag-deck-scroll itself, which the deck scrollers skip, so a tap sent it to the top
 // (Mugen101, Discord 2026-11-08). Every redraw keeps its place; a filter change starts at the top.
 const tradeScroller = (root) =>
@@ -221,8 +254,8 @@ const esc = (value) =>
 // Title and body of the 'too many copies' pop-up; `over` is the list of cards over their limit, each with its own `limit`.
 const copyLimitTitle = (over) =>
   over[0].limit === 1 ? "Only 1 copy of each card" : "Too many copies";
-const copyLimitBody = (over) =>
-  `<p>${over.some((entry) => entry.limit !== over[0].limit) || over[0].limit === 0 || over[0].limit === 2 ? "Your Deck rules allow fewer copies of these cards." : over[0].limit === 1 ? "Singleton Pact: your Deck can contain only 1 copy of each card." : `Your Deck can contain at most ${over[0].limit} copies of a card.`}</p><ul class="copy-limit-list">${over.map((entry) => `<li><b>${entry.count} ×</b> ${esc(entry.name)}${entry.limit !== 3 ? ` (at most ${entry.limit})` : ""}</li>`).join("")}</ul><p>Remove the extra copies, then press the swords again.</p>`;
+const copyLimitBody = (over, again = "press the swords again") =>
+  `<p>${over.some((entry) => entry.limit !== over[0].limit) || over[0].limit === 0 || over[0].limit === 2 ? "Your Deck rules allow fewer copies of these cards." : over[0].limit === 1 ? "Singleton Pact: your Deck can contain only 1 copy of each card." : `Your Deck can contain at most ${over[0].limit} copies of a card.`}</p><ul class="copy-limit-list">${over.map((entry) => `<li><b>${entry.count} ×</b> ${esc(entry.name)}${entry.limit !== 3 ? ` (at most ${entry.limit})` : ""}</li>`).join("")}</ul><p>Remove the extra copies, then ${again}.</p>`;
 
 // An unexpected Python failure leads with its last line and the deepest place it happened (Discord, Nov 15: a
 // screenshot showed only the top of a long traceback, so the cause stayed unknown), then the full trace.
@@ -488,9 +521,13 @@ export class TagUI {
     });
   }
 
+  // True on the Join screen after a typed code did not work: its reason stands under the code field.
+  correctingCode() {
+    return !!this.typedJoin && this.screen === "join" && !this.session;
+  }
   // The page frame (title with room code, tools, exit button) around `body`.
   header(body, tools = "", classes = "") {
-    return `<div class="page tag-page ${classes}"><header><h2>Tag duels${this.session?.code && this.started() ? " · " + this.session.code : ""}</h2><div class="tools">${chatSlot("landscape")}${tools} ${button(exitIcon, "exit", 'class="navigation-icon-button" aria-label="Exit" title="Exit"')}</div></header>${this.status ? `<div class="tag-status" role="status">${esc(this.status)}</div>` : ""}${body}${this.session && (this.session.seat ?? this.session.peer.seat) === 0 && (!this.view || this.view.phase === "lobby") ? `<footer class="settings-footer">${button("Back", "back")}</footer>` : ""}</div>`;
+    return `<div class="page tag-page ${classes}"><header><h2>Tag duels${this.session?.code && this.started() ? " · " + this.session.code : ""}</h2><div class="tools">${chatSlot("landscape")}${tools} ${button(exitIcon, "exit", 'class="navigation-icon-button" aria-label="Exit" title="Exit"')}</div></header>${this.status && !this.correctingCode() ? `<div class="tag-status" role="status">${esc(this.status)}</div>` : ""}${body}${this.session && (this.session.seat ?? this.session.peer.seat) === 0 && (!this.view || this.view.phase === "lobby") ? `<footer class="settings-footer">${button("Back", "back")}</footer>` : ""}</div>`;
   }
 
   // Wide screens: the deck tab splits into Deck and Collection panes, like solo (mobile.js checkDraftSplit).
@@ -549,6 +586,7 @@ export class TagUI {
     this.tapRender = false;
 
     this.updateRoomBadge();
+    this.updateFinaleClock();
     syncOnlineChat(this);
 
     const scroll = saveDeckScroll(tagDeckArea(this.root)),
@@ -570,7 +608,7 @@ export class TagUI {
       disabled =
         this.working || view.seat !== 0 || view.paused ? "disabled" : "";
 
-    this.root.innerHTML = `<section class="cursed-reward"><header><small>BOSS DEFEATED</small><h1>${!offer.picked ? "Choose a shadow relic" : offer.picked.length > 1 ? "Choose a third shadow relic" : "Choose a second shadow relic"}</h1><p>${view.seat !== 0 ? "Your teammate is choosing your shared relic." : offer.picked ? (view.run?.artifacts?.includes("bottomless_purse") ? "Bottomless Purse: choose 1 more, or skip it." : "Champion Trophy: choose 1 more, or skip it.") : "Choose 1 relic for your shared pool."}</p><p class="cursed-standing">${Number(view.run.lp || 0).toLocaleString()} LP · ${Number(view.run.gold || 0).toLocaleString()} coins</p></header><div class="cursed-options">${offer.options
+    this.root.innerHTML = `<section class="cursed-reward"><nav class="cursed-reward-topbar" aria-label="Run tools"></nav><header><small>BOSS DEFEATED</small><h1>${!offer.picked ? "Choose a shadow relic" : offer.picked.length > 1 ? "Choose a third shadow relic" : "Choose a second shadow relic"}</h1><p>${view.seat !== 0 ? "Your teammate is choosing your shared relic." : offer.picked ? (view.run?.artifacts?.includes("bottomless_purse") ? "Bottomless Purse: choose 1 more, or skip it." : "Champion Trophy: choose 1 more, or skip it.") : "Choose 1 relic for your shared pool."}</p><p class="cursed-standing">${Number(view.run.lp || 0).toLocaleString()} LP · ${Number(view.run.gold || 0).toLocaleString()} coins</p></header><div class="cursed-options">${offer.options
       .map((key) => {
         const [name, , text] = this.content.artifacts[key];
         return `<article><h2>${esc(name)}</h2>${relicArtwork(relicImage(this.content.artifactInfo[key].art))}${cursedMarkup(key, text, this.content.artifactInfo[key]?.parts)}${fusionHint(this.content, key)}${button("Choose relic", "cursed-choose", `data-relic="${key}" ${disabled}`)}</article>`;
@@ -708,6 +746,70 @@ export class TagUI {
     );
   }
 
+  // This player's Main Deck count and whether it can duel: {count, minimum, legal, fixed}.
+  deckSize() {
+    const run = this.view.run,
+      characterInfo = this.content.characters[run.character],
+      fixed = fixedDeck(run, characterInfo),
+      minimum = deckMinimum(run, characterInfo),
+      count = mainDeckCount(run, (id) => this.cardById(id));
+    return {
+      count,
+      minimum,
+      fixed,
+      legal:
+        fixed || (count >= minimum && count <= deckMaximum(run, characterInfo)),
+    };
+  }
+  // The final duel's deck step (tag-finale.js): Edit deck, and Ready when both decks may duel.
+  // Counts down for the player who is not ready yet; both screens show it.
+  updateFinaleClock() {
+    this.finaleClock ??= new FinaleClock({
+      show: (seconds) => {
+        const label = this.root.querySelector("[data-finale-clock]");
+        if (label) label.textContent = clockText(seconds);
+      },
+      timeUp: () =>
+        this.finaleTimeUp(() =>
+          this.session.request("finale-time-up", [...this.view.run.selected]),
+        ),
+      partnerLate: () =>
+        this.finaleTimeUp(() => this.session.finishPartnerDeck()),
+    });
+    this.finaleClock.update(
+      this.view,
+      !!this.session?.connected && !this.view?.paused,
+    );
+  }
+  // One request at a time. A failed one is sent again by the next tick, so it is not shown as an error.
+  async finaleTimeUp(send) {
+    if (this.working) return;
+    this.working = true;
+    try {
+      await send();
+    } catch (error) {
+      console.warn("Final duel deck", error);
+    } finally {
+      this.working = false;
+    }
+  }
+  renderFinaleDecks() {
+    const disabled =
+      this.working || this.view.paused || !this.session.connected;
+    this.root.innerHTML = this.header(
+      `<section class="tag-ending finale-setup">${finaleDecksMarkup(this.view, this.deckSize(), { button, disabled, seconds: this.finaleClock.left })}</section>`,
+    );
+  }
+
+  // The portrait of one opponent on the draft and boss screens; an unknown one is the reveal button.
+  opponentPortrait(opponent) {
+    return encounterPortrait(this.content, this.view.run, opponent, {
+      revealAttr: "data-id",
+      disabled: this.view.paused || !this.session.connected,
+      tag: true,
+    });
+  }
+
   // Chooses what to draw for the current phase of the view (lobby, draft, shop, trade, duel results ...).
   renderContent(skipTrade = false) {
     if (!this.view || this.view.phase === "lobby") {
@@ -727,7 +829,10 @@ export class TagUI {
       return;
     }
 
-    if (["complete", "gameover"].includes(view.phase)) {
+    // The final duel's deck step opens the same deck editor as the draft and the shop, drawn below.
+    const inFinale = finaleDecksOpen(view),
+      finaleEditor = inFinale && this.tab === "deck" && !characterInfo.copycat;
+    if (["complete", "gameover"].includes(view.phase) && !finaleEditor) {
       const finale = view.finale || {},
         available = view.phase === "complete" && finale.status === "available",
         voted = finale.votes?.[view.seat];
@@ -741,8 +846,12 @@ export class TagUI {
         ? `<div class="tag-finale-offer tag-loop-offer"><h2>Start loop ${(view.loop || 0) + 2}?</h2><p>Keep your decks, relics and coins and face nine new duels. Both players must agree.</p><p>${loopVoted ? "You are ready. Waiting for your partner…" : loopOther ? "Your partner wants to keep going!" : "Or exit to end the run here."}</p><div>${button(loopVoted ? "Cancel readiness" : "Start next loop", "loop-vote", `class="primary" ${this.working || waiting ? "disabled" : ""}`)}</div></div>`
         : "";
 
-      if (["choosing", "resolving", "drafting"].includes(finale.status)) {
+      if (finaleInSetup(view) && !inFinale) {
         this.renderFinale();
+        return;
+      }
+      if (inFinale) {
+        this.renderFinaleDecks();
         return;
       }
 
@@ -779,18 +888,8 @@ export class TagUI {
 
     if (characterInfo.copycat) this.tab = "opponents";
 
-    const locked = view.ready[view.seat],
-      fixed = fixedDeck(run, characterInfo);
-
-    const mainCount = run.selected.filter(
-        (i) => !isExtraDeckCard(this.cardById(run.pool[i])),
-      ).length,
-      validSize =
-        fixed ||
-        (mainCount >=
-          deckMinimum(run, this.content.characters[run.character]) &&
-          mainCount <=
-            deckMaximum(run, this.content.characters[run.character]));
+    const locked = deckLocked(view),
+      { count: mainCount, legal: validSize, fixed } = this.deckSize();
 
     const lockedCount = view.ready.filter(Boolean).length;
 
@@ -804,7 +903,7 @@ export class TagUI {
 
     const ready =
       this.tab === "deck"
-        ? `<button class="tag-choose-opponent deck-count-arrow" data-tag="opponents" ${!validSize && !inShop ? "disabled" : ""} aria-label="${mainCount}/${minimum}+ main deck cards — ${inShop ? "Back to shop" : "Next duel"}"><span><span class="tag-next-label"><strong>${mainCount}/${minimum}+</strong></span></span></button>`
+        ? `<button class="tag-choose-opponent deck-count-arrow" data-tag="opponents" ${!validSize && !inShop && !inFinale ? "disabled" : ""} aria-label="${mainCount}/${minimum}+ main deck cards — ${inShop ? "Back to shop" : inFinale ? "Back" : "Next duel"}"><span><span class="tag-next-label"><strong>${mainCount}/${minimum}+</strong></span></span></button>`
         : `<footer class="tag-lock-in">${chatSlot("portrait")}${characterInfo.copycat ? "" : button(fixed ? "View deck" : "Edit deck", "deck", 'class="tag-edit-deck"')}<span role="status" aria-live="polite">${lockedCount}/2 players locked in</span>${mine !== null ? button("Unlock", "unready", `class="primary" ${waiting || this.working ? "disabled" : ""}`) : ""}<small>${waiting ? "Waiting for connection to your teammate." : !validSize && mine === null ? `${mainCount} main cards; you need ${minimum}–60. Edit your deck first.` : mine !== null ? (theirs !== null ? "Both players are locked in." : `Locked in · waiting for ${partnerName}. Editing your deck unlocks your pick.`) : `Press ${swordsIcon("inline-swords")} on ${boss ? "a boss" : "an opponent"} to lock in your deck and pick.`}</small></footer>`;
 
     const tools = `<span>${esc(characterInfo.name)} · ${run.lp.toLocaleString()} LP</span>`;
@@ -854,7 +953,7 @@ export class TagUI {
     const bossCost = bossRerollPrice(run),
       known = (i) =>
         boss || hasSpyglass(run) || (run.revealed_opponents || []).includes(i);
-    const opponents = run.routes
+    const opponents = (inFinale ? [] : run.routes)
       .map((i) => {
         const opponent = this.content.characters[i],
           reward = run.route_rewards[i],
@@ -873,10 +972,11 @@ export class TagUI {
           ? `<button class="tag-boss-reroll" data-tag="boss-reroll" data-id="${i}" ${waiting || this.working || picked || taken || run.gold < bossCost ? "disabled" : ""} aria-label="Reroll ${name} for ${bossCost} coins"><span class="boss-reroll-label"><span aria-hidden="true">↻</span> REROLL</span><span class="boss-reroll-price"><img src="assets/ui/coins.png" alt="Coins"><strong>${bossCost}</strong></span></button>`
           : "";
         const swords = `<button class="primary tag-swords ${picked ? "locked" : ""}" data-tag="lock-opponent" data-id="${i}" aria-pressed="${picked}" aria-label="${picked ? "Unlock " + name : taken ? partnerName + " is locked in on " + name : "Lock in " + name}" ${waiting || this.working || taken ? "disabled" : ""}>${swordsIcon("start-swords")}<span class="start-label">${picked ? "Locked in ✓" : taken ? "Teammate’s pick" : "Lock in"}</span></button>`;
-        return `<section data-encounter="${i}" class="opponent tag-opponent ${picked ? "selected" : ""} ${taken ? "teammate-pick" : ""}">${encounterPortrait(this.content, run, i, { revealAttr: "data-id", disabled: waiting, tag: true })}${badges}<small>${run.challenge_level >= 1 ? "Challenge LVL " + run.challenge_level + " · 8,000 LP" : run.round === 0 ? "Practice duel · 3,000 LP" : "Duel " + (run.round + 1)}</small><div class="reward shop-category${reward?.relic ? " has-relic-chip" : ""}"${shopCategoryAttrs(reward)}><img class="boost-icon" src="${rewardIcon(reward?.key)}" alt=""><span>SHOP BOOST<br><b>${esc(reward?.label || "")}</b>${shopCategoryHint(reward)}</span>${routeRelicChip(this.content, reward)}</div>${pack ? `<div class="reward"><img data-tag="pack" data-pack="${pack.id}" src="assets/packs/${pack.id}.jpg" alt="${esc(pack.name)}"><span>GUARANTEED PACK<br>${esc(pack.name)}${isFavouritePack(pack.id) ? ' <span class="pack-fav-mark" title="Favourite pack" aria-label="Favourite pack">★</span>' : ""}${packStarMark(this.content.packs, run, pack.id)}</span></div>` : ""}${curseIcons(this.content, run.route_curses?.[i] || [], true)}${known(i) ? button("View deck", "peek-deck", `data-id="${i}"`) : ""}${reroll}${swords}</section>`;
+        return `<section data-encounter="${i}" class="opponent tag-opponent ${picked ? "selected" : ""} ${taken ? "teammate-pick" : ""}">${this.opponentPortrait(i)}${badges}<small>${run.challenge_level >= 1 ? "Challenge LVL " + run.challenge_level + " · 8,000 LP" : run.round === 0 ? "Practice duel · 3,000 LP" : "Duel " + (run.round + 1)}</small><div class="reward shop-category${reward?.relic ? " has-relic-chip" : ""}"${shopCategoryAttrs(reward)}><img class="boost-icon" src="${rewardIcon(reward?.key)}" alt=""><span>SHOP BOOST<br><b>${esc(reward?.label || "")}</b>${shopCategoryHint(reward)}</span>${routeRelicChip(this.content, reward)}</div>${pack ? `<div class="reward"><img data-tag="pack" data-pack="${pack.id}" src="assets/packs/${pack.id}.jpg" alt="${esc(pack.name)}"><span>GUARANTEED PACK<br>${esc(pack.name)}${isFavouritePack(pack.id) ? ' <span class="pack-fav-mark" title="Favourite pack" aria-label="Favourite pack">★</span>' : ""}${packStarMark(this.content.packs, run, pack.id)}</span></div>` : ""}${curseIcons(this.content, run.route_curses?.[i] || [], true)}${known(i) ? button("View deck", "peek-deck", `data-id="${i}"`) : ""}${reroll}${swords}</section>`;
       })
       .join("");
-    const wallet = `<div class="boss-economy"><div class="boss-wallet" aria-label="${coinLabel(run.gold)} coins"><img src="assets/ui/coins.png" alt=""><div><small>TEAM COINS</small><strong>${coinLabel(run.gold)}</strong></div></div></div>`;
+    // Every opponent pick shows the team's coins, not only the boss pick: Reveal costs coins (Discord 2026-11-29, Nori).
+    const coins = `<span class="tag-coins" aria-label="${coinLabel(run.gold)} coins"><img src="assets/ui/coins.png" alt=""><b>${coinLabel(run.gold)}</b></span>`;
     const pickLine =
       mine !== null && theirs !== null
         ? "Both players are locked in"
@@ -887,8 +987,6 @@ export class TagUI {
             : boss
               ? "Both bosses are on both screens · each player locks in one"
               : "Choose your next opponent";
-    // Every opponent pick shows the team's coins, not only the boss pick: Reveal costs coins (Discord 2026-11-29, Nori).
-    const coinsLine = `<span class="tag-boss-coins"> · Team coins ${coinLabel(run.gold)}</span>`;
 
     const body =
       this.tab === "deck" && characterInfo.copycat
@@ -899,12 +997,15 @@ export class TagUI {
                 .map((i) => lookup(run.pool[i]))
                 .filter((c) => c && !isExtraDeckCard(c))
                 .map((c) => Number(c.data.type)),
-            )} · ${extraDeckMarkup(run.selected.length - main)}${/* The default copy limit is not stated (user, Dec 15) */ run.artifacts.includes("broken_limiter") ? " · No copy limit (Broken Limiter)." : ""}${/* 50K survey, Dec 10: Attribute/Type counts as in solo */ deckTraitsLine(run.selected.map((i) => lookup(run.pool[i])).filter((card) => card && !isExtraDeckCard(card)))}</p><p class="draft-inspect-help">${fixed ? "Fixed deck is read-only." : locked ? "Locked in · tapping a card unlocks your pick" : ""}</p></div>${ready}</div>${bountyBanner(run)}${deckToolbar(this, { searchKey: "tag-deck", sorts: TAG_DECK_SORTS, idPrefix: "tag", action: (label, name, attrs) => button(label, name, attrs) })}${cards}</div>`
-          : `${boss ? bossBanner(run) + wallet : ""}<div class="tag-draft-controls" role="status" aria-live="polite">${pickLine}${coinsLine}</div><div class="routes tag-routes">${opponents}</div>`;
+            )} · ${extraDeckMarkup(run.selected.filter((i) => isExtraDeckCard(lookup(run.pool[i]))).length)}${/* The default copy limit is not stated (user, Dec 15) */ run.artifacts.includes("broken_limiter") ? " · No copy limit (Broken Limiter)." : ""}${/* 50K survey, Dec 10: Attribute/Type counts as in solo */ deckTraitsLine(run.selected.map((i) => lookup(run.pool[i])).filter((card) => card && !isExtraDeckCard(card)))}</p><p class="draft-inspect-help">${fixed ? "Fixed deck is read-only." : !locked ? "" : inFinale ? "You are ready · tapping a card cancels it" : "Locked in · tapping a card unlocks your pick"}${inFinale ? ` ${clockMarkup(this.finaleClock.left)}` : ""}</p></div>${ready}</div>${bountyBanner(run)}${deckToolbar(this, { searchKey: "tag-deck", sorts: TAG_DECK_SORTS, idPrefix: "tag", action: (label, name, attrs) => button(label, name, attrs) })}${cards}</div>`
+          : `<div class="tag-pick-bar">${boss ? "<h2>Boss Duel</h2>" : ""}${coins}<div class="tag-draft-controls" role="status" aria-live="polite">${pickLine}</div></div><div class="routes tag-routes">${opponents}</div>`;
 
     // The shop's deck editor trades too (user, 2026-11-23; AngelSad on Discord looked for it there on 2026-11-22).
     const tradeVote =
-      this.tab === "deck" && run.round > 0 && view.trade?.available !== false
+      this.tab === "deck" &&
+      !inFinale &&
+      run.round > 0 &&
+      view.trade?.available !== false
         ? button(
             view.trade?.status === "received"
               ? "Cards received"
@@ -939,11 +1040,17 @@ export class TagUI {
           : ""),
       "tag-offline-draft" + (boss && this.tab !== "deck" ? " boss" : ""),
     );
-    if (this.tab !== "deck")
-      mountRunProgress(this.root.querySelector(".tag-page"), run, {
+    if (this.tab !== "deck") {
+      const page = this.root.querySelector(".tag-page");
+      mountRunProgress(page, run, {
         content: this.content,
         dialog: (title, html) => this.dialog(title, html),
       });
+      // The victories strip shares its row with the coins where the screen is wide enough (_29-languages.scss).
+      page
+        .querySelector(".tag-pick-bar")
+        ?.prepend(page.querySelector(".run-strip"));
+    }
 
     // Both bosses spin together; after a reroll only the new boss spins.
     if (boss && this.tab !== "deck" && !inShop) {
@@ -959,7 +1066,6 @@ export class TagUI {
           run: run,
           voice: bossNameVoice,
           opponents: fresh.length ? fresh : run.routes,
-          slot: true,
           ...(this.spinOff() ? { reduced: true } : {}),
           sound: this.sound,
           tickSound: this.tickSound,
@@ -987,13 +1093,64 @@ export class TagUI {
 
   // Reopening Tag after a reload or app restart goes straight back into a run in progress, with the same seat token and
   // character, so nobody has to type the room code again (2026-11-03). Leaving a room deletes its token, which ends this.
-  // Tag save slots (user, 2026-11-29): Host opens this window. An empty slot starts a new run there; a slot holding a run
-  // asks whether to continue it (a new room, whoever joins plays Player 2) or overwrite it with a new run.
-  async tagSlotsWindow(quick = false) {
-    const slots = await this.backend("tag-slots");
-    this.tagSlotList = slots;
-    // One save slot button: its duelists, level and loop, or "Empty". Its data-tag says what a tap does: Quick Match
-    // slot, continue/overwrite choice for a used slot, or host on an empty one.
+  // The Host window (tag-host.js): Challenge level, who can join, room name and save slot (Tag save slots: user,
+  // 2026-11-29). An empty slot starts a new run; a run in the chosen slot goes on in a new room, where whoever joins
+  // plays Player 2, or is overwritten. Drawn again after every choice; the chosen button keeps the focus.
+  showHostWindow() {
+    const markup = tagHostMarkup({
+        profile: this.profile,
+        character: this.character,
+        content: this.content,
+        chosen: this.chosenLevel(),
+        host: this.host,
+      }),
+      open = document.querySelector("#modal[open] .tag-host-window"),
+      focused = document.activeElement?.dataset?.choice;
+    if (!open) {
+      this.dialog("Host a room", markup);
+      return;
+    }
+    open.outerHTML = markup;
+    if (focused)
+      document
+        .querySelector(
+          `.tag-host-window [data-choice="${CSS.escape(focused)}"]`,
+        )
+        ?.focus({ preventScroll: true });
+  }
+  chosenLevel() {
+    return { easy: this.easy, mode: this.mode, level: this.level };
+  }
+  // The Challenge level buttons of the Quick Match window: matching goes by them (quick-match.js choices()).
+  quickLevelRow() {
+    return tagLevelRow({
+      profile: this.profile,
+      character: this.character,
+      content: this.content,
+      chosen: this.chosenLevel(),
+    });
+  }
+  // Easy (user, 2026-11-25) and a mod's mode are run options, not levels: only a level is remembered for the duelist.
+  async chooseLevel(value) {
+    if (value === levelChoiceOf(this.chosenLevel())) return;
+    Object.assign(this, choiceToLevel(value));
+    const searching = document.querySelector("#modal[open] .tag-level-row");
+    if (this.quick?.active && searching) {
+      searching.outerHTML = this.quickLevelRow();
+      document
+        .querySelector(`#modal [data-choice="${CSS.escape("level:" + value)}"]`)
+        ?.focus({ preventScroll: true });
+      this.quick.searchAgain();
+    } else this.showHostWindow();
+    if (this.easy || this.mode) return;
+    const { character, level } = this;
+    await this.backend("remember-level", { character, level });
+    (this.profile.character_last_levels ??= {})[character] = level;
+  }
+  // Quick Match (user, 2026-12-10): a matched run goes in the first empty slot; with all three full, the player picks
+  // the one to overwrite before searching (used only if they end up hosting).
+  quickSlotsWindow(slots) {
+    // One save slot button: its duelists, level and loop, or "Empty".
     const card = (slot) => {
       const run = slot.run,
         duelists = run
@@ -1002,28 +1159,11 @@ export class TagUI {
       const detail = run
         ? `${duelists.map((duelist) => esc(duelist?.name || "?")).join(" & ")}<br>${run.easy ? "Easy" : "Level " + (run.challenge_level ?? 0)}<br>Loop ${(run.loop || 0) + 1} · Duel ${Math.min(9, (run.round || 0) + 1)}/9<br>${Number(run.lp || 0).toLocaleString()} LP<br><small>Last played: ${esc(lastPlayed(run.last_played_at))}</small>`
         : "Empty";
-      return `<button class="save-slot tag-save-slot" data-tag="${quick ? "quick-slot" : run ? "slot-choice" : "host-slot"}" data-slot="${slot.slot}"><span class="slot-number">Slot ${slot.slot}</span><span class="slot-portrait">${duelists.map((duelist) => (duelist ? `<img src="assets/${duelist.sprite}" alt="${esc(duelist.name)}">` : "")).join("")}</span><span class="slot-detail">${detail}</span><b class="slot-action">${quick ? "Overwrite" : run ? "Continue or overwrite" : "Start here"}</b></button>`;
+      return `<button class="save-slot tag-save-slot" data-tag="quick-slot" data-slot="${slot.slot}"><span class="slot-number">Slot ${slot.slot}</span><span class="slot-portrait">${duelists.map((duelist) => (duelist ? `<img src="assets/${duelist.sprite}" alt="${esc(duelist.name)}">` : "")).join("")}</span><span class="slot-detail">${detail}</span><b class="slot-action">Overwrite</b></button>`;
     };
-    // Quick Match (user, 2026-12-10): a matched run goes in the first empty slot; with all three full, the player picks
-    // the one to overwrite before searching (used only if they end up hosting).
-    if (quick)
-      this.dialog(
-        "Quick Match",
-        `<p>All three Tag save slots are full. Choose the one to overwrite if you end up hosting.</p><div class="save-slot-grid">${slots.map(card).join("")}</div>`,
-      );
-    else
-      this.dialog(
-        "Choose a save slot",
-        `<div class="save-slot-grid">${slots.map(card).join("")}</div><p>Your Tag run is saved on your device in this slot. Only the host keeps the save.</p>`,
-      );
-  }
-  // Asks to continue or overwrite a full save slot.
-  slotChoiceWindow(slot) {
-    const run = this.tagSlotList?.find((entry) => entry.slot === slot)?.run;
-    if (!run) return;
     this.dialog(
-      `Save slot ${slot}`,
-      `<p>This slot already holds a Tag run. Continue it, or overwrite it with a new run?</p><p>Continuing opens a new room with a new code. Whoever joins plays Player 2 and continues their deck.</p><div class="tag-slot-choice">${button("Back", "host-pick")}${button("Overwrite", "host-slot", `data-slot="${slot}"`)}${button("Continue", "resume-slot", `class="primary" data-slot="${slot}"`)}</div>`,
+      "Quick Match",
+      `<p>All three Tag save slots are full. Choose the one to overwrite if you end up hosting.</p><div class="save-slot-grid">${slots.map(card).join("")}</div>`,
     );
   }
   // Quick Match driver (quick-match.js). The host makes a private room with the queue's settings (Easy, or the lower LVL)
@@ -1034,6 +1174,7 @@ export class TagUI {
       mode: "tag",
       attr: "data-tag",
       dialog: (title, html) => this.dialog(title, html),
+      choices: () => this.quickLevelRow(),
       endpoint: () => this.endpoint(),
       ticket: () => ({
         id: deviceQueueId(),
@@ -1186,10 +1327,10 @@ export class TagUI {
     }
     if (this.screen !== "join" || this.session) return;
     this.redrawRooms();
-    this.roomsTimer = setTimeout(() => {
+    this.roomsTimer = afterListRefresh(() => {
       if (this.screen === "join" && !this.session && this.root.isConnected)
         this.loadRooms();
-    }, LIST_REFRESH);
+    });
   }
   // The rooms server address from multiplayer-config.json (read fresh each time).
   async endpoint() {
@@ -1272,20 +1413,20 @@ export class TagUI {
         : "";
 
       this.root.innerHTML = this.header(
-        `<section class="tag-join-screen ${this.desktop ? "tag-join-desktop" : ""}"><h2>Join a room</h2>${(this.roomBrowser ??= new RoomBrowser()).markup(this.content, "data-tag")}<label for="tag-code">Enter room code</label><input id="tag-code" ${this.desktop ? 'readonly inputmode="none"' : ""} maxlength="5" value="${esc(this.joinCode)}" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="ABCDE" aria-label="Room code">${keyboard}<div>${button("Back", "back")}${button(this.working ? "Joining…" : "Join", "join-room", this.working ? "disabled" : "")}${button("Spectate", "watch-room", this.working ? "disabled" : "")}</div></section>`,
+        `<section class="tag-join-screen ${this.desktop ? "tag-join-desktop" : ""}"><h2>Join a room</h2>${(this.roomBrowser ??= new RoomBrowser()).markup(this.content, "data-tag")}<label for="tag-code">Enter room code</label>${codeField(
+          {
+            id: "tag-code",
+            value: this.joinCode,
+            attrs: this.desktop ? 'readonly inputmode="none"' : "",
+            note: this.correctingCode() ? esc(this.status) : "",
+          },
+        )}${keyboard}<div>${button("Back", "back")}${button(this.working ? "Joining…" : "Join", "join-room", `${CODE_JOIN} ${this.working ? "disabled" : ""}`)}${button("Spectate", "watch-room", `${CODE_WATCH} ${this.working ? "disabled" : ""}`)}</div></section>`,
       );
       const input = this.root.querySelector("#tag-code");
       input.addEventListener("input", () => {
-        this.joinCode = input.value
-          .toUpperCase()
-          .replace(/[^A-Z2-9]/g, "")
-          .slice(0, 5);
-        input.value = this.joinCode;
+        this.joinCode = cleanCode(input.value);
       });
-      input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter")
-          this.action("join-room", input).catch((error) => this.error(error));
-      });
+      if (this.status && this.correctingCode()) focusCodeField(this.root);
       return;
     }
 
@@ -1352,31 +1493,10 @@ export class TagUI {
         })
         .join(
           "",
-        )}</div></div><div class="starting-relic"><div class="starting-relic-art">${info ? relicArtwork(relicImage(info.art)) : relic === "none" ? "" : '<img class="random-relic" src="assets/card-back.jpg">'}</div><div><h3>${esc(relicName)}</h3><p>${esc(relicText)}</p></div></div></aside><label class="tag-level-label">Host LVL <select id="tag-level"><option value="easy" ${this.easy ? "selected" : ""}>Easy</option>${this.profile.relicless_unlocked ? `<option value="-1" ${!this.easy && !this.mode && this.level === -1 ? "selected" : ""}>-1 · Disable all relics or curses</option>` : ""}${Array.from({ length: unlockedLevel(this.profile, this.character) + 1 }, (_, i) => `<option value="${i}" ${!this.easy && !this.mode && i === this.level ? "selected" : ""}>${i}</option>`).join("")}${tagModeOptions(this.content, this.mode)}</select></label>${listingFields()}<div class="tag-connect-buttons">${button(this.working ? "Creating…" : "Host", "host-pick", `class="start-run" ${this.working ? "disabled" : ""}`)}${button("Join", "join", `class="start-run" ${this.working ? "disabled" : ""}`)}${button("Quick Match", "quick", `class="start-run quick-match-button" ${this.working ? "disabled" : ""}`)}</div></div></div>`,
+        )}</div></div><div class="starting-relic"><div class="starting-relic-art">${info ? relicArtwork(relicImage(info.art)) : relic === "none" ? "" : '<img class="random-relic" src="assets/card-back.jpg">'}</div><div><h3>${esc(relicName)}</h3><p>${esc(relicText)}</p></div></div></aside><div class="tag-connect-buttons">${button(this.working ? "Creating…" : "Host", "host-pick", `class="start-run" ${this.working ? "disabled" : ""}`)}${button("Join", "join", `class="start-run" ${this.working ? "disabled" : ""}`)}${button("Quick Match", "quick", `class="start-run quick-match-button" ${this.working ? "disabled" : ""}`)}</div></div></div>`,
       this.session ? "" : randomCharacterButton('data-tag="random-character"'),
       "character-select-page tag-offline-select",
     );
-
-    this.root
-      .querySelector("#tag-level")
-      .addEventListener("change", async (e) => {
-        // Easy (user, 2026-11-25) is a run option, not a level: it is not remembered as the duelist's level (easy_mode.py).
-        // A mod mode ("mode:<id>", mod-modes-ui.js) is a run option too.
-        this.easy = e.target.value === "easy";
-        this.mode = e.target.value.startsWith("mode:")
-          ? e.target.value.slice(5)
-          : "";
-        if (this.easy || this.mode) return;
-        const character = this.character,
-          level = +e.target.value;
-        try {
-          await this.backend("remember-level", { character, level });
-          (this.profile.character_last_levels ??= {})[character] = level;
-          if (this.character === character) this.level = level;
-        } catch (error) {
-          this.error(error);
-        }
-      });
   }
 
   // The solo shop's layout, badges, effects and shopkeeper, with Tag's rules: shared gold and stock, one cart per player
@@ -1486,13 +1606,17 @@ export class TagUI {
     const singles = run.shop
       .map((item, i) => ({ x: item, i }))
       .filter(({ x: item }) => item.kind === "single");
+    // LVL -1 has no relics, so a stock is empty only when neither player can buy cards (Blue, Discord Dec 27: the
+    // Dueling Engine's player could not agree to a reroll for their teammate).
+    const partnerFixed = partner?.copycat || partner?.engine_deck,
+      nothingToReroll = fixed && partnerFixed && run.challenge_level === -1;
     const rerollButton = (className) =>
       lock(
         "reroll",
         className,
         `<b>REROLL</b><span>${coins}<strong>${reroll}</strong></span>`,
         `Reroll entire shop for ${reroll} coins`,
-        run.gold < reroll || (fixed && run.challenge_level === -1),
+        run.gold < reroll || nothingToReroll,
       );
     const buyButton = lock(
       "buy",
@@ -1767,6 +1891,7 @@ export class TagUI {
       this.tradeFilter = "All";
       this.tradeSide = "mine";
       this.tradeRequests = new Set(trade.requested || []);
+      clearSearch(TRADE_SEARCH);
     }
 
     const sent = trade.sent[view.seat],
@@ -1832,18 +1957,22 @@ export class TagUI {
         ];
     if (!filters.some(([filterKey]) => filterKey === this.tradeFilter))
       this.tradeFilter = "All";
-    const filtered = rows.filter(({ id, i }) =>
-      this.tradeFilter === "Selected"
-        ? this.tradeSelection.has(i)
-        : this.tradeFilter === "Requested"
-          ? theirs
-            ? this.tradeRequests.has(i)
-            : asked.has(i)
-          : this.tradeFilter === "Deck"
-            ? partnerDeck.has(i)
-            : this.tradeFilter === "All" ||
-              lookup(id)?.data.type &
-                ({ Monster: 1, Spell: 2, Trap: 4 }[this.tradeFilter] || 0),
+    const searched = (id) =>
+      !searches[TRADE_SEARCH] || matchesSearch(lookup(id), TRADE_SEARCH);
+    const filtered = rows.filter(
+      ({ id, i }) =>
+        searched(id) &&
+        (this.tradeFilter === "Selected"
+          ? this.tradeSelection.has(i)
+          : this.tradeFilter === "Requested"
+            ? theirs
+              ? this.tradeRequests.has(i)
+              : asked.has(i)
+            : this.tradeFilter === "Deck"
+              ? partnerDeck.has(i)
+              : this.tradeFilter === "All" ||
+                lookup(id)?.data.type &
+                  ({ Monster: 1, Spell: 2, Trap: 4 }[this.tradeFilter] || 0)),
     );
     const requested = '<small class="trade-requested">Requested</small>';
     // A trade tile: the partner's cards can be requested, this player's own are offered (or inspected once received).
@@ -1885,10 +2014,29 @@ export class TagUI {
               )
               .join("")}</div>`
           : ""
-      }${!received ? `<div class="draft-tabs">${filters.map(([filterKey, label]) => button(label, "trade-filter", `data-filter="${filterKey}" class="${this.tradeFilter === filterKey ? "active" : ""}"`)).join("")}</div>` : ""}<div class="scroll draft-scroll tag-deck-scroll"><div class="trade-cards cardgrid">${(received ? rows : filtered).map(tile).join("") || "<p>No cards " + (received ? "received." : "match this filter.") + "</p>"}</div></div><footer class="tag-lock-in"><span>${received ? "Cards belong to you now" : theirs ? this.tradeRequests.size + " cards requested" : this.tradeSelection.size + " cards selected to send"}</span>${controls}${waiting ? "<small>Waiting for connection. Your trade is saved.</small>" : ""}</footer>`,
+      }${!received ? `<div class="draft-tabs">${filters.map(([filterKey, label]) => button(label, "trade-filter", `data-filter="${filterKey}" class="${this.tradeFilter === filterKey ? "active" : ""}"`)).join("")}${deckSearchButtons(TRADE_SEARCH, false)}</div>` : ""}<div class="scroll draft-scroll tag-deck-scroll"><div class="trade-cards cardgrid">${(received ? rows : filtered).map(tile).join("") || "<p>No cards " + (received ? "received." : "match this filter.") + "</p>"}</div></div><footer class="tag-lock-in"><span>${received ? "Cards belong to you now" : theirs ? this.tradeRequests.size + " cards requested" : this.tradeSelection.size + " cards selected to send"}</span>${controls}${waiting ? "<small>Waiting for connection. Your trade is saved.</small>" : ""}</footer>`,
       "",
       "tag-trade",
     );
+    this.wireTradeSearch(rows.map(({ id }) => lookup(id)).filter(Boolean));
+  }
+
+  // The trade screen's search button opens the shared search window over the cards on this side; × clears it.
+  wireTradeSearch(cards) {
+    const search = this.root.querySelector(
+      `[data-effect-search="${TRADE_SEARCH}"]`,
+    );
+    if (search)
+      search.onclick = () =>
+        openSearch(TRADE_SEARCH, cards, () => this.render());
+    const clear = this.root.querySelector(
+      `[data-effect-search-clear="${TRADE_SEARCH}"]`,
+    );
+    if (clear)
+      clear.onclick = () => {
+        clearSearch(TRADE_SEARCH);
+        this.render();
+      };
   }
 
   // All [data-tag] button actions (a very long switch; the action name is the data-tag value).
@@ -2037,11 +2185,17 @@ export class TagUI {
       if (action === "code-clear") this.joinCode = "";
       else if (action === "code-delete")
         this.joinCode = this.joinCode.slice(0, -1);
-      else if (/^[A-Z2-9]$/.test(el.dataset.key) && this.joinCode.length < 5)
+      else if (
+        /^[A-Z2-9]$/.test(el.dataset.key) &&
+        this.joinCode.length < CODE_LENGTH
+      )
         this.joinCode += el.dataset.key;
 
       const input = this.root.querySelector("#tag-code");
-      if (input) input.value = this.joinCode;
+      if (input) {
+        input.value = this.joinCode;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
 
       return;
     }
@@ -2250,6 +2404,7 @@ export class TagUI {
     }
 
     if (action === "join") {
+      this.typedJoin = false;
       this.hostSlot = this.resumeSlot = this.resumeRun = null;
       this.screen = "join";
       this.status = "";
@@ -2281,14 +2436,13 @@ export class TagUI {
               .trim()
               .toUpperCase()
           : el.dataset.code || "";
-      if (this.working || !/^[A-Z2-9]{5}$/.test(code)) return;
+      if (this.working || !isCode(code)) return;
       const endpoint = await this.endpoint();
       this.onSpectate({ kind: "tag", code, endpoint });
       return;
     }
     if (action === "join-listed") {
-      if (this.working || !/^[A-Z2-9]{5}$/.test(el.dataset.code || "")) return;
-      this.joinCode = el.dataset.code;
+      if (this.working || !isCode(el.dataset.code || "")) return;
       return this.action("join-room", el);
     }
 
@@ -2298,6 +2452,31 @@ export class TagUI {
         await this.session.request(
           action,
           action === "finale-mode" ? el.dataset.mode : Number(el.dataset.index),
+        );
+      } finally {
+        this.working = false;
+        this.render();
+      }
+      return;
+    }
+
+    if (action === "finale-ready" || action === "finale-unready") {
+      const over =
+        action === "finale-ready" && !this.deckSize().fixed
+          ? overCopyLimit(this.view.run, (id) => this.cardById(id))
+          : [];
+      if (over.length) {
+        this.dialog(
+          copyLimitTitle(over),
+          copyLimitBody(over, "press Ready to duel"),
+        );
+        return;
+      }
+      this.working = true;
+      try {
+        await this.session.request(
+          action,
+          action === "finale-ready" ? [...this.view.run.selected] : null,
         );
       } finally {
         this.working = false;
@@ -2428,21 +2607,54 @@ export class TagUI {
       return;
     }
 
-    // Tag save slots (user, 2026-11-29): Host opens the slot window (tagSlotsWindow); Continue hosts the saved run in a new
-    // room where whoever joins plays Player 2 (storage.tag_slots, tag-resume in mobile_backend.py).
+    // Host opens a window with the room's settings and the save slots (tag-host.js); "Open the room" hosts a new run in
+    // the chosen slot or the saved one (storage.tag_slots, tag-resume in mobile_backend.py).
     if (action === "host-pick") {
       if (this.working) return;
-      await this.tagSlotsWindow();
+      const slots = await this.backend("tag-slots");
+      this.host = { slots, ...firstHostSlot(slots) };
+      this.showHostWindow();
+      return;
+    }
+    if (action === "host-level") {
+      await this.chooseLevel(el.dataset.level);
+      return;
+    }
+    if (action === "host-listed") {
+      setListed(el.dataset.listed);
+      this.showHostWindow();
+      return;
+    }
+    if (action === "host-slot") {
+      const slot = +el.dataset.slot,
+        run = this.host.slots.find((entry) => entry.slot === slot)?.run;
+      Object.assign(this.host, { slot, resume: !!run });
+      this.showHostWindow();
+      return;
+    }
+    if (action === "host-resume") {
+      this.host.resume = !!el.dataset.resume;
+      this.showHostWindow();
+      return;
+    }
+    if (action === "host-open") {
+      const { slots, slot, resume } = this.host,
+        run = slots.find((entry) => entry.slot === slot)?.run || null,
+        resumed = resume && run;
+      document.querySelector("#modal")?.close();
+      this.hostSlot = resumed ? null : slot;
+      this.resumeSlot = resumed ? slot : null;
+      this.resumeRun = resumed || null;
+      await this.action("host", el);
       return;
     }
     // Quick Match (quick-match.js): a new run in the first empty save slot, or the slot the player picks to overwrite.
     if (action === "quick") {
       if (this.working || this.session) return;
-      const slots = await this.backend("tag-slots");
-      this.tagSlotList = slots;
-      const free = slots.find((entry) => !entry.run);
+      const slots = await this.backend("tag-slots"),
+        free = slots.find((entry) => !entry.run);
       if (!free) {
-        await this.tagSlotsWindow(true);
+        this.quickSlotsWindow(slots);
         return;
       }
       this.startQuickMatch(free.slot);
@@ -2457,29 +2669,14 @@ export class TagUI {
       this.quick?.cancel();
       return;
     }
-    if (action === "slot-choice") {
-      this.slotChoiceWindow(+el.dataset.slot);
-      return;
-    }
-    if (action === "host-slot" || action === "resume-slot") {
-      const slot = +el.dataset.slot,
-        saved =
-          this.tagSlotList?.find((entry) => entry.slot === slot)?.run || null;
-      if (action === "resume-slot" && !saved) return;
-      document.querySelector("#modal")?.close();
-      this.hostSlot = action === "host-slot" ? slot : null;
-      this.resumeSlot = action === "resume-slot" ? slot : null;
-      this.resumeRun = action === "resume-slot" ? saved : null;
-      await this.action("host", el);
-      return;
-    }
     if (["host", "join-room", "rejoin"].includes(action)) {
       // Enter in the code box, or a second tap, used to send another join while the first was still waiting.
       if (this.working) return;
 
-      const code =
-        action === "rejoin" ? el.code : this.joinCode.trim().toUpperCase();
-      if (action === "join-room" && !/^[A-Z2-9]{5}$/.test(code))
+      const listed = el.dataset?.code || "",
+        code = action === "rejoin" ? el.code : listed || this.joinCode;
+      this.typedJoin = action === "join-room" && !listed;
+      if (action === "join-room" && !isCode(code))
         throw Error("Enter the five-character room code.");
 
       this.working = true;
@@ -2792,12 +2989,11 @@ export class TagUI {
       if (
         !slot ||
         fixedDeck(run, this.content.characters[run.character]) ||
-        !["draft", "shop"].includes(view.phase)
+        !tagDeckEditable(view)
       )
         return;
       document.querySelector("#modal")?.close();
-      if (view.phase === "draft" && view.ready[view.seat])
-        await this.unlockForEdit();
+      if (deckLocked(view)) await this.unlockForEdit();
       this.editDeck(deckFromSlot(run.pool, slot));
       playUISound("deck-select");
       this.render();
@@ -2816,8 +3012,7 @@ export class TagUI {
       document.querySelector("#modal")?.close();
       const characterInfo = this.content.characters[this.view.run.character];
       if (fixedDeck(this.view.run, characterInfo)) return;
-      if (this.view.phase === "draft" && this.view.ready[this.view.seat])
-        await this.unlockForEdit();
+      if (deckLocked(this.view)) await this.unlockForEdit();
       this.editDeck([]);
       this.render();
       return;
@@ -2829,7 +3024,7 @@ export class TagUI {
           this.view.run,
           this.content.characters[this.view.run.character],
         ) ||
-        !["draft", "shop"].includes(this.view.phase)
+        !tagDeckEditable(this.view)
       )
         return;
 
@@ -2838,8 +3033,7 @@ export class TagUI {
       const tap = steadyTap(this.view.run, tapIntent(el, "index"));
 
       // Editing a locked-in deck unlocks the pick first; press the swords again when it's done.
-      if (this.view.phase === "draft" && this.view.ready[this.view.seat])
-        await this.unlockForEdit();
+      if (deckLocked(this.view)) await this.unlockForEdit();
 
       // The copy limit stops the add, as in solo (TheLarvi, Discord 2026-12-19: Tag let a 4th copy in and only warned at the
       // swords). tapLimit: 3, 1 with Singleton Pact, none with Broken Limiter, or a mod's per-card list.
@@ -2862,18 +3056,19 @@ export class TagUI {
       return;
     }
 
+    // The tile asks first; only the tick on it spends the team's coins.
+    if (action === "reveal-opponent") {
+      if (!el.dataset.confirmed)
+        return askReveal(id, (opponent) =>
+          redrawTile(opponent, this.opponentPortrait(opponent)),
+        );
+      if (!acceptReveal()) return;
+    }
+
     this.working = true;
 
     try {
-      if (action === "reveal-opponent" && !el.dataset.confirmed) {
-        this.dialog(
-          "Confirm Reveal",
-          `<div class="settings-actions">${button(`Reveal · <span class="reveal-cost-inline">${revealCostLabel(revealCost(this.view.run))}</span>`, "reveal-opponent", `data-id="${id}" data-confirmed="1" class="primary"`)}${button("Cancel", "cancel-exit")}</div>`,
-        );
-        return;
-      }
       if (action === "reveal-opponent") {
-        document.querySelector("#modal")?.close();
         await playPortraitReveal({
           before: this.root.querySelector(
             `[data-encounter="${id}"] .encounter-hero`,
@@ -2912,9 +3107,7 @@ export class TagUI {
         const view = this.view,
           run = view.run,
           characterInfo = this.content.characters[run.character],
-          main = run.selected.filter(
-            (i) => !isExtraDeckCard(this.cardById(run.pool[i])),
-          ).length;
+          main = mainDeckCount(run, (id) => this.cardById(id));
 
         if (view.ready[view.seat] && view.opponents[view.seat] === id)
           await this.session.request("unready");
@@ -2978,7 +3171,7 @@ export class TagUI {
       this.marking ||
       view.paused ||
       !this.session?.connected ||
-      !["draft", "shop"].includes(view.phase)
+      !tagDeckEditable(view)
     )
       return;
     const id = Number(el.dataset.cardMark),
@@ -3019,7 +3212,9 @@ export class TagUI {
   async unlockForEdit() {
     this.working = true;
     try {
-      await this.session.request("unready");
+      await this.session.request(
+        finaleDecksOpen(this.view) ? "finale-unready" : "unready",
+      );
     } finally {
       this.working = false;
     }
@@ -3027,7 +3222,11 @@ export class TagUI {
 
   // Keeps the draft deck choice in localStorage (draftKey) so a reload does not lose it.
   saveDraft() {
-    if (!this.draftKey || this.view?.phase !== "draft") return;
+    if (
+      !this.draftKey ||
+      (this.view?.phase !== "draft" && !finaleDecksOpen(this.view))
+    )
+      return;
 
     this.localDraft = {
       selected: [...this.view.run.selected],
@@ -3041,10 +3240,18 @@ export class TagUI {
   update(view) {
     const room = savedRoom();
     if (room && room.code === this.session?.code) {
-      if (["complete", "gameover"].includes(view.phase)) forgetRoom();
-      else if (view.phase !== "lobby" && !room.started)
+      if (
+        ["complete", "gameover"].includes(view.phase) &&
+        !finaleInSetup(view)
+      ) {
+        this.endedRoom = room;
+        forgetRoom();
+      } else if (view.phase !== "lobby" && !room.started)
         rememberRoom({ ...room, started: true });
     }
+    // The run's end forgot the room; a final duel being prepared can be rejoined after a reload again.
+    else if (finaleInSetup(view) && this.endedRoom?.code === this.session?.code)
+      rememberRoom({ ...this.endedRoom, started: true });
 
     if (
       /That choice is stale|Wait for your teammate\.|No active duel\.|The carts changed|already picked that item|That boss has already changed|State changed/.test(
@@ -3072,16 +3279,8 @@ export class TagUI {
         .catch((error) => this.error(error));
     }
 
-    if (view.phase === "draft") {
-      const key =
-        "tag-draft:" +
-        this.session.code +
-        ":" +
-        view.seat +
-        ":" +
-        view.run.round +
-        ":" +
-        JSON.stringify(view.run.pool);
+    if (view.phase === "draft" || finaleDecksOpen(view)) {
+      const key = deckDraftKey(view, this.session.code);
 
       if (this.draftKey !== key) {
         this.draftKey = key;
@@ -3105,11 +3304,12 @@ export class TagUI {
         this.shopDeck = null;
       }
 
-      if (this.localDraft && !view.ready[view.seat]) {
+      if (this.localDraft && !deckLocked(view)) {
         view.run.selected = [...this.localDraft.selected];
-        view.run.opponent = view.run.routes.includes(this.localDraft.opponent)
-          ? this.localDraft.opponent
-          : null;
+        if (view.phase === "draft")
+          view.run.opponent = view.run.routes.includes(this.localDraft.opponent)
+            ? this.localDraft.opponent
+            : null;
       }
     } else if (this.draftKey) {
       localStorage.removeItem(this.draftKey);
@@ -3184,7 +3384,11 @@ export class TagUI {
       this.resetDeckFilters(false);
     // After a duel the shop shows first; after the shop, opponent select. A deck editor that is open stays open.
     if (before === "duel" && view.phase === "shop") this.tab = "opponents";
+    // The final duel's deck step opens on its overview, not in the editor.
+    if (finaleDecksOpen(view) && !finaleDecksOpen(this.view))
+      this.tab = "opponents";
     this.view = view;
+    this.updateFinaleClock(); // stops it when the duel starts, which draws no Tag screen
     if (view.phase !== "shop") keeperTalk.hush();
     this.updateRoomBadge();
     this.profile = view.profile;
@@ -3395,6 +3599,7 @@ export class TagUI {
     this.roomBadge?.remove();
     document.body.classList.remove("room-code-shown");
     clearTimeout(this.finaleRollTimer);
+    this.finaleClock?.stop();
     this.cancelTradeHold();
     this.root.removeEventListener("pointerup", this.cancelTradeHold);
     this.root.removeEventListener("pointercancel", this.cancelTradeHold);

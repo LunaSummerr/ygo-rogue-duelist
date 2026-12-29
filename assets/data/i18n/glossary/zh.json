@@ -110,7 +110,7 @@
  {"term": "Bounty", "translation": "悬赏", "evidence": "game term"},
  {"term": "Duel Look", "translation": "决斗外观", "evidence": "game term"},
  {"term": "Chain button: Always / Sometimes / Never", "translation": "连锁按钮：总是 / 有时 / 从不", "evidence": "game term"},
- {"term": "Flag behaviour", "translation": "报告异常", "evidence": "game term"},
+ {"term": "Send a Flag", "translation": "发送报告", "evidence": "game term"},
  {"term": "Cloud save", "translation": "云存档", "evidence": "game term"},
  {"term": "Achievement", "translation": "成就", "evidence": "game term"},
  {"term": "Unlock", "translation": "解锁", "evidence": "game term"},

@@ -17,6 +17,6 @@ export const relicFreeText = "Disable all relics or curses";
 // Rule text for a level, or "" when the level is unknown.
 export const levelDescription = (level) =>
   level === -1 ? relicFreeText : levelText[level] || "";
-// colored: the level's own colour (mobile.css .level-badge[data-challenge-level]), as on completed levels.
-export const levelBadge = (level, { colored = false } = {}) =>
-  `<span class="level-badge challenge-level-badge"${colored ? ` data-challenge-level="${Math.min(level, 6)}"` : ""} aria-label="Level ${level}"><span>LVL</span><strong>${level}</strong></span>`;
+// The badge has the level's own colour everywhere (mobile.css .level-badge[data-challenge-level]), as completed duelists do.
+export const levelBadge = (level) =>
+  `<span class="level-badge challenge-level-badge" data-challenge-level="${Math.min(level, 6)}" aria-label="Level ${level}"><span>LVL</span><strong>${level}</strong></span>`;

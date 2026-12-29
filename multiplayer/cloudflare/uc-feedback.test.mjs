@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { FakeContext } from "../../android/net_test_harness.mjs";
 import { CollectorRegistry } from "./collector.mjs";
 import cards from "./collector-cards.json" with { type: "json" };
+// The Ultimate Collector season is open for these tests (collector.mjs seasonOpen).
+const OPEN_SEASON = { COLLECTOR_SEASON: "open" };
 const {
   MatchHub,
   TURN_TIME,
@@ -305,12 +307,15 @@ test("the registry turns a timeout into one lost duel, and a second one ends the
     };
   storage.transaction = (fn) => fn(storage);
   let ready;
-  const registry = new CollectorRegistry({
-    storage,
-    blockConcurrencyWhile: (fn) => {
-      ready = fn();
+  const registry = new CollectorRegistry(
+    {
+      storage,
+      blockConcurrencyWhile: (fn) => {
+        ready = fn();
+      },
     },
-  });
+    OPEN_SEASON,
+  );
   await ready;
   const ids = cards
     .filter((c) => c.data.type === 17)

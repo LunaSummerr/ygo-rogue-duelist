@@ -71,7 +71,34 @@ def test_card_relics_give_their_card_once(run, keys, name):
     given = g.acquire_relic(run, keys[0], random.Random(4))
     assert given.count(g.BY_NAME[name]["id"]) == 1
     assert f'Add 1 "{name}" to your card pool' in content.ARTIFACTS[keys[0]][2]
-    # A second relic naming the same card adds no second copy.
+    # Another relic that says it adds the card adds its own copy (itch, Dec 26), a fused one does not.
     for other in keys[1:]:
-        if other in content.ARTIFACTS and other not in relic_fusions.KEYS:
-            assert g.BY_NAME[name]["id"] not in g.acquire_relic(run, other)
+        if other in content.ARTIFACTS:
+            given = g.acquire_relic(run, other)
+            assert given.count(g.BY_NAME[name]["id"]) == (
+                other not in relic_fusions.KEYS
+            )
+
+
+# review Dec 25b (Discord, ripidion; user: "Yes"): "Clown" is a Name Changer choice; its pick makes every monster count.
+def test_name_changer_offers_clown_and_the_pick_covers_the_clown_relics(run):
+    import archetype_relics
+    import choice_relics
+
+    clown = relics_dec24.CLOWN_SETCODE
+    row = next(a for a in choice_relics.archetypes() if a["setcode"] == clown)
+    assert row["name"] == "Clown" and row["name_changer"]
+    assert not archetype_relics.name_changed("send_in_the_clowns", run)
+    run["artifacts"].append("name_changer")
+    run["name_change_picks"] = 1
+    choice_relics.change_name(run, clown)
+    assert archetype_relics.name_changed("send_in_the_clowns", run)
+    assert archetype_relics.name_changed("safety_net", run)
+    # True: every card counts (the shop then offers and weighs it as if the whole Deck were Clowns).
+    assert archetype_relics.member_test("send_in_the_clowns", run) is True
+
+
+def test_clown_texts_name_the_archetype():
+    for key in ("send_in_the_clowns", "safety_net", "clown_party"):
+        text = content.ARTIFACTS[key][2]
+        assert '"Clown" monster' in text and "original name" not in text

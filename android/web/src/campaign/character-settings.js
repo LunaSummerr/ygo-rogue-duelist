@@ -7,6 +7,7 @@ import { MARKS } from "../cards/card-marks.js";
 import { markAllMarkup } from "../cards/mark-all.js";
 import { cardMatchesQuery } from "../core/i18n.js";
 import { matchesSearch } from "../cards/card-search.js";
+import { favouritePacksRow } from "./favourite-packs-row.js";
 import {
   deckBarRow,
   deckQuickTypes,
@@ -74,9 +75,30 @@ export function setPerLoadout(settings, index, on) {
   store(settings, index, row);
 }
 export const marksKey = (settings, index, variant) =>
-  characterSettings(settings, index).perLoadout && Number(variant) > 0
-    ? `${index}@${Number(variant)}`
-    : index;
+  settings?.sharedMarks
+    ? SHARED_MARKS
+    : characterSettings(settings, index).perLoadout && Number(variant) > 0
+      ? `${index}@${Number(variant)}`
+      : index;
+// One list of marks for every character (Sado Invaldi, Discord Dec 25: "Make * and x a global setting"). On, every run
+// starts with this list and marks set in a run are saved to it; each character's own list is kept for when it is off.
+export const SHARED_MARKS = "all";
+export function setSharedMarks(settings, on) {
+  settings.sharedMarks = !!on;
+  // The first time, the list starts as everything the characters have saved. A card two characters mark differently
+  // starts unmarked.
+  if (!on || settings.characterSettings?.[SHARED_MARKS]) return;
+  const marks = {},
+    split = new Set();
+  for (const row of Object.values(settings.characterSettings || {}))
+    for (const [id, mark] of Object.entries(row?.marks || {}))
+      if ((marks[id] ??= mark) !== mark) split.add(id);
+  for (const id of split) delete marks[id];
+  store(settings, SHARED_MARKS, { marks });
+}
+// Are marks set during this character's runs saved for the next ones?
+export const keepsRunMarks = (settings, index) =>
+  !!settings?.sharedMarks || characterSettings(settings, index).keepRunMarks;
 // The 'Save marks from runs' switch.
 export function setKeepRunMarks(settings, index, on) {
   const row = characterSettings(settings, index);
@@ -120,6 +142,15 @@ export function allFavouritePacks(settings) {
       if (typeof id === "string") out.add(id);
   return [...out];
 }
+// The packs that are a favourite of every given character.
+export const everyonesFavouritePacks = (settings, characters) =>
+  characters?.length
+    ? packsFor(settings, characters[0]).filter((id) =>
+        characters.every((character) =>
+          packsFor(settings, character).includes(id),
+        ),
+      )
+    : [];
 // Which of the given characters starred pack `id`.
 export const favouriteCharacters = (settings, id, characters) =>
   characters.filter((character) => packsFor(settings, character).includes(id));
@@ -135,6 +166,10 @@ export function migrateFavouritePacks(settings, characters) {
   return true;
 }
 
+// The shared list's switch, here and on the Gameplay tab of Settings.
+export const SHARED_MARKS_LABEL = "Same Card Marks for Every Character";
+export const SHARED_MARKS_NOTE =
+  "★ and ✕ you set during a run are saved, and every new run starts with them, whichever character you play.";
 // The pane shown in the character's settings window and in the duel's Character tab.
 // trackTitle (2026-11-27): the name of this duelist's chosen track (settings.characterMusic), shown on its music row.
 // loadouts: the names of the character's two loadouts, when it has a second one (the per-loadout switch shows then).
@@ -146,19 +181,26 @@ export function characterPane(
   trackTitle = (id) => id,
   loadouts = null,
 ) {
-  const { marks, keepRunMarks, packs, perLoadout } = characterSettings(
+  const { keepRunMarks, packs, perLoadout } = characterSettings(
       settings,
       index,
     ),
-    values = Object.values(marks);
-  const split = !!loadouts && perLoadout,
+    shared = !!settings?.sharedMarks,
+    listKey = shared ? SHARED_MARKS : index,
+    values = Object.values(characterSettings(settings, listKey).marks);
+  const split = !shared && !!loadouts && perLoadout,
     count = (key) => {
       const v = Object.values(characterSettings(settings, key).marks);
       return `<span class="char-mark-sample yes">★</span> ${v.filter((x) => x === 1).length} <span class="char-mark-sample no">✕</span> ${v.filter((x) => x === -1).length}`;
     };
-  const perRow = loadouts
-    ? `<label class="set-row"><span class="set-text"><b>Separate marks per loadout</b><small>Each loadout keeps its own saved card marks.</small></span><input type="checkbox" class="switch" data-char-per-loadout="${index}" ${perLoadout ? "checked" : ""}></label>`
-    : "";
+  const sharedRow = `<label class="set-row"><span class="set-text"><b>${SHARED_MARKS_LABEL}</b><small>${SHARED_MARKS_NOTE}</small></span><input type="checkbox" class="switch" data-shared-marks ${shared ? "checked" : ""}></label>`,
+    keepRow = shared
+      ? ""
+      : `<label class="set-row"><span class="set-text"><b>Save marks from runs</b><small>★ and ✕ you set during a run are also saved for this character's next runs.</small></span><input type="checkbox" class="switch" data-char-keep-marks="${index}" ${keepRunMarks ? "checked" : ""}></label>`;
+  const perRow =
+    loadouts && !shared
+      ? `<label class="set-row"><span class="set-text"><b>Separate marks per loadout</b><small>Each loadout keeps its own saved card marks.</small></span><input type="checkbox" class="switch" data-char-per-loadout="${index}" ${perLoadout ? "checked" : ""}></label>`
+      : "";
   const loadoutRows = split
     ? loadouts
         .map(
@@ -170,10 +212,10 @@ export function characterPane(
   const yes = values.filter((mark) => mark === 1).length,
     no = values.filter((mark) => mark === -1).length;
   return `<div class="character-settings" data-char-index="${index}"><h3>${esc(name)}</h3>
-<label class="set-row"><span class="set-text"><b>Save marks from runs</b><small>★ and ✕ you set during a run are also saved for this character's next runs.</small></span><input type="checkbox" class="switch" data-char-keep-marks="${index}" ${keepRunMarks ? "checked" : ""}></label>${perRow}${loadoutRows}
-${split ? "" : `<div class="set-row char-marks-row"><span class="set-text"><b>Saved card marks</b><small>Every new run with this character starts with these marks. You can still change them during the run.</small><small class="char-marks-count"><span class="char-mark-sample yes">★</span> ${yes} <span class="char-mark-sample no">✕</span> ${no}</small></span><span class="char-marks-actions"><button type="button" data-do="char-marks-edit" data-char-index="${index}">Edit card marks</button>${yes || no ? `<button type="button" data-do="char-marks-clear" data-char-index="${index}">Clear</button>` : ""}</span></div>`}
+${sharedRow}${keepRow}${perRow}${loadoutRows}
+${split ? "" : `<div class="set-row char-marks-row"><span class="set-text"><b>Saved card marks</b><small>${shared ? "Every new run starts with these marks. You can still change them during the run." : "Every new run with this character starts with these marks. You can still change them during the run."}</small><small class="char-marks-count"><span class="char-mark-sample yes">★</span> ${yes} <span class="char-mark-sample no">✕</span> ${no}</small></span><span class="char-marks-actions"><button type="button" data-do="char-marks-edit" data-char-index="${listKey}">Edit card marks</button>${yes || no ? `<button type="button" data-do="char-marks-clear" data-char-index="${listKey}">Clear</button>` : ""}</span></div>`}
 <div class="set-row char-music-row"><span class="set-text"><b>Your music</b><small>One track that plays in every duel with this duelist, except boss duels.</small><small class="char-music-now">${settings?.characterMusic?.[String(index)] ? esc(trackTitle(settings.characterMusic[String(index)])) : "None"}</small></span><button type="button" data-do="character-music" data-char-index="${index}">Choose track</button></div>
-<div class="set-row char-packs-row"><span class="set-text"><b>Favourite packs</b><small>Packs starred for this character go first on its shop shelf. Star them in the shop or in Collection.</small></span>${packs.length ? `<span class="char-marks-actions char-packs-actions"><span class="char-fav-packs">${packs.map((id) => `<img class="char-fav-pack" loading="lazy" src="assets/packs/${esc(id)}.jpg" alt="${esc(packName(id))}" title="${esc(packName(id))}">`).join("")}</span><button type="button" data-do="char-packs-clear" data-char-index="${index}">Clear</button></span>` : '<small class="muted">None yet.</small>'}</div></div>`;
+${favouritePacksRow(index, packs, packName)}</div>`;
 }
 
 // The card marks editor: every card in the game, searchable, filtered by mark, a page at a time.

@@ -169,64 +169,6 @@
   border-radius: 4px;
   color: #fff1f3;
 }
-@media (orientation: portrait) {
-  .cursed-reward {
-    padding: 10px;
-  }
-  .cursed-reward > header {
-    padding-bottom: 4px;
-  }
-  .cursed-reward > header small {
-    font-size: 10px;
-  }
-  .cursed-reward h1 {
-    font-size: 23px;
-    letter-spacing: 1px;
-    margin: 4px 0;
-  }
-  .cursed-reward > header p {
-    font-size: 11px;
-    line-height: 1.3;
-  }
-  .cursed-options {
-    gap: 8px;
-    padding: 6px 0;
-  }
-  .cursed-options article {
-    grid-template-columns: 68px minmax(0, 1fr);
-    padding: 8px;
-    gap: 4px 8px;
-  }
-  .cursed-options article > h2 {
-    font-size: 16px;
-    margin: 0 0 2px;
-  }
-  .cursed-options article > .relic-artwork {
-    width: 68px;
-    height: 66px;
-  }
-  .cursed-options article > .relic-benefit,
-  .cursed-options article > .relic-drawback {
-    padding: 5px 7px;
-    font-size: 12px;
-  }
-  .cursed-options article p {
-    margin: 0;
-    line-height: 1.3;
-  }
-  .cursed-options article > button {
-    margin-top: 2px;
-    min-height: 40px;
-    padding: 7px;
-  }
-  .cursed-reward > footer {
-    padding: 4px;
-  }
-  .cursed-reward > footer button {
-    min-height: 40px;
-    padding: 7px 14px;
-  }
-}
 
 /* Leave a relic-bar-sized cushion for portrait phone navigation controls. */
 @media (orientation: portrait) {
@@ -241,22 +183,11 @@
     display: flex;
     flex-direction: column;
     overflow: auto;
-    padding-bottom: calc(120px + var(--safe-bottom));
+    padding-bottom: calc(84px + var(--safe-bottom));
   }
   .tag-offline-select .duelist-selection {
     flex: none;
     min-height: 440px;
-  }
-  .tag-offline-select .tag-level-label {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: calc(72px + var(--safe-bottom));
-    height: 36px;
-    margin: 0;
-    background: #102c36fa;
-    z-index: 8;
-    border-top: 1px solid #628994;
   }
   .tag-offline-select .tag-connect-buttons {
     position: fixed;
@@ -265,11 +196,15 @@
     bottom: 0;
     padding: 8px 12px calc(24px + var(--safe-bottom));
     background: #102c36fa;
+    border-top: 1px solid #628994;
     z-index: 8;
     height: calc(72px + var(--safe-bottom));
   }
   .tag-offline-select .tag-connect-buttons button {
     min-height: 40px;
+    padding-inline: 4px;
+    font-size: clamp(16px, 4.8vw, 20px);
+    white-space: nowrap;
   }
 }
 
@@ -473,8 +408,12 @@
   box-shadow:
     0 0 15px #ffe998ee,
     inset 0 0 12px #ffd76366;
-  opacity: 0;
-  animation: ultra-glow 3.36s steps(4) infinite;
+  opacity: 0.7;
+}
+/* The glow fades on the once-a-second "act-dim" switch (src/duel/act-glow-blink.js) instead of a looping animation
+   (smoke test 2026-12-25, item 10). */
+:root.act-dim .shop-product.shop-ultra::before {
+  opacity: 0.15;
 }
 .shop-ultra .product-art::after {
   content: "\2726\2002\00b7\2002\2727";
@@ -487,54 +426,7 @@
   animation: ultra-sparkle 2.52s steps(2) infinite;
   z-index: 2;
 }
-/* Glow and sparkle curves sampled into even keyframes for the steps() above (keep them evenly spaced). */
-@keyframes ultra-glow {
-  0% {
-    opacity: 0;
-  }
-  7.1429% {
-    opacity: 0.034;
-  }
-  14.2857% {
-    opacity: 0.136;
-  }
-  21.4286% {
-    opacity: 0.302;
-  }
-  28.5714% {
-    opacity: 0.498;
-  }
-  35.7143% {
-    opacity: 0.664;
-  }
-  42.8571% {
-    opacity: 0.766;
-  }
-  50% {
-    opacity: 0.8;
-  }
-  57.1429% {
-    opacity: 0.766;
-  }
-  64.2857% {
-    opacity: 0.664;
-  }
-  71.4286% {
-    opacity: 0.498;
-  }
-  78.5714% {
-    opacity: 0.302;
-  }
-  85.7143% {
-    opacity: 0.136;
-  }
-  92.8571% {
-    opacity: 0.034;
-  }
-  100% {
-    opacity: 0;
-  }
-}
+/* The sparkle curve sampled into even keyframes for the steps() above (keep them evenly spaced). */
 @keyframes ultra-sparkle {
   0% {
     opacity: 0.2;

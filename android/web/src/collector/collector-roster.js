@@ -1,13 +1,21 @@
-// The Ultimate Collector 3x3 roster of save slots. Imported by collector-ui.js, mobile.js, survey-50k.js and
+// The Ultimate Collector 3x3 roster of save slots. Imported by collector-ui.js, mobile.js and
 // survey-results.js.
 import { rankFor } from "./collector-rules.js";
 export const COLLECTOR_SLOT_COUNT = 9;
+// Ultimate Collector seasons (user, 2026-12-27): Season 0 ended with 0.2.70, and the mode stays closed until the next
+// season opens in a later update. The rooms Worker refuses new players and rooms too (collector.mjs COLLECTOR_SEASON_OPEN),
+// so older versions of the game cannot enter either.
+export const COLLECTOR_SEASON_OPEN = false;
+export const SEASON_CLOSED_TEXT =
+  "Season 0 of Ultimate Collector has ended. The next season starts in a future update.";
 // The main-menu card for the mode: [name, card id (17375316), card kind, tagline, menu key].
 export const COLLECTOR_MENU_CARD = Object.freeze([
   "Ultimate Collector",
   17375316,
   "spell",
-  "Build your collection. Risk your duelist.",
+  COLLECTOR_SEASON_OPEN
+    ? "Build your collection. Risk your duelist."
+    : "Season 0 has ended. The next season comes in a future update.",
   "collector",
 ]);
 const escapeHTML = (value) =>

@@ -76,7 +76,12 @@ def planned(run: Run):
     if (
         opponent == run["character"]
         or opponent in run.get("defeated_opponents", [])
-        or opponent not in eligible_opponents(run_timeline.tier_round(run, rd), loop)
+        or (
+            opponent not in eligible_opponents(run_timeline.tier_round(run, rd), loop)
+            and not plan.get(
+                "brother"
+            )  # Tag's paired brother boss plays his own deck in any tier
+        )
     ):
         return None
     return plan
@@ -130,7 +135,7 @@ def ensure_opponent(run: Run, rng: Rng, choose, avoid=()):
         return None  # a run timeline with no boss left
     boss = dict(run, round=rd)
     choices = [i for i in choose(boss, rng) if i not in avoid] or choose(boss, rng)
-    import stall_weights  # stall decks are drawn half as often (user, Dec 15)
+    import stall_weights  # stall decks are drawn less often (user, Dec 15)
 
     run["next_boss"] = plan = dict(
         loop=run.get("loop", 0),

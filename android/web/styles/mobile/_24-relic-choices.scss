@@ -1,9 +1,420 @@
-/* Relic Picker, Card Picker and Name Changer prompts (choice-relics-ui.js). */
+/* Relic Picker, Card Picker and Name Changer prompts (choice-relics-ui.js), and the View deck / View collection buttons
+   at the top right of these windows (choice-peek.js). */
+#modal:is(.relic-choice-modal, :has(.type-choice-relic)) {
+  max-height: calc(var(--modal-viewport-height, 100vh) - 24px);
+}
+#modal:has(.choice-peek-buttons) .modal-head {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.choice-peek-buttons {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.choice-peek-buttons button {
+  min-height: 40px;
+}
+.choice-peek-buttons small {
+  opacity: 0.8;
+}
+@media (max-width: 480px) {
+  .choice-peek-buttons {
+    gap: 6px;
+  }
+  .choice-peek-buttons button {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+}
+.choice-peek-buttons small[hidden] {
+  display: none;
+}
+/* While the cards show, the choice stays in the window, out of sight. */
+.modal-head[data-peeking] ~ :not(.choice-peek) {
+  display: none !important;
+}
+.choice-peek .cardgrid {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+}
+/* The run's relics above the Relic Picker's offers. */
+.owned-relics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 0 12px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #ffffff0d;
+}
+.owned-relics > small {
+  opacity: 0.85;
+}
+.owned-relic-icons {
+  display: flex;
+  flex: 1 1 260px;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 136px;
+  overflow-y: auto;
+}
+.owned-relic-icons button {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+}
+.owned-relic-icons button:is(:hover, :focus-visible) {
+  background: #ffffff1f;
+}
+.owned-relic-icons button[aria-pressed="true"] {
+  border-color: var(--ui-accent);
+  background: #1b3b48;
+}
+.owned-relic-icons .relic-artwork {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.owned-relic-icons .relic-count {
+  top: 0;
+  right: 0;
+  padding: 0 3px;
+  font-size: 10px;
+}
+.owned-relic-text {
+  flex: 1 1 100%;
+  padding: 4px 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.owned-relic-text[hidden] {
+  display: none;
+}
+.owned-relic-text p {
+  margin: 2px 0 0;
+}
+/* DNA Rewrite's Type choice: what the relic does, above the Types. */
+.type-choice-relic {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #ffffff0d;
+  line-height: 1.4;
+}
+.type-choice-relic .relic-artwork {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+.type-choice-relic p {
+  margin: 0 0 4px;
+}
 .relic-offer > p,
 .name-pick > p,
 .weight-pick > p {
   margin: 0 0 10px;
   color: #b9cdd6;
+}
+/* Shadow relic choice after a boss (mobile.js renderCursedRelics, tag-ui.js cursed). The three offers with their buttons
+   fit a 1280×720 window without scrolling (user, 2026-12-25): the title and, at its right, the run's small timeline and
+   the tools share one row. */
+.cursed-reward {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto minmax(0, 1fr);
+  height: 100dvh;
+  padding: 14px 20px;
+  overflow: hidden;
+  background:
+    linear-gradient(#130a1d88, #130a1dbb),
+    url("assets/cursed-relic-background.png") center/cover;
+  color: #f6edf8;
+}
+.cursed-reward > header {
+  display: block;
+  grid-area: 1 / 2;
+  padding: 0 0 6px;
+  border: 0;
+  background: transparent;
+  text-align: center;
+}
+.cursed-reward > header small {
+  color: #dfb0eb;
+  letter-spacing: 0.2em;
+}
+.cursed-reward h1 {
+  margin: 2px 0 4px;
+  font-size: 30px;
+}
+.cursed-reward > header p {
+  margin: 0;
+  line-height: 1.4;
+}
+.cursed-reward-topbar {
+  display: flex;
+  grid-area: 1 / 3;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: start;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.cursed-options {
+  display: grid;
+  grid-area: 2 / 1 / auto / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: safe center;
+  gap: 16px;
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 8px 0;
+  overflow: auto;
+}
+.cursed-options article {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(80, 0, 0, 0.5);
+  box-shadow: 0 8px 30px #0008;
+}
+.cursed-options h2 {
+  margin: 0;
+  color: var(--ui-accent);
+  font-size: 22px;
+  text-align: center;
+}
+.cursed-options .relic-artwork {
+  align-self: center;
+  width: 100%;
+  height: 110px;
+}
+.cursed-options article > p {
+  margin: 0;
+  line-height: 1.45;
+}
+.cursed-options :is(.relic-benefit, .relic-drawback) {
+  margin: 0;
+}
+.cursed-options .fusion-hint {
+  margin: 0 auto;
+}
+.cursed-options .fusion-hint small {
+  color: #c9b3bd;
+}
+/* Stays in sight while a long offer scrolls. */
+.cursed-options article > button:not(.fusion-hint) {
+  position: sticky;
+  bottom: 0;
+  align-self: center;
+  width: min(260px, 100%);
+  min-height: 46px;
+  margin-top: auto;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(#ffffff, var(--ui-accent) 70%);
+  box-shadow:
+    0 0 0 3px #00000059,
+    0 4px 12px #0008;
+  color: #240b2e;
+  font-size: 16px;
+  font-weight: 700;
+}
+.cursed-options article > button:not(.fusion-hint):is(:hover, :focus-visible) {
+  background: #ffffff;
+}
+.cursed-options article > button:not(.fusion-hint):disabled {
+  opacity: 0.55;
+}
+.cursed-reward > footer {
+  grid-area: 3 / 1 / auto / -1;
+  padding: 6px;
+  border-radius: 12px;
+  background: #170c21dd;
+  text-align: center;
+}
+.cursed-reward > footer button {
+  min-height: 44px;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .cursed-reward {
+    padding: 7px 10px;
+  }
+  .cursed-reward > header small {
+    display: none;
+  }
+  .cursed-reward h1 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: 1px;
+  }
+  .cursed-reward > header p {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .cursed-options {
+    gap: 8px;
+    padding: 4px 0;
+  }
+  .cursed-reward-topbar {
+    flex-wrap: nowrap;
+  }
+  .cursed-reward-topbar .run-strip-label {
+    display: none;
+  }
+  /* The art stands beside the name. */
+  .cursed-options article {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-rows: 44px;
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 4px 8px;
+    padding: 6px 8px;
+  }
+  .cursed-options article > * {
+    grid-column: 1 / -1;
+  }
+  .cursed-options article > .relic-artwork {
+    grid-area: 1 / 1;
+    height: 44px;
+  }
+  .cursed-options article > h2 {
+    grid-area: 1 / 2;
+    align-self: center;
+    font-size: 15px;
+    text-align: start;
+  }
+  .cursed-options :is(.relic-benefit, .relic-drawback) {
+    padding: 3px 6px;
+    font-size: 12px;
+  }
+  .cursed-options article > button:not(.fusion-hint) {
+    justify-self: center;
+    min-height: 40px;
+    font-size: 14px;
+  }
+  .cursed-reward > footer {
+    padding: 3px;
+  }
+  .cursed-reward > footer button {
+    min-height: 40px;
+  }
+}
+/* Upright screens: the offers below each other, art at the left. Rows size to their text and never shrink. */
+@media (orientation: portrait) {
+  .cursed-reward {
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    padding: 10px;
+  }
+  .cursed-reward-topbar {
+    flex-wrap: nowrap;
+    grid-area: 1 / 1;
+  }
+  .cursed-reward > header {
+    grid-area: 2 / 1;
+  }
+  .cursed-reward h1 {
+    font-size: 23px;
+    letter-spacing: 1px;
+  }
+  .cursed-reward > header small {
+    font-size: 10px;
+  }
+  .cursed-reward > header p {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .cursed-options {
+    grid-area: 3 / 1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 8px;
+    padding: 4px 0;
+  }
+  .cursed-reward > footer {
+    grid-area: 4 / 1;
+    padding: 4px;
+  }
+  .cursed-options article {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 5px 8px;
+    padding: 8px;
+  }
+  .cursed-options article > h2 {
+    grid-column: 1 / -1;
+    font-size: 16px;
+  }
+  /* Text and fusion lines fill the second column; the art reaches down beside them. */
+  .cursed-options article > .relic-artwork {
+    grid-row: 2 / span 2;
+    width: 68px;
+    height: 66px;
+  }
+  .cursed-options article:has(> .fusion-hint) > .relic-artwork {
+    grid-row: 2 / span 3;
+  }
+  .cursed-options article > :is(.relic-benefit, .relic-drawback, p) {
+    grid-column: 2;
+    min-width: 0;
+    padding: 5px 7px;
+    overflow-wrap: break-word;
+    font-size: 12px;
+  }
+  .cursed-options article > .fusion-hint {
+    grid-column: 2;
+    justify-content: flex-start;
+    gap: 7px;
+    max-width: none;
+    margin: 0;
+    padding-top: 4px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .cursed-options article > .fusion-hint img {
+    width: 28px;
+    height: 28px;
+  }
+  .cursed-options article > .fusion-hint small {
+    display: inline;
+    font-size: 10px;
+  }
+  .cursed-options article > .fusion-hint b {
+    display: inline;
+    margin-left: 5px;
+  }
+  .cursed-options article > .fusion-hint em {
+    font-size: 11px;
+  }
+  .cursed-options article > button:not(.fusion-hint) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    min-height: 42px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 380px) {
+  .cursed-reward-topbar .run-strip-label {
+    display: none;
+  }
 }
 .weight-pick-options {
   display: flex;
@@ -90,9 +501,147 @@
   color: #1b1407;
   font-weight: bold;
 }
-.card-pick-results .cardgrid {
-  max-height: min(52vh, 480px);
+/* The Card Picker: the chosen card stands large beside the list, with its confirm button right below. */
+#modal:has(.card-pick) {
+  --pick-height: calc(var(--modal-viewport-height, 100vh) * 0.62);
+  width: 1100px;
+  max-width: 96vw;
+}
+.card-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 0 16px;
+}
+.card-pick > :is(p, .pick-tools) {
+  grid-column: 1 / -1;
+}
+.card-pick-results {
+  min-height: var(--pick-height);
+}
+.card-pick-results .card-list {
+  max-height: var(--pick-height);
+  padding: 4px;
   overflow-y: auto;
+}
+.card-pick-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: var(--pick-height);
+  padding: 12px;
+  border-radius: 12px;
+  background: #ffffff0d;
+}
+.card-pick-side > .card-pick-text {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.card-pick-side h4 {
+  margin: 8px 0 4px;
+  font-size: 17px;
+  text-align: center;
+}
+.card-pick-side :is(.badges, .stats) {
+  font-size: 12px;
+  text-align: center;
+}
+.card-pick-side > .pick-confirm {
+  margin: 0;
+}
+.card-pick-side .main-action {
+  width: 100%;
+  min-height: 46px;
+}
+.card-pick-art {
+  display: block;
+  width: min(200px, calc(var(--pick-height) * 0.32));
+  min-height: 0;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.card-pick-art img {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+/* A card back until a card is chosen. */
+span.card-pick-art {
+  opacity: 0.45;
+}
+@media (max-height: 500px) {
+  #modal:has(.card-pick) {
+    --pick-height: calc(var(--modal-viewport-height, 100vh) * 0.5);
+  }
+  .card-pick {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  /* The title says it already. */
+  .card-pick > p {
+    display: none;
+  }
+}
+/* Upright phones: the chosen card stays below the list, its art beside its text. */
+@media (orientation: portrait) and (max-width: 700px) {
+  /* The list takes the height that the search above it and the chosen card below it leave. */
+  #modal:has(.card-pick) {
+    --pick-height: max(180px, var(--modal-viewport-height, 100vh) - 530px);
+  }
+  .card-pick .pick-tools {
+    gap: 6px;
+    margin-bottom: 0;
+  }
+  .card-pick .pick-chips button {
+    padding-inline: 10px;
+  }
+  .card-pick-results .cardgrid {
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  }
+  .card-pick {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .card-pick-side {
+    position: sticky;
+    bottom: -12px;
+    z-index: 3;
+    height: auto;
+    padding: 8px;
+    background: #1b323d;
+  }
+  .card-pick-side > .card-pick-text {
+    flex: none;
+    height: 136px;
+  }
+}
+/* Small screens: the art stands beside the text, which scrolls on its own. */
+@media (max-height: 500px), (orientation: portrait) and (max-width: 700px) {
+  .card-pick-side > .card-pick-text {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  .card-pick-side > .card-pick-text > div {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  .card-pick-side h4 {
+    margin-top: 0;
+    font-size: 15px;
+  }
+  .card-pick-side :is(h4, .badges, .stats) {
+    text-align: start;
+  }
+  .card-pick-art {
+    width: 90px;
+  }
 }
 .card-pick-results .cardbtn.selected,
 .relic-card-choices .cardbtn.selected,
@@ -100,8 +649,8 @@
   outline: 3px solid var(--ui-accent);
   outline-offset: 1px;
 }
-/* 50K survey, Dec 10: the chosen card's text under the list, and the filter button beside the chips. */
-.card-pick-text:not(:empty) {
+/* The chosen card's text under the list (Set It Up, Lucky Loot), and the filter button beside the chips. */
+.relic-card-choices ~ .card-pick-text:not(:empty) {
   max-height: min(22vh, 190px);
   overflow-y: auto;
   margin-top: 8px;
@@ -140,7 +689,6 @@
   width: 20px;
   height: 20px;
 }
-.pick-more,
 .pick-empty {
   margin: 8px 0 0;
   font-size: 12px;
@@ -244,50 +792,13 @@
   background: inherit;
   opacity: 0;
 }
-/* Battery (2026-11-07): the heartbeat ticks on the shared ambient clock (ambient-clock.js), 60 ms on screen. A
-   pseudo-element's loop is not slowed by animation-speed.js, so it steps every 60 ms itself: its eased curve sampled
-   once per tick, 19 ticks (1.14 s, was 1.15 s), held with steps(1). */
+/* The heartbeat beats on the once-a-second "act-dim" switch (src/duel/act-glow-blink.js): its looping animation
+   repainted this half-screen layer every 60 ms (smoke test 2026-12-25, item 10). */
 .fx-danger.critical::after {
-  animation: fx-heartbeat 1.14s steps(1) infinite;
+  opacity: 0.6;
 }
-@keyframes fx-heartbeat {
-  0% {
-    opacity: 0;
-  }
-  5.2632% {
-    opacity: 0.409;
-  }
-  10.5263% {
-    opacity: 0.748;
-  }
-  15.7895% {
-    opacity: 0.482;
-  }
-  21.0526% {
-    opacity: 0.187;
-  }
-  26.3158% {
-    opacity: 0.293;
-  }
-  31.5789% {
-    opacity: 0.565;
-  }
-  36.8421% {
-    opacity: 0.583;
-  }
-  42.1053% {
-    opacity: 0.457;
-  }
-  47.3684% {
-    opacity: 0.242;
-  }
-  52.6316% {
-    opacity: 0.062;
-  }
-  57.8947%,
-  100% {
-    opacity: 0;
-  }
+:root.act-dim .fx-danger.critical::after {
+  opacity: 0.1;
 }
 .life.fx-critical strong {
   color: #ff6b6b;
@@ -758,4 +1269,71 @@ body.settings-dialog-open .floating-chain-control {
     transparent
   );
   box-shadow: 0 0 10px #9fe6ff;
+}
+/* Reprint Order (relics_dec27, 2026-12-27): the card choice is laid out like the Card Picker, with Reprint and Skip side by
+   side; the result shows the old effect struck through above the new one (approved mockup). */
+.reprint-actions {
+  display: flex;
+  gap: 10px;
+}
+.reprint-actions button {
+  flex: 1;
+  min-height: 46px;
+}
+#modal:has(.reprint-result) {
+  width: 760px;
+  max-width: 96vw;
+}
+.reprint-result {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.reprint-result .card-pick-art {
+  width: 220px;
+}
+.reprint-texts h3 {
+  margin: 0 0 4px;
+}
+.reprint-texts :is(.badges, .stats) {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.reprint-old,
+.reprint-new {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.reprint-old {
+  background: #ffffff0d;
+  opacity: 0.6;
+}
+.reprint-old p {
+  text-decoration: line-through;
+}
+.reprint-new {
+  border: 1px solid #bcdff6;
+  background: #bcdff622;
+}
+.reprint-old small,
+.reprint-new small {
+  display: block;
+  margin-bottom: 3px;
+  color: #bcdff6;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+/* Upright phones: the card above its texts. */
+@media (orientation: portrait) and (max-width: 700px) {
+  .reprint-result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reprint-result .card-pick-art {
+    width: 150px;
+  }
 }

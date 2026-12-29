@@ -6,22 +6,17 @@ import {
   OcgMessageType as Message,
   OcgResponseType as Response,
 } from "../../vendor/package/dist/index.js";
+import {
+  CHAIN_MOMENTS,
+  cardWantsWindow,
+  chainWindow,
+} from "./chain-moments.js";
+import { legacyCardAnswer } from "./chain-legacy.js";
 import { toss3DMarkup } from "./toss-3d.js";
 import { wheelMarkup } from "./time-wizard-wheel.js";
-// The moments a mod card can ask in on Chain sometimes (cards/cards.json "chain_ask": ["summon", "attack", ...];
-// "chain_ask_turn": "mine" or "theirs" limits them to one player's turns). Timing bits are the core's hint timings
-// for the window; phases are OcgPhase values.
-// Timing and phase numbers are the engine's: OcgHintTiming bit flags, and OcgPhase values (1 Draw, 2 Standby, 4 Main 1,
-// 8 Battle Start, 512 End Phase).
-const ANY_SUMMON = Timing.SUMMON | Timing.SPSUMMON | Timing.FLIPSUMMON;
-// Moment name (as written in a mod card's chain_ask list) -> test (timing bits, current chain, phase, is it my turn).
-const PHASE_DRAW = 1;
-const PHASE_STANDBY = 2;
-const PHASE_MAIN1 = 4;
-const PHASE_BATTLE_START = 8;
+export { CHAIN_MOMENTS };
+// Phase and timing numbers are the engine's: OcgPhase values (512 End Phase) and OcgHintTiming bit flags.
 const PHASE_END = 512;
-// Phase bits 0x08-0x80: the Battle Phase's steps, from its start to its end.
-const BATTLE_PHASE_STEPS = 0xf8;
 // Card type bits (TYPE_MONSTER, TYPE_SPELL, TYPE_TRAP, TYPE_QUICKPLAY, TYPE_CONTINUOUS).
 const TYPE_MONSTER = 1;
 const TYPE_SPELL = 2;
@@ -32,31 +27,6 @@ const TYPE_CONTINUOUS = 0x20000;
 const OPTIONAL_TRIGGERS = 0x7f;
 // position & POS_FACEUP is 0 for a face-down card: POS_FACEUP_ATTACK (1) | POS_FACEUP_DEFENSE (4).
 const POS_FACEUP = 5;
-export const CHAIN_MOMENTS = {
-  any: () => true,
-  summon: (timing) => !!(timing & ANY_SUMMON),
-  attack: (timing) => !!(timing & Timing.ATTACK),
-  damage_step: (timing) =>
-    !!(timing & (Timing.DAMAGE_STEP | Timing.DAMAGE_CAL)),
-  chain: (timing, chain) => chain.length > 0,
-  battle_start: (timing, chain, phase) =>
-    !!(timing & Timing.BATTLE_START) || phase === PHASE_BATTLE_START,
-  before_battle: (timing, chain, phase, mine) =>
-    !mine && phase === PHASE_MAIN1 && !!(timing & Timing.MAIN_END),
-  draw_phase: (timing, chain, phase) =>
-    !!(timing & Timing.DRAW_PHASE) || phase === PHASE_DRAW,
-  standby: (timing, chain, phase) =>
-    !!(timing & Timing.STANDBY_PHASE) || phase === PHASE_STANDBY,
-  end_phase: (timing, chain, phase) =>
-    !!(timing & Timing.END_PHASE) || phase === PHASE_END,
-  set: (timing) => !!(timing & (Timing.MSET | Timing.SSET)),
-  destroyed: (timing) => !!(timing & Timing.DESTROY),
-  to_grave: (timing) => !!(timing & Timing.TOGRAVE),
-  damage: (timing) => !!(timing & Timing.DAMAGE),
-  recover: (timing) => !!(timing & Timing.RECOVER),
-  draw: (timing) => !!(timing & Timing.DRAW),
-  position: (timing) => !!(timing & Timing.POS_CHANGE),
-};
 // A card a mod adds with no moments of its own (content.json "mod_card", mod-merge.js) asks whenever it can be activated
 // when a monster is Summoned, when an attack is declared and when an effect is activated (user, Dec 11: "a trap with no
 // chain settings (or any card for that matter) should ask whenever it is able to when: 1. a monster i summoned 2. an
@@ -146,7 +116,8 @@ export function endPhaseHint(script) {
   return false;
 }
 // Should this chain window be shown to the player? mode is the Chain setting: 'always', 'never' or 'sometimes'.
-// Forced windows always show. `context` supplies card(code), script(code), phase, turnPlayer and attackers.
+// Forced windows always show. `context` supplies card(code), script(code), phase, turnPlayer and attackers; its `legacy`
+// is Settings › Gameplay › Legacy Chain Sometimes.
 export function chainWindowAllowed(
   prompt,
   mode,
@@ -161,115 +132,37 @@ export function chainWindowAllowed(
   // sometimes: Blast with Chain's "if destroyed while equipped" trigger fell under its battle-only rule and was passed).
   if (prompt?.spe_count === OPTIONAL_TRIGGERS && prompt.selects?.length)
     return true;
+  // Dec 25 (BarriaKarl, Discord: "equip traps constant 'do you wanna activate this'"): each card answers for itself, and the
+  // window asks if any of them would ask alone. Together, Kunai with Chain and Blast with Chain missed each other's "every
+  // card" rules below, so the general wording rule ("if ... destroyed") asked in the Draw, Standby and every other step.
+  if (mode === "sometimes" && prompt?.selects?.length > 1)
+    return prompt.selects.some((choice) =>
+      chainWindowAllowed(
+        { ...prompt, selects: [choice] },
+        mode,
+        activeChain,
+        context,
+      ),
+    );
   // A mod card's own moments (Mod Maker, user 2026-12-10: "modify when the game asks to chain on chain sometimes to your
   // custom cards ... Allow players to choose multiple"). Cards without "chain_ask" keep the rules below.
   if (mode === "sometimes" && prompt?.selects?.length) {
     const own = ownChainMoments(prompt, activeChain, context);
     if (own !== null) return own;
   }
-  // These effects have important optional timing windows which the core's
-  // Sometimes mask does not expose consistently across platforms. The core
-  // still supplies only currently legal choices, so honoring these cards here
-  // does not create an illegal activation window. Numinous Healer is only legal right after its owner takes
-  // damage, so the player is offered it every time (user request 2026-11-03). Drop Off is only legal right after the
-  // opponent's normal draw (Discord, 2026-11-23: it never asked on Chain sometimes). Attack and Receive is only legal
-  // right after you take damage, battle or effect (Discord, 2026-11-24: not offered after Hinotama). Appropriate (a
-  // Continuous Trap) is only legal right after the opponent draws outside the Draw Phase; as a Continuous Trap it fell
-  // through every rule below, so Chain sometimes passed it (flag Dec 11, 5e2ca312: Card of Safe Return's draws).
-  const sometimesExceptions = new Set([
-    "Pinch Hopper",
-    "Hannibal Necromancer",
-    "Dark Scorpion - Cliff",
-    "Hydrogeddon",
-    "Spell Shield Type-8",
-    "Michizure",
-    "Numinous Healer",
-    "Drop Off",
-    "Attack and Receive",
-    "Appropriate",
-  ]);
-  if (
-    mode === "sometimes" &&
-    (prompt?.selects || []).some((choice) =>
-      sometimesExceptions.has(context.card?.(choice.code)?.name),
-    )
-  )
-    return true;
-  // Kunai with Chain answers an attack, a summon or an activation; its text matches the timing words below in
-  // every window, so it waits for those events (Discord 2026-10-29: "Chain sometimes" asked too often).
-  // De-Fusion's "if all the Fusion Materials ... Fusion Summon are in your GY" matched the timing words too, so it asked
-  // in every window while a Fusion Monster was on the field (Discord, Sigma, 2026-11-29). It answers a summon, an attack
-  // or a chain (saving your Fusion Monster from removal), like Kunai with Chain.
-  const eventOnly = new Set(["Kunai with Chain", "De-Fusion"]),
-    selects = prompt?.selects || [];
-  if (
-    mode === "sometimes" &&
-    selects.length &&
-    selects.every((choice) => eventOnly.has(context.card?.(choice.code)?.name))
-  ) {
-    const timing =
-      Number(prompt?.hint_timing || 0) | Number(prompt?.hint_timing_other || 0);
-    return (
-      !!(
-        timing &
-        (Timing.SUMMON | Timing.SPSUMMON | Timing.FLIPSUMMON | Timing.ATTACK)
-      ) || activeChain.length > 0
-    );
+  // Every game card has its own moments (user, 2026-12-27: "give every card its own Chain sometimes setting"). The rules
+  // below read the wording of the cards without them: randomized cards, cards whose text a mod changed, and every card
+  // with Legacy Chain Sometimes on.
+  if (mode === "sometimes" && prompt?.selects?.length) {
+    const wanted = context.legacy
+      ? legacyCardAnswer(prompt, activeChain, context)
+      : cardWantsWindow(
+          prompt.selects[0],
+          chainWindow(prompt, activeChain, context),
+        );
+    if (wanted !== null) return wanted;
   }
-  // Fairy Box and Half or Nothing are legal through the whole Battle Phase, but only matter once an attack is declared
-  // (Discord 2026-11-03: they asked too often).
-  const attackOnly = new Set(["Fairy Box", "Half or Nothing"]);
-  if (
-    mode === "sometimes" &&
-    selects.length &&
-    selects.every((choice) => attackOnly.has(context.card?.(choice.code)?.name))
-  )
-    return !!(
-      (Number(prompt?.hint_timing || 0) |
-        Number(prompt?.hint_timing_other || 0)) &
-      Timing.ATTACK
-    );
-  // Limiter Removal's text ends with "During the End Phase of this turn, destroy those monsters", which the timing words
-  // below read as a reason to ask in every window (Discord 2026-11-11: Chain Sometimes asked for it all the time). It
-  // matters around a battle: it asks when an attack is declared, in the Damage Step, and in answer to a chain.
-  // Juragedo's field effect (Tribute it: another monster gains 1000 ATK) is legal in almost every window too (Discord
-  // 2026-11-15: it asked at every step); it matters in the same battle windows.
-  // Blast with Chain (+500 ATK equip; its "if destroyed" text matched every window, Discord 2026-11-16) belongs here too.
-  // Plant Food Chain (+500 ATK equip Trap) has the same "if destroyed" text: it asked in every window except the attack
-  // declaration, which the Damage Step stat-Trap rule below suppressed (Discord, Prunk44, 2026-11-29: "Chain sometimes fix plz").
-  const battleBoost = new Set([
-    "Limiter Removal",
-    "Juragedo",
-    "Blast with Chain",
-    "Plant Food Chain",
-  ]);
-  if (
-    mode === "sometimes" &&
-    selects.length &&
-    selects.every((choice) =>
-      battleBoost.has(context.card?.(choice.code)?.name),
-    )
-  )
-    return (
-      !!(
-        (Number(prompt?.hint_timing || 0) |
-          Number(prompt?.hint_timing_other || 0)) &
-        (Timing.ATTACK | Timing.DAMAGE_STEP)
-      ) || activeChain.length > 0
-    );
-  // A Feint Plan only asks during the opponent's Battle Phase (user request 2026-11-04).
-  if (
-    mode === "sometimes" &&
-    selects.length &&
-    selects.every(
-      (choice) => context.card?.(choice.code)?.name === "A Feint Plan",
-    )
-  )
-    return (
-      context.turnPlayer !== undefined &&
-      context.turnPlayer !== prompt?.player &&
-      !!(Number(context.phase || 0) & BATTLE_PHASE_STEPS)
-    );
+  const selects = prompt?.selects || [];
   // Traps that change ATK/DEF and can be activated in the Damage Step ask there rather than at the attack declaration, so a
   // face-down monster that is flipped by the attack can be chosen (Discord 2026-11-05: Castle Walls). Continuous Traps such
   // as Mirror Wall only act on later attacks, so they keep the attack declaration.
@@ -288,9 +181,6 @@ export function chainWindowAllowed(
             !script.includes("EVENT_ATTACK_ANNOUNCE")))
       );
     };
-    // Metalmorph is an equip (no ATK/DEF category) but uses the core's Damage Step stat-change condition: it asks in the
-    // Damage Step too, so its 300 DEF can save a flipped monster (Discord 2026-11-17). Kunai with Chain also answers the
-    // attack declaration (EVENT_ATTACK_ANNOUNCE), so it keeps that window.
     const timing =
       Number(prompt?.hint_timing || 0) | Number(prompt?.hint_timing_other || 0);
     if (timing & Timing.DAMAGE_STEP && selects.some(statTrap)) return true;
@@ -316,22 +206,6 @@ export function chainWindowAllowed(
     )
       return false;
   }
-  // Threatening Roar stops attacks, so it needs a window before the Battle Phase: the end of the opponent's Main Phase 1,
-  // while they have a monster that could attack. Shadow Spell ("cannot attack") too: at the attack declaration it is too
-  // late, the declared attack still happens (user, 2026-11-25, after a Tag flag where it was).
-  const preAttack = new Set(["Threatening Roar", "Shadow Spell"]);
-  if (
-    mode === "sometimes" &&
-    context.turnPlayer !== undefined &&
-    context.turnPlayer !== prompt?.player &&
-    context.phase === PHASE_MAIN1 &&
-    context.attackers !== 0 &&
-    (Number(prompt?.hint_timing || 0) |
-      Number(prompt?.hint_timing_other || 0)) &
-      Timing.MAIN_END &&
-    selects.some((choice) => preAttack.has(context.card?.(choice.code)?.name))
-  )
-    return true;
   // Summon negation (The Selection, Horn of Heaven: "negate the Summon", no "when" in the text) is legal only in the
   // window while a monster is being summoned, which the core sends with no timing bits, so nothing below caught it and
   // Chain sometimes passed it silently (Discord, Lexi, 2026-11-22: The Selection never asked against Summoned Skull).

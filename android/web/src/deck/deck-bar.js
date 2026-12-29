@@ -20,6 +20,7 @@ import {
   filterValues,
 } from "./deck-filters.js";
 import { TYPES } from "../cards/card-genres.js";
+import { symbolSvg } from "../cards/card-type-symbols.js";
 import { t } from "../core/i18n.js";
 
 const esc = (s) =>
@@ -75,22 +76,8 @@ const TAB_FRAMES = {
 };
 // ---- faces ----
 // A small card in the frame's colour (CSS .frame-face.f-<id>).
-const frameFace = (id) =>
-  `<i class="frame-face f-${esc(id)}" aria-hidden="true"></i>`;
-const SYMBOLS = {
-  "quick-play":
-    '<path d="M13.500 2 5 13.500h5.500L9.500 22 19 9.500h-5.500z"/>',
-  "continuous-spell":
-    '<path fill="none" stroke="currentColor" stroke-width="2.6" d="M12 12c-1.800-2.700-3.400-4-5.300-4a4 4 0 0 0 0 8c1.900 0 3.500-1.300 5.300-4zm0 0c1.800 2.700 3.400 4 5.300 4a4 4 0 0 0 0-8c-1.900 0-3.500 1.300-5.300 4z"/>',
-  equip: '<path d="M9.500 3h5v6.500H21v5h-6.500V21h-5v-6.500H3v-5h6.500z"/>',
-  field:
-    '<path d="m12 2 2.900 7.100L22 12l-7.100 2.900L12 22l-2.900-7.100L2 12l7.100-2.900z"/>',
-  "ritual-spell":
-    '<path d="M12.500 2c.6 4.200 5.500 6 5.500 11.200A6 6 0 0 1 6 13.200c0-2.100.9-3.600 2.100-4.700.1 2 .9 3 2 3.200C9.900 8.300 9.700 5 12.500 2z"/>',
-  counter:
-    '<path d="M10 4 3.500 10.500 10 17v-4h4.200a2.300 2.300 0 0 1 0 4.600H11V21h3.200a5.700 5.700 0 0 0 0-11.400H10z"/>',
-};
-SYMBOLS["continuous-trap"] = SYMBOLS["continuous-spell"];
+const frameFace = (id, cls = "") =>
+  `<i class="frame-face f-${esc(id)}${cls ? " " + cls : ""}" aria-hidden="true"></i>`;
 const GENRE_ICONS = {
   flip: "genres-flip-effect.png",
   toon: "genres-toon.png",
@@ -103,7 +90,7 @@ function subtypeFace(id, group, label) {
     return `<img class="deck-bar-icon" src="assets/icons/yugipedia/${GENRE_ICONS[id]}" alt="" draggable="false">`;
   if (group === "monster")
     return `<b class="deck-bar-text small">${esc(label)}</b>`;
-  return `<i class="frame-face f-${group} with-symbol" aria-hidden="true">${SYMBOLS[id] ? `<svg viewBox="0 0 24 24" fill="currentColor">${SYMBOLS[id]}</svg>` : ""}</i>`;
+  return `<i class="frame-face f-${group} with-symbol" aria-hidden="true">${symbolSvg(id)}</i>`;
 }
 const text = (label, cls = "") =>
   `<b class="deck-bar-text${cls ? " " + cls : ""}">${esc(label)}</b>`;
@@ -161,7 +148,7 @@ function firstFace(kind, key) {
     if (TAB_FRAMES[tab]) return frameFace(TAB_FRAMES[tab]);
     const mod =
       tab && tab !== "All" ? host.tabs?.().find((t) => t.key === tab) : null;
-    return mod ? text(mod.label, "small") : allText();
+    return mod ? text(mod.label, "small") : frameFace("monster", "off");
   }
   if (kind === "subtype") {
     const row =
@@ -169,9 +156,12 @@ function firstFace(kind, key) {
       subtypeChoices([])
         .concat(subtypeChoices(host?.cards?.() || []))
         .find((r) => r[0] === s.subtype);
-    return row ? subtypeFace(row[0], row[3], row[1]) : allText();
+    return row
+      ? subtypeFace(row[0], row[3], row[1])
+      : frameFace("spell-trap", "off");
   }
-  // Attribute and Type keep a picture when off, greyed out (the mockup's DIVINE orb and Divine-Beast icon).
+  // Every box with a picture keeps one when off, greyed out (the mockup's DIVINE orb and Divine-Beast icon; the two
+  // card boxes since Dec 28: both said ALL and looked the same).
   if (kind === "attribute")
     return `<img class="deck-bar-icon${s.attribute ? "" : " off"}" src="${orb(s.attribute || "DIVINE")}" alt="" draggable="false">`;
   if (kind === "race")
@@ -199,8 +189,8 @@ function shownFrames(key) {
     frame = TAB_FRAMES[hosts.get(key)?.tab?.() || "All"];
   return frames.length || !frame ? frames : [frame];
 }
-// Direct access to the three broad frames. The frame window and quick buttons share the same selection: each toggles
-// its frame, All clears them.
+// Direct access to the three broad frames. The frame window and quick buttons share the same selection, but a quick
+// button switches to its frame alone (user, Dec 28); picking several frames is the window's job. All clears them.
 export function deckQuickTypes(key) {
   const tab = hosts.get(key)?.tab?.() || "All",
     frames = shownFrames(key),
@@ -238,7 +228,7 @@ export function deckBarClear(key, filtered = deckBarFiltered(key)) {
 export const deckBarInRow = (key, filtered) =>
   `<div class="deck-bar-group">${deckBarBoxes(key)}${deckBarClearAll(key, filtered, true)}</div>`;
 export const deckBarSearch = (key) =>
-  `<input type="search" class="deck-bar-search" data-deck-bar-search="${esc(key)}" placeholder="Search" aria-label="Search names and effect text" value="${esc(stateOf(key).q)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">`;
+  `<input type="search" class="deck-bar-search" data-deck-bar-search="${esc(key)}" placeholder="Search names / effect text" aria-label="Search names and effect text" value="${esc(stateOf(key).q)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">`;
 // Boxes, clear buttons and search box in one row, for editors that keep their own header (Tag, Draft Duels, Collector).
 export const deckBarRow = (key, filtered) =>
   `<div class="deck-bar-row">${deckBarBoxes(key)}${deckBarClear(key, filtered)}${deckBarSearch(key)}</div>`;
@@ -380,9 +370,17 @@ function toggle(kind, key, value) {
   if (kind === "frame") host?.setTab?.("All");
   return next;
 }
-// One tap outside a grid (a quick frame button, or a right-click that resets a box): change and redraw at once.
+// A right-click that resets a box: change and redraw at once.
 function pick(kind, key, value) {
   toggle(kind, key, value);
+  hosts.get(key)?.render?.();
+}
+// A quick frame button: show only that frame, or everything again when it was already the only one.
+function switchFrame(key, value) {
+  const frames = shownFrames(key),
+    wasOnlyFrame = frames.length === 1 && frames[0] === value;
+  toggle("frame", key, "");
+  if (!wasOnlyFrame) toggle("frame", key, value);
   hosts.get(key)?.render?.();
 }
 // A grid stays open while values are tapped; the editor behind follows LIVE_SEARCH_MS after the last tap, like the search
@@ -497,7 +495,7 @@ if (typeof document !== "undefined" && document.addEventListener) {
     }
     if (kind === "quick-frame") {
       const value = b.dataset.frame;
-      pick("frame", key, value);
+      switchFrame(key, value);
       if (e.detail === 0)
         document
           .querySelector(

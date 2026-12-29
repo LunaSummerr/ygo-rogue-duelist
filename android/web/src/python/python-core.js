@@ -7,6 +7,8 @@ import { installMemfsRenameCleanup } from "./memfs-cleanup.js";
 
 // Save files live in the in-memory file system here; the page copies them to localStorage / the cloud.
 const SAVES = "/game/saves";
+// mobile_backend.warm's answer before the campaign has loaded (warm_up.LATER).
+const WARM_LATER = "later";
 // The Linux app's ygo:// responses have no Content-Type, which WebAssembly.instantiateStreaming refuses (see mobile.js).
 // Makes WebAssembly.instantiate/compileStreaming read the bytes first, once.
 function wasmFromBytes() {
@@ -17,6 +19,36 @@ function wasmFromBytes() {
   W.instantiateStreaming = async (source, imports) =>
     W.instantiate(await bytes(source), imports);
   W.compileStreaming = async (source) => W.compile(await bytes(source));
+}
+
+// campaign-pyc.zip is unpacked here first, and its __pycache__ folders move next to the modules once its key matches.
+const BYTECODE_TEMP = "/tmp/campaign-pyc";
+// Moves every __pycache__ folder under `from` to the same place under `to` (a MEMFS rename, no copying).
+function moveBytecode(FS, from, to) {
+  for (const name of FS.readdir(from)) {
+    if (name === "." || name === "..") continue;
+    const source = from + "/" + name,
+      target = to + "/" + name;
+    if (!FS.isDir(FS.stat(source).mode)) continue;
+    if (name === "__pycache__") {
+      if (!FS.analyzePath(target).exists) FS.rename(source, target);
+    } else if (FS.analyzePath(target).exists) moveBytecode(FS, source, target);
+  }
+}
+
+// Unpacks campaign-pyc.zip (bytes) into Pyodide `py` and moves its bytecode next to the campaign's modules when its key is
+// the one files() wrote (/game/game/pyc.key). True when the bytecode is used.
+export function loadBytecode(py, zip) {
+  if (!zip) return false;
+  py.unpackArchive(zip, "zip", { extractDir: BYTECODE_TEMP });
+  const read = (path) =>
+    py.FS.analyzePath(path).exists
+      ? py.FS.readFile(path, { encoding: "utf8" })
+      : null;
+  const key = read(BYTECODE_TEMP + "/pyc.key");
+  const used = !!key && key === read("/game/game/pyc.key");
+  if (used) moveBytecode(py.FS, BYTECODE_TEMP + "/game", "/game/game");
+  return used;
 }
 
 // stderr(line): Python's own output lines (the boot error screen shows the last ones). remember(key,value): what
@@ -78,6 +110,13 @@ export function pythonCore({
       for (const [name, text] of Object.entries(files))
         write("/game/" + name, text);
     },
+    // The campaign's precompiled bytecode (campaign-pyc.zip, tools/compile_campaign_pyc.mjs), after files(): its
+    // __pycache__ folders join the modules, so the imports skip compiling. Used only when the zip's key is the one in
+    // campaign-files.json ("game/pyc.key"): unchecked bytecode from other sources would run instead of those sources.
+    // True when it was used.
+    bytecode(zip) {
+      return loadBytecode(py, zip);
+    },
     // A save that read back as null (itch.io, 2026-12-13: "Cannot convert undefined or null to object" on every start after
     // a power cut) restores nothing, and a file that is not text is skipped: Python then reads that file's .bak copy.
     restoreSaves(saved) {
@@ -117,8 +156,9 @@ export function pythonCore({
     pyodide() {
       return py;
     },
-    // One small slice of the caches a duel's finish fills on its first run (mobile_backend.warm, once it exists); false when
-    // all are done or there is nothing to warm.
+    // One small slice of the caches a duel's finish fills on its first run (mobile_backend.warm, game/core/warm_up.py);
+    // false when all are done, there is nothing to warm, or the campaign is not loaded yet ("later": the next command
+    // starts it again).
     warm() {
       if (!py || warmStep < 0 || !py.globals.has("mobile_backend"))
         return false;
@@ -128,6 +168,7 @@ export function pythonCore({
       }
       try {
         const more = py.runPython(`mobile_backend.warm(${warmStep})`);
+        if (more === WARM_LATER) return false;
         warmStep = more ? warmStep + 1 : -1;
         return !!more;
       } catch (error) {

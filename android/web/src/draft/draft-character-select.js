@@ -2,6 +2,7 @@
 // attached by the caller through the data-collector attributes below.
 import { alternateUnlocked } from "../campaign/difficulty-preference.js";
 import { randomCharacterButton } from "../multiplayer/random-character.js";
+import { officialBuild } from "../generated/official-build.js";
 // HTML-escape text before it goes into the markup strings below.
 const STARTING_PACKS = 4; // a loadout without its own pack list opens with this many of its pack
 const ROSTER_COLUMNS = 6;
@@ -21,16 +22,26 @@ const esc = (text) =>
 // hostMarkup, user 2026-12-19): this screen offers only Quick Match, Join and Host.
 // Starting packs open their pack window on a click, as in solo (Nori, Discord 2026-12-20; draft-ui.js 'inspect-pack').
 // variant 1 (2026-11-16): the second loadout's packs and signature cards, unlocked as in solo (unlocked).
+// The rooms Worker deals Draft pools from its own base-game catalog (draft-pool.mjs), so a duelist a mod adds
+// (mod_hooks.py sets mod_key) gets "Choose a playable character." there. Greyed out on the official servers (user,
+// 2026-12-27, Discord Dec 25); a build on its own servers (SELF-HOSTING.md, no official signature) deals from its own
+// catalog and keeps them.
+const OFFICIAL_SERVERS = !!officialBuild.sig;
+const modDuelistOffServer = (character) =>
+  OFFICIAL_SERVERS && !!character.mod_key;
 // Not in Draft Duels (user, 2026-11-17): Copycat's standard loadout (it copies an opponent) and both Dueling Engine
 // loadouts (Structure Deck runs). They stay greyed out; Copycat's Randomizer stays playable. The Worker refuses them too.
 export const draftBlocked = (character, variant = 0) =>
   !!character &&
-  (!!character.engine_deck || (!!character.copycat && variant !== 1));
-// True when a Draft room may pick the character: never a Dueling Engine loadout, and Copycat only through its alternate
-// loadout once unlocked.
+  (!!character.engine_deck ||
+    (!!character.copycat && variant !== 1) ||
+    modDuelistOffServer(character));
+// True when a Draft room may pick the character: never a Dueling Engine loadout or a mod duelist the servers can't deal,
+// and Copycat only through its alternate loadout once unlocked.
 export const draftCharacterOpen = (character, unlocked) =>
   !!character &&
   !character.engine_deck &&
+  !modDuelistOffServer(character) &&
   (!character.copycat || (!!character.alternate && unlocked));
 export function draftCharacterSelect(
   content,

@@ -103,8 +103,6 @@
 }
 .registration-progress {
   color: #9ddfcf;
-  flex-basis: 100%;
-  text-align: center;
 }
 
 .collector-delete-corner {
@@ -403,40 +401,110 @@ button.navigation-icon-button > .navigation-icon {
   pointer-events: none;
 }
 
-/* Illustrated tutorial: one content scroller; categories wrap on phones. */
+/* How to Play (src/modes/how-to-play.js): topics on the left, the topic beside them; on phones the topics are one row
+   that scrolls sideways. The article is the only thing that scrolls down. */
 .tutorial-page .tutorial-layout {
+  display: grid;
   flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(210px, 22%) minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px;
   overflow: hidden;
-  grid-template-columns: minmax(180px, 24%) minmax(0, 1fr);
 }
 .tutorial-page nav {
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   min-height: 0;
+  overflow: auto;
 }
 .tutorial-page nav button {
-  text-align: left;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
   min-height: 44px;
+  padding: 7px 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tutorial-number {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(var(--ui-accent-rgb), 0.16);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 26px;
+  text-align: center;
+}
+.tutorial-page nav button.primary .tutorial-number {
+  background: var(--ui-accent);
+  color: #0b2230;
 }
 .tutorial-page article {
   min-width: 0;
   min-height: 0;
+  padding: 20px 24px;
   overflow: auto;
   background: rgba(7, 22, 30, 0.9);
 }
-.tutorial-section + .tutorial-section {
-  border-top: 1px solid #45616b;
-  margin-top: 24px;
-  padding-top: 12px;
+.tutorial-page article > h2 {
+  margin-bottom: 14px;
+}
+.tutorial-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.tutorial-start > * {
+  min-height: 44px;
+}
+.tutorial-video {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 14px;
+  border: 1px solid #537e8b;
+  border-radius: 5px;
+  background: #183f50;
+  color: #ffffff;
+  text-decoration: none;
+}
+.tutorial-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+  gap: 8px 24px;
+  align-items: start;
+  padding: 16px 0;
+  border-top: 1px solid var(--ui-line);
+}
+.tutorial-words:only-child {
+  grid-column: 1 / -1;
+}
+.tutorial-section h3 {
+  margin-bottom: 6px;
+  font-size: 17px;
+}
+.tutorial-section p {
+  max-width: 68ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
 }
 .tutorial-page figure {
-  margin: 14px 0 20px;
+  display: grid;
+  gap: 8px;
+  margin: 0;
 }
 .tutorial-shot {
   display: block;
   width: 100%;
-  max-width: 900px;
   padding: 0;
   overflow: hidden;
   background: #081923;
@@ -447,32 +515,25 @@ button.navigation-icon-button > .navigation-icon {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
 }
-.tutorial-page figcaption {
-  font-size: 12px;
-  color: #b5cbd1;
-  margin-top: 6px;
+.tutorial-steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ui-line);
 }
-.tutorial-mode {
-  margin: 12px 0;
-  border: 1px solid transparent;
-  background: #0c222d66;
-  border-radius: 8px;
-  padding: 12px;
+.tutorial-steps button {
+  display: grid;
+  gap: 2px;
+  max-width: 48%;
+  min-height: 48px;
+  text-align: left;
 }
-.tutorial-mode summary {
-  cursor: pointer;
-  font-weight: bold;
-  font-size: 18px;
-  min-height: 30px;
-}
-.tutorial-video {
-  display: inline-block;
-  padding: 18px;
-  border: 1px solid #577a8b;
-  border-radius: 8px;
-  color: #ffffff;
-  line-height: 1.5;
+.tutorial-steps .tutorial-next {
+  text-align: right;
 }
 .tutorial-enlarged {
   display: block;
@@ -481,32 +542,36 @@ button.navigation-icon-button > .navigation-icon {
   object-fit: contain;
   margin: auto;
 }
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .tutorial-page .tutorial-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     gap: 8px;
     padding: 8px;
   }
   .tutorial-page nav {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
-    max-height: 28dvh;
+    flex-direction: row;
+    overflow: auto hidden;
+    scrollbar-width: none;
   }
   .tutorial-page nav button {
-    font-size: 12px;
-    padding: 7px;
-    line-height: 1.25;
+    gap: 7px;
+    padding: 6px 12px 6px 8px;
+    border-radius: 22px;
+    white-space: nowrap;
   }
   .tutorial-page article {
-    padding: 12px;
+    padding: 14px;
   }
-  .tutorial-page article p {
-    font-size: 15px;
+  .tutorial-start > * {
+    flex: 1 1 auto;
+    justify-content: center;
   }
-  .tutorial-page article h2 {
-    font-size: 21px;
+}
+@media (max-width: 560px) {
+  .tutorial-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
 }
 
@@ -570,7 +635,9 @@ button.navigation-icon-button > .navigation-icon {
   z-index: 1100;
 }
 .duel .hand > button[data-hand] {
-  transition: scale 160ms ease-out;
+  transition:
+    scale 160ms ease-out,
+    translate 160ms ease-out;
   transform-origin: center center;
 }
 .duel .hand > button.mouse-hand-hover {
@@ -643,11 +710,34 @@ button.navigation-icon-button > .navigation-icon {
   height: 80px;
   margin: 8px auto;
 }
+/* Phone landscape: room for the tip panel without scrolling. */
+@media (max-height: 480px) {
+  .startup-loading > .game-logo {
+    height: 84px;
+    margin-bottom: 4px;
+  }
+  .startup-loading > .loading-wizard {
+    width: 56px;
+    height: 56px;
+    margin: 2px auto 4px;
+  }
+  .startup-loading > p {
+    margin-bottom: 4px;
+  }
+}
 
 .reward-tally .deck-minimum-increase {
   color: #ff6b6b;
   font-weight: 700;
   font-size: 18px;
+  text-align: center;
+  margin: 0 0 12px;
+}
+
+/* Disposable Cards: the cards the Duel took from the card pool (src/rewards/disposed-cards.js). */
+.reward-tally .disposed-cards {
+  color: #ff9b9b;
+  font-size: 14px;
   text-align: center;
   margin: 0 0 12px;
 }

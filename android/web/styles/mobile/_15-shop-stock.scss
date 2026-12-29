@@ -75,9 +75,16 @@
     overflow-wrap: anywhere;
   }
   .routes .opponent .reward {
-    font-size: clamp(10px, 1.1vw, 13px);
+    font-size: clamp(10px, 1.1vw / var(--ui-scale, 1), 13px);
     gap: 5px;
     overflow-wrap: anywhere;
+  }
+  /* Narrow Tag columns: the relic moves under the words instead of breaking them (UI Scale 200%, user 2026-12-25). */
+  .tag-routes .opponent .reward {
+    flex-wrap: wrap;
+  }
+  .tag-routes .opponent .reward > span {
+    flex: 1 1 7.5em;
   }
   .routes .opponent .reward img {
     width: 24px;
@@ -171,15 +178,18 @@
   }
 }
 
+/* Not on Tag's boss screen: its two buttons (View deck, Reroll) lay on top of each other here. */
 @media (orientation: portrait) {
-  .routes
+  :where(.page:not(.boss))
+    .routes
     .opponent:has(
       > button:not(.primary):not(.encounter-pack):not(.encounter-reveal)
     )
     > button.primary {
     grid-row: 5;
   }
-  .routes
+  :where(.page:not(.boss))
+    .routes
     .opponent:has(
       > button:not(.primary):not(.encounter-pack):not(.encounter-reveal)
     )
@@ -187,7 +197,8 @@
     grid-row: 5;
     grid-column: 1;
   }
-  .routes
+  :where(.page:not(.boss))
+    .routes
     .opponent:has(
       > button:not(.primary):not(.encounter-pack):not(.encounter-reveal)
     )
@@ -418,13 +429,65 @@
   user-select: all;
   white-space: nowrap;
 }
+/* Copy and Save are what the window is for; Done comes after them (UI ideas 87.1). */
 .cloud-code-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 .cloud-code-actions button {
-  flex: 1 1 140px;
+  min-height: 52px;
+  font-size: 16px;
+}
+.cloud-code-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+.cloud-code-end p {
+  margin: 0;
+}
+.cloud-code-end button {
+  flex: none;
+  min-width: 120px;
+  min-height: 42px;
+}
+/* The last backup and Back up now (UI ideas 83.2). */
+.settings-v2 .cloud-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 10px 0 12px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #0a1a22;
+}
+.cloud-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #7d98a2;
+}
+.cloud-dot.good {
+  background: #9be8b0;
+}
+.cloud-dot.bad {
+  background: #ffb4a8;
+}
+.cloud-status .set-text {
+  flex: 1 1 180px;
+}
+.cloud-status button {
+  flex: 0 1 auto;
+}
+@media (max-width: 480px) {
+  .cloud-status button {
+    flex: 1 1 100%;
+  }
 }
 /* Cloud save and this device's save differ (2026-12-01): two plain columns, white text, pastel-blue headings, no box borders. */
 .cloud-sync-sides {
@@ -443,6 +506,14 @@
   font-size: 1.05em;
   color: var(--ui-accent);
 }
+/* The save that was looked for, beside this device's (UI ideas 88.1). */
+.cloud-sync-side.found,
+.cloud-sync-side.found :is(h3, p, ul) {
+  color: #0b2230;
+}
+.cloud-sync-side.found {
+  background: var(--ui-accent);
+}
 .cloud-sync-side p {
   margin: 0 0 6px;
 }
@@ -459,6 +530,127 @@
 }
 .cloud-sync-actions button {
   flex: 1 1 180px;
+  min-height: 44px;
+}
+/* Link devices: a box per device, then what is shared and what is not (UI ideas 89). */
+#modal:has(.link-columns) {
+  width: min(760px, 94vw);
+}
+.link-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.link-box,
+.link-list {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #0a1a22;
+}
+.link-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.link-box :is(h3, p),
+.link-list :is(h3, ul) {
+  margin: 0;
+}
+.link-box h3 {
+  font-size: 17px;
+}
+.link-box button {
+  min-height: 44px;
+}
+.link-columns .link-box > button {
+  margin-top: auto;
+}
+.link-box input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #537984;
+  border-radius: 7px;
+  background: #102833;
+  color: #ffffff;
+  font:
+    700 20px "Courier New",
+    monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.link-state {
+  margin-top: 4px;
+}
+.link-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 8px;
+}
+.link-lists {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.link-list h3 {
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.link-list ul {
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.link-list li {
+  display: flex;
+  gap: 7px;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.link-list li::before {
+  flex: none;
+  content: "✓";
+  font-weight: 700;
+}
+.link-own li::before {
+  content: "✕";
+}
+.link-shared :is(h3, li::before) {
+  color: #9be8b0;
+}
+.link-own :is(h3, li::before) {
+  color: #ffa3bd;
+}
+@media (max-width: 480px) {
+  .link-box,
+  .link-list {
+    padding: 11px 12px;
+  }
+}
+/* Delete all progress: keep or hold to delete (UI ideas 90.3). */
+.reset-progress-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.reset-progress-actions button {
+  min-height: 50px;
+}
+/* The question on the first start: the recommended answer fills a row, the other two share the next one. */
+.cloud-first-actions {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+.cloud-first-actions > button {
+  min-height: 44px;
+  margin: 0;
+}
+.cloud-first-actions > .main-action {
+  grid-column: 1 / -1;
+  min-height: 56px;
+  font-size: 18px;
 }
 .cloud-restore-field {
   display: grid;
@@ -508,6 +700,11 @@
   box-shadow:
     0 0 35px var(--summon-color),
     0 0 80px #000a;
+}
+/* Anime style cards (anime-cards.js) have their art in a larger window at the top: the same part of it shows. */
+.legendary-summon-art.anime-picture {
+  background-size: 104.8% 196.6%;
+  background-position: center 12.4%;
 }
 .relic-ask {
   position: absolute;
@@ -832,8 +1029,7 @@ button.encounter-reveal:disabled {
   white-space: nowrap;
   pointer-events: none;
 }
-.encounter-reveal .reveal-cost img,
-.reveal-cost-inline img {
+.encounter-reveal .reveal-cost img {
   width: 14px;
   height: 14px;
   vertical-align: -2px;
@@ -841,6 +1037,79 @@ button.encounter-reveal:disabled {
 }
 .encounter-reveal:disabled .reveal-cost {
   color: #c8b48a;
+}
+/* The same tile while it asks: the question, a tick and a cross (reveal-question.js). */
+.routes .opponent .encounter-mystery.reveal-question {
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px;
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 1px var(--ui-accent);
+  text-align: center;
+}
+.reveal-question > p {
+  margin: 0;
+  color: #ffffff;
+  font:
+    700 15px/1.2 Arial,
+    sans-serif;
+  text-wrap: balance;
+}
+.reveal-answers {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.reveal-answers > button {
+  flex: 0 1 64px;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+}
+@media (orientation: portrait) {
+  .routes .opponent .encounter-mystery.reveal-question {
+    gap: 5px;
+    padding: 2px;
+  }
+  .reveal-question > p {
+    font-size: 13px;
+  }
+  .reveal-answers {
+    gap: 4px;
+  }
+}
+@media (max-width: 380px) {
+  .reveal-question > p {
+    font-size: 11px;
+  }
+  .reveal-answers > button {
+    min-height: 34px;
+  }
+}
+/* Tag Duels has smaller tiles on phones: the question takes the whole height of the row, and on a phone held sideways it
+   lies over the lines below the tile, which stay where they are. */
+@media (orientation: portrait) {
+  .page:not(.boss) .tag-routes .opponent .encounter-mystery.reveal-question {
+    grid-row: 1 / -1;
+    align-self: stretch;
+    height: auto;
+    max-height: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .page:not(.boss) .tag-routes .opponent .encounter-mystery.reveal-question {
+    position: relative;
+    z-index: 7;
+    height: 96px;
+    max-height: none;
+    margin-bottom: -45px;
+  }
+  .tag-routes .reveal-question > p {
+    font-size: 12px;
+  }
 }
 @media (orientation: portrait) {
   .routes .opponent .encounter-reveal .reveal-cost {
@@ -859,7 +1128,8 @@ button.encounter-reveal:disabled {
     margin-right: 1px;
   }
 }
-/* One boss fills the center, independently of the five-choice route grid. */
+/* One boss fills the center, independently of the five-choice route grid. Everything shows without scrolling (user,
+   2026-12-25, UI ideas 20): the picture gives up height when the screen is short, the rest keeps its size. */
 .page.boss .routes {
   display: flex;
   justify-content: center;
@@ -876,10 +1146,14 @@ button.encounter-reveal:disabled {
   width: min(420px, 100%);
   max-width: 420px;
   min-height: 0;
+  max-height: 100%;
   height: auto;
   overflow: visible;
   padding: 14px;
   gap: 8px;
+}
+.page.boss .routes .opponent > :not(.encounter-hero) {
+  flex: none;
 }
 /* Deck Spyglass adds View deck to the boss card; it goes below Challenge boss so the duel button never drops under the
    fold on short screens (Discord 2026-12-04, irmohawk: only View deck showed after a boss reroll). */
@@ -887,9 +1161,10 @@ button.encounter-reveal:disabled {
   order: 1;
 }
 .page.boss .routes .opponent .encounter-hero {
+  flex: 0 1 190px;
   width: 100%;
-  height: 190px;
-  min-height: 190px;
+  height: auto;
+  min-height: 80px;
   max-height: 190px;
   margin: 0 0 10px;
   grid-area: auto;
@@ -941,6 +1216,7 @@ button.encounter-reveal:disabled {
     grid-template-columns: 1fr 1fr;
     width: min(650px, 100%);
     max-width: 650px;
+    max-height: none;
     padding: 10px;
     gap: 8px 16px;
   }
@@ -1124,25 +1400,78 @@ button.encounter-reveal:disabled {
     font-size: 25px;
   }
 }
-@media (orientation: landscape) and (max-height: 550px) {
+/* Laptop heights: a lower title and coin bar leave the boss its picture. */
+@media (orientation: landscape) and (max-height: 800px) {
+  .page.boss .boss-banner {
+    padding: 4px 10px 0;
+  }
+  .page.boss .boss-banner h2 {
+    margin: 4px 0;
+  }
+  .page.boss .routes {
+    padding-block: 6px;
+  }
+  .page.boss .routes .opponent {
+    padding-block: 10px;
+  }
   .boss-economy {
-    padding: 6px 12px 9px;
+    padding: 8px 20px 12px;
+  }
+  .boss-wallet {
+    padding-block: 5px;
+  }
+  .boss-wallet > img {
+    width: 40px;
+    height: 40px;
+  }
+  .boss-wallet strong {
+    font-size: 34px;
+  }
+  .boss-reroll-shop {
+    min-height: 62px;
+    padding-block: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .boss-wallet strong {
+    font-size: 26px;
+  }
+  .boss-reroll-shop {
+    padding-inline: 8px;
+  }
+  .boss-reroll-label {
+    font-size: 16px;
+  }
+  .boss-reroll-price strong {
+    font-size: 22px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  .page.boss .boss-banner {
+    padding: 2px;
+  }
+  .page.boss .boss-banner h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .boss-economy {
+    padding: 4px 12px 7px;
     gap: 20px;
   }
   .boss-wallet {
-    padding: 4px 14px;
+    padding: 2px 14px;
     min-width: 170px;
   }
   .boss-wallet strong {
-    font-size: 30px;
+    font-size: 26px;
   }
   .boss-wallet > img {
-    height: 36px;
-    width: 36px;
+    height: 32px;
+    width: 32px;
   }
   .boss-reroll-shop {
-    min-height: 55px;
-    padding: 5px 18px;
+    min-height: 46px;
+    padding: 3px 18px;
   }
   .boss-reroll-label {
     font-size: 21px;
@@ -1151,7 +1480,12 @@ button.encounter-reveal:disabled {
     font-size: 27px;
   }
 }
-/* Versus intro: portraits, LP and VS mark. */
+/* The versus card before a duel (duel-loading.js): portraits, LP and VS mark, the loading bar and a tip. The duel loads
+   behind it, so it hides the page completely. */
+.duel-intro {
+  background: #04070e;
+  color: #ffffff;
+}
 .versus-stage {
   position: relative;
   display: grid;
@@ -1188,6 +1522,7 @@ button.encounter-reveal:disabled {
   width: 100%;
   height: 92%;
   object-fit: contain;
+  object-position: bottom;
   filter: drop-shadow(0 0 16px #76b5db66);
 }
 .versus-opponent .versus-portrait > img {
@@ -1201,14 +1536,14 @@ button.encounter-reveal:disabled {
   font: bold clamp(13px, 2.4vw, 25px) Georgia;
   text-shadow: 0 2px 5px black;
   padding: 6px 0;
-  color: #fff2d1;
+  color: #ffffff;
 }
 .versus-mark {
   font: italic 900 clamp(32px, 7vw, 80px) Georgia;
-  color: #ffe1a4;
+  color: var(--ui-accent);
   text-shadow:
-    0 3px 0 #66361d,
-    0 0 30px #ed925b;
+    0 3px 0 #17384a,
+    0 0 30px rgba(var(--ui-accent-rgb), 0.45);
   transform: rotate(-8deg);
 }
 .versus-lp {
@@ -1225,6 +1560,10 @@ button.encounter-reveal:disabled {
   background: linear-gradient(90deg, transparent, #512539dd, transparent);
   color: #ffb9c0;
 }
+/* Not known yet: the LP keep their place. */
+.versus-lp[hidden] {
+  visibility: hidden;
+}
 .versus-lp small {
   font: bold 15px Arial;
   letter-spacing: 2px;
@@ -1234,11 +1573,88 @@ button.encounter-reveal:disabled {
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 18px currentColor;
 }
-.duel-intro .cinematic-copy h1 {
-  margin-bottom: 30px;
+.duel-intro .cinematic-copy {
+  margin-bottom: 24px;
 }
-.duel-intro .cinematic-line {
-  margin-top: 28px;
+.duel-intro .cinematic-copy h1 {
+  margin: 0;
+  text-shadow: 0 0 24px rgba(var(--ui-accent-rgb), 0.5);
+}
+.duel-intro .cinematic-copy p {
+  margin: 8px 0 0;
+  color: var(--ui-accent);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+.duel-loading {
+  z-index: 1;
+  width: min(340px, 60vw);
+  margin-top: 26px;
+  text-align: center;
+}
+.duel-loading-bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #ffffff26;
+}
+.duel-loading-bar::before {
+  content: "";
+  display: block;
+  width: 35%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ui-accent);
+  animation: duel-loading-bar 1.5s ease-in-out infinite alternate;
+}
+@keyframes duel-loading-bar {
+  from {
+    transform: translateX(-20%);
+  }
+  to {
+    transform: translateX(206%);
+  }
+}
+/* What it waits for: only once it takes long, or where the bar stands still. */
+.duel-loading > small {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  visibility: hidden;
+}
+.duel-intro.slow .duel-loading > small,
+.performance-mode .duel-loading > small {
+  visibility: visible;
+}
+.performance-mode .duel-loading-bar::before {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .duel-loading-bar::before {
+    animation: none;
+  }
+  .duel-loading > small {
+    visibility: visible;
+  }
+}
+.duel-intro > .loading-tip {
+  position: relative;
+  z-index: 1;
+  margin-top: 14px;
+}
+@media (orientation: landscape) and (max-height: 800px) {
+  .duel-intro .cinematic-copy h1 {
+    font-size: 44px;
+  }
+  .versus-portraits {
+    height: 40vh;
+  }
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  .duel-intro > .loading-tip {
+    display: none;
+  }
 }
 @media (max-width: 550px) {
   .versus-stage {
@@ -1247,6 +1663,14 @@ button.encounter-reveal:disabled {
   }
   .versus-portraits {
     height: 35vh;
+  }
+  /* Two duelists side by side are small here: no tall empty panel over them, and room for names of two lines. */
+  .versus-portraits:has(> :nth-child(2)) {
+    height: 21vh;
+  }
+  .versus-portrait:nth-child(2) > img,
+  .versus-portrait:has(+ .versus-portrait) > img {
+    height: 74%;
   }
   .versus-portrait > strong {
     font-size: 13px;
@@ -1264,13 +1688,18 @@ button.encounter-reveal:disabled {
   .duel-intro .cinematic-copy h1 {
     font-size: 26px;
     letter-spacing: 1px;
-    margin-bottom: 36px;
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {
+  .duel-intro .cinematic-copy {
+    margin-bottom: 8px;
+  }
   .duel-intro .cinematic-copy h1 {
     font-size: 27px;
-    margin-bottom: 8px;
+  }
+  .duel-intro .cinematic-copy p {
+    margin-top: 2px;
+    font-size: 13px;
   }
   .versus-portraits {
     height: 45vh;
@@ -1281,8 +1710,11 @@ button.encounter-reveal:disabled {
   .versus-lp strong {
     font-size: 28px;
   }
-  .duel-intro .cinematic-line {
-    margin-top: 8px;
+  .duel-loading {
+    margin-top: 10px;
+  }
+  .duel-loading > small {
+    margin-top: 3px;
   }
 }
 

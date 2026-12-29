@@ -39,14 +39,22 @@ import {
 } from "./pickers.js";
 import { ask, toast as say } from "./ui.js";
 import {
+  addedToCard,
   allArchetypes,
   archetypeCode,
   cardArchetypes,
+  customArchetypes,
   knownArchetype,
   ownArchetypes,
   parseArchetypeCode,
   archetypeCodeProblem,
+  requiredArchetypes,
 } from "./archetypes.js";
+import {
+  dropTranslations,
+  moveTranslations,
+  translationFields,
+} from "./translations.js";
 import {
   weightsSections,
   setWeightsChange,
@@ -127,6 +135,10 @@ export const MONSTER_TYPES = [
   "Toon Monster",
   "Union Effect Monster",
   "Gemini Monster",
+  // Load in the game since Dec 21 (mod-merge.js MONSTER_TYPES); summoned by their scripts (Pending input item 69).
+  "Synchro Monster",
+  "Synchro Tuner Monster",
+  "Xyz Monster",
   "Token",
 ];
 export const CARD_TYPES = [...MONSTER_TYPES, "Spell Card", "Trap Card"];
@@ -544,23 +556,61 @@ function archetypeNote(card) {
     named = all.filter(
       (archetype) => archetype.how === "name" && !archetype.dropped,
     ),
+    official = all.filter(
+      (archetype) => archetype.how === "data" && !archetype.dropped,
+    ),
     dropped = all.filter((archetype) => archetype.dropped);
-  const quoted = (list) =>
-    list.map((archetype) => `"${archetype.name}"`).join(", ");
   return [
+    official.length ? `Officially in ${quoted(official)}.` : "",
     named.length ? `By its name, also in ${quoted(named)}.` : "",
     dropped.length ? `Left out (4 at most): ${quoted(dropped)}.` : "",
+    ownCodes(all),
   ]
     .filter(Boolean)
     .join(" ");
 }
+// The button under an Archetypes field. Loaded when tapped: archetype-list.js needs this module first.
+const ARCHETYPE_LIST = {
+  label: "All archetypes and set codes…",
+  run: async () => (await import("./archetype-list.js")).openArchetypeList(),
+};
+const quoted = (list) =>
+  list.map((archetype) => `"${archetype.name}"`).join(", ");
+// The set codes of the mod's own archetypes among a card's: Lua scripts need them.
+function ownCodes(list) {
+  const own = new Set(ownArchetypes().map(([code]) => code)),
+    mine = list.filter((entry) => !entry.dropped && own.has(entry.code));
+  return mine.length
+    ? `This mod's set code${mine.length > 1 ? "s" : ""}: ${mine.map(({ code, name }) => `"${name}" 0x${code.toString(16)}`).join(", ")}.`
+    : "";
+}
+// The same line for a game card: what it is in already, and what does not fit.
+function changedArchetypeNote(id, change) {
+  const { official, joined, left } = addedToCard(id, change);
+  return [
+    official.length ? `Already in ${quoted(official)}.` : "",
+    left.length ? `Left out (4 at most): ${quoted(left)}.` : "",
+    ownCodes(joined),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+// Whose archetype a known name is: a required mod's, or EDOPro's.
+const archetypeOwner = (name) => {
+  const required = requiredArchetypes().find(
+    (entry) => entry.name.toLowerCase() === name.toLowerCase(),
+  );
+  return required ? `"${required.mod}"'s` : "EDOPro's";
+};
 // "New archetype…": a name EDOPro does not have becomes the mod's own archetype, saved by name. Every card of the mod
 // whose name holds it joins it, and relics and card effects can name it. Its set code is made from its name unless the
 // box below gives one (user, Dec 14: made codes "could become an issue with multiple mods loaded"): saved in
 // cards/cards.json "archetypes" as {name, code}. The same dialog with an archetype the mod already has changes its code.
-async function newArchetype() {
+// startName: the archetype whose code is to change (archetype-list.js).
+export async function newArchetype(startName = "") {
   const input = el("input", {
     type: "text",
+    value: startName,
     placeholder: "Shadow Knight",
     "aria-label": "Archetype name",
     spellcheck: "false",
@@ -583,13 +633,14 @@ async function newArchetype() {
     made.textContent = !name
       ? ""
       : knownArchetype(name)
-        ? `EDOPro's archetype, set code 0x${archetypeCode(name).toString(16)}.`
+        ? `${archetypeOwner(name)} archetype, set code 0x${archetypeCode(name).toString(16)}.`
         : own()
           ? `This mod's archetype, set code 0x${own()[0].toString(16)} now.`
           : `Made from its name: 0x${archetypeCode(name).toString(16)}.`;
   };
   input.oninput = describe;
-  queueMicrotask(() => input.focus());
+  describe();
+  queueMicrotask(() => (startName ? codeInput : input).focus());
   for (const box of [input, codeInput])
     box.onkeydown = (e) => {
       if (e.key === "Enter")
@@ -614,7 +665,7 @@ async function newArchetype() {
   if (knownArchetype(name)) {
     if (codeInput.value.trim())
       say(
-        `"${name}" is an EDOPro archetype: its set code stays 0x${archetypeCode(name).toString(16)}.`,
+        `"${name}" is ${archetypeOwner(name)} archetype: its set code stays 0x${archetypeCode(name).toString(16)}.`,
       );
     return archetypeCode(name);
   } // EDOPro has it already: that one
@@ -628,12 +679,13 @@ async function newArchetype() {
       say(`"${codeInput.value.trim()}" ${why}: the archetype was not made.`);
       return null;
     }
-    const other = ownArchetypes().find(
-      ([c, n]) => c === code && n.toLowerCase() !== name.toLowerCase(),
+    const other = customArchetypes().find(
+      (entry) =>
+        entry.code === code && entry.name.toLowerCase() !== name.toLowerCase(),
     );
     if (other)
       say(
-        `"${other[1]}" has the set code 0x${code.toString(16)} too: the duel would count them as one archetype.`,
+        `"${other.name}" has the set code 0x${code.toString(16)} too: the duel would count them as one archetype.`,
       );
     const cards = (project.files["cards/cards.json"] ??= {}),
       list = Array.isArray(cards.archetypes)
@@ -901,7 +953,9 @@ function dropOwnFiles(dir, x) {
     .map((p) => [p, project.assets[p]]);
   for (const [p] of texts) delete project.text[p];
   for (const [p] of pics) removeAsset(p);
+  const restoreTexts = dropTranslations(dir, x.key);
   return () => {
+    restoreTexts();
     for (const [p, t] of texts) project.text[p] = t;
     for (const [p, a] of pics) project.assets[p] = a;
   };
@@ -1698,7 +1752,8 @@ export const CARD_FIELDS = ({ renamed, retitled = () => {} }) => ({
       options: () => allArchetypes().map(([code, name]) => [code, name]),
       addLabel: "Add an archetype…",
       empty: "None picked",
-      create: { label: "New archetype…", run: newArchetype },
+      create: { label: "New archetype…", run: () => newArchetype() },
+      more: ARCHETYPE_LIST,
       note: archetypeNote,
       hint: 'Its name counts already ("Red-Eyes Inferno Dragon" is a "Red-Eyes" card): pick only what the name does not say.',
     },
@@ -1827,6 +1882,19 @@ export const CHANGE_FIELDS = (base, id, { onArt } = {}) => [
   cardArtOnly(id, onArt),
   { ...cardArt(id), show: () => !artSourcePath(id) },
   { key: "name", label: "Name", type: "text", placeholder: base.name || "" },
+  // User, Dec 26: a game card in a mod's archetype on top of its own (mod-merge.js addedArchetypes).
+  {
+    key: "archetypes",
+    label: "Archetypes",
+    type: "chips",
+    options: () => allArchetypes(),
+    addLabel: "Add an archetype…",
+    empty: "None added",
+    create: { label: "New archetype…", run: () => newArchetype() },
+    more: ARCHETYPE_LIST,
+    note: (change) => changedArchetypeNote(id, change),
+    hint: "Added to the ones the card is in already, while your mod is on. A card is in 4 at most.",
+  },
   {
     key: "atk",
     label: "ATK (text)",
@@ -1889,12 +1957,41 @@ const signatures = (key = "cards", label = "Signature cards") => ({
       ),
     ),
 });
-// A new relic's Lua starts with a working "at the start of the duel, add a card" (Discord, Dec 12: a player's relic
-// added its card with no animation, and ChatGPT's tries at a start-of-duel trigger failed). Relic.Show / Relic.Flash:
-// the game's mod_hooks.relic_block; the guide's "Writing Lua relic scripts" has more.
+// A new relic's Lua starts with a working example in today's relic API (Discord, Dec 12: a player's relic added its card
+// with no animation, and ChatGPT's tries at a start-of-duel trigger failed; Dec 27, item 69: the old start-of-duel example
+// picked a random card and never checked first). It checks in its condition that there is a card to take, lets the
+// player choose it and shows the relic when it acts. Relic.Show / Relic.Forecast: the game's mod_hooks.relic_block; the
+// guide's "Writing Lua relic scripts" has the other moments and a stat example.
 // Starting text of a relic's Lua file (runs in every duel while the relic is owned; player 0 is the human).
 const RELIC_LUA = (key) =>
-  `-- Runs in every duel while the player owns the relic ${key} (the player is 0).\n-- Relic.Show(): this relic's picture appears over the field. Relic.Flash(): its icon flashes.\n-- Call one when the relic acts. Guide: "Writing Lua relic scripts".\n-- A boost you give a monster when it is Summoned: also tell the hand's "On the field" stats with\n-- Relic.Forecast(function(c, how) return atk, def end). ATK/DEF effects need nothing: the game shows them.\n-- Example: at the start of the duel, add 1 "Dark Magician" (card ID 46986414) from your Deck to your hand.\nlocal e=Effect.GlobalEffect()\ne:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS)\ne:SetCode(EVENT_STARTUP)\ne:SetOperation(function(e)\n\te:Reset()\n\tlocal g=Duel.GetMatchingGroup(function(c) return c:IsCode(46986414) and c:IsAbleToHand() end,0,LOCATION_DECK,0,nil)\n\tif #g==0 then return end\n\tRelic.Show()\n\tDuel.SendtoHand(g:RandomSelect(0,1),nil,REASON_EFFECT)\n\tDuel.ShuffleDeck(0)\nend)\nDuel.RegisterEffect(e,0)\n`;
+  [
+    `-- Relic ${key}: runs as each duel is set up, while the player owns it. The player is 0, the opponent 1.`,
+    "-- Relic.Show(): this relic's picture appears over the field; call it when the relic acts.",
+    "-- ATK/DEF effects (EFFECT_UPDATE_ATTACK...) show in monster windows and the deck builder by themselves; a boost",
+    '-- given when a monster is Summoned also needs Relic.Forecast. Guide: "Writing Lua relic scripts".',
+    '-- Example: once per duel, during your Standby Phase, add 1 "Dark Magician" (card ID 46986414) from your Deck to',
+    "-- your hand. The condition checks first that there is one, so the relic never acts with nothing to show.",
+    "local used=false",
+    "local function wanted(c) return c:IsCode(46986414) and c:IsAbleToHand() end",
+    "local e=Effect.GlobalEffect()",
+    "e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS)",
+    "e:SetCode(EVENT_PHASE_START|PHASE_STANDBY)",
+    "e:SetCondition(function()",
+    "\treturn not used and Duel.GetTurnPlayer()==0",
+    "\t\tand Duel.IsExistingMatchingCard(wanted,0,LOCATION_DECK,0,1,nil)",
+    "end)",
+    "e:SetOperation(function(e)",
+    "\tused=true",
+    "\tRelic.Show()",
+    "\tDuel.Hint(HINT_SELECTMSG,0,HINTMSG_ATOHAND)",
+    "\tlocal g=Duel.SelectMatchingCard(0,wanted,0,LOCATION_DECK,0,1,1,nil)",
+    "\tDuel.SendtoHand(g,nil,REASON_EFFECT)",
+    "\tDuel.ConfirmCards(1,g)",
+    "\tDuel.ShuffleDeck(0)",
+    "end)",
+    "Duel.RegisterEffect(e,0)",
+    "",
+  ].join("\n");
 // A relic's picture: a file in assets/relics/ (stored as the file name) or a card's name to use that card's art.
 const relicArt = {
   key: "art",
@@ -1937,6 +2034,7 @@ const KIND_HINT = {
 function moveRelicFiles(relic, old) {
   if (!old || old === relic.key) return;
   followed(followKey(old, relic.key, { skip: relic }));
+  moveTranslations("relics", old, relic.key);
   for (const extension of ["png", "jpg", "jpeg", "webp", "gif"])
     if (relic.art === `${old}.${extension}`) {
       moveAsset(
@@ -2095,6 +2193,17 @@ const relicPyField = (path, name, base, hint) => ({
   need: "Give the relic a key first.",
   hint,
 });
+// A relic's name and text in other languages (translations.js). english(relic): its [name, text] in English.
+const relicTranslations = (key, english) => ({
+  key: "_translations",
+  type: "custom",
+  render: (relic) =>
+    translationFields("relics", key(relic), {
+      need: "Give the relic a key first.",
+      textLabel: "Text",
+      english: english(relic),
+    }),
+});
 // Fields of a new relic (relics.json "add"): name, key (2-40 lowercase letters, digits or _), price, tag, picture, then
 // the effect as blocks ("blocks"), or an effect kind ("effect" + "amount" + "filter"), or Lua / Python files in relics/.
 const relicFields = [
@@ -2219,6 +2328,14 @@ const relicFields = [
     label: "Text (empty: written from the blocks or effect)",
     type: "textarea",
   },
+  relicTranslations(
+    (relic) => relic.key,
+    (relic) => [
+      relic.name,
+      relic.description ||
+        (relic.blocks?.length ? relicBlockText(relic.blocks) : ""),
+    ],
+  ),
   ...relicShopFields,
 ];
 
@@ -4693,6 +4810,16 @@ export const EDITORS = [
               game.relics.find((relic) => relic.key === relicKey)
                 ?.description || "",
           },
+          relicTranslations(
+            () => relicKey,
+            (relic) => {
+              const official = game.relics.find((row) => row.key === relicKey);
+              return [
+                relic.name || official?.name,
+                relic.description || official?.description,
+              ];
+            },
+          ),
           // Dennis on Discord, Dec 11: "I cant also see an option in the mod maker for a relic picture" (game: mod_hooks.relic_ui).
           {
             ...relicArt,

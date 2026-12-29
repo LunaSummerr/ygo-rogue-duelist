@@ -143,7 +143,7 @@ export function materialStatus(message, selected, engine, M) {
     const valid = engine.sumValid(message, indices);
     return {
       valid,
-      text: `Selected Levels: ${low === high ? low : low + "–" + high} / ${message.amount}${message.select_max ? " or more" : ""}. ${valid ? "Valid materials." : "Choose a valid combination; extra unnecessary materials cannot be used."}`,
+      text: `Selected Levels: ${low === high ? low : low + "–" + high} / ${message.amount}${message.select_max ? " or more" : " exactly"}. ${valid ? "Valid materials." : "Choose a valid combination; extra unnecessary materials cannot be used."}`,
     };
   }
   const units = indices.reduce(
@@ -301,12 +301,12 @@ export function victoryRewardsMarkup(
       : "";
   };
   const row = ([label, value]) =>
-    `<p class="row"><span><span>${safe(label)}</span>${note(label)}</span><b>${value > 0 ? "+" : ""}${value}</b></p>`;
+    `<p class="row reward-line"><span><span>${safe(label)}</span>${note(label)}</span><b>${value > 0 ? "+" : ""}${value}</b></p>`;
   const hidden = earned
     .filter(([label]) => secret.has(label))
     .map(
       ([label, value]) =>
-        `<p class="row secret-feat"><span><small>Hidden feat!</small>${safe(label)}</span><b>+${value}</b></p>`,
+        `<p class="row reward-line secret-feat"><span><small>Hidden feat!</small>${safe(label)}</span><b>+${value}</b></p>`,
     )
     .join("");
   const ordinary = earned
@@ -325,7 +325,15 @@ export function victoryRewardsMarkup(
 // Coins for the next shop reroll: 10, 20, 40, 60, 100, 150, then 200 + 50 per further reroll; free while a Dice Jar
 // use or a restock is available; a mod can scale it with run.mod_reroll_factor (rounded to nearest).
 export function shopRerollPrice(run) {
-  if (freeJarUse(run, "dice_jar", "shop") || restockFreeLeft(run) > 0) return 0;
+  // Spin to Win's free reroll (relics_dec25.free_reroll): "loop:round" of the shop it belongs to.
+  const spinReroll =
+    run.spin_free_reroll === `${run.loop || 0}:${run.round || 0}`;
+  if (
+    freeJarUse(run, "dice_jar", "shop") ||
+    restockFreeLeft(run) > 0 ||
+    spinReroll
+  )
+    return 0;
   const rerolls = Math.max(0, Math.trunc(run.shop_rerolls || 0)),
     price =
       rerolls < 6

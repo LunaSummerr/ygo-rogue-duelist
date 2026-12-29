@@ -111,7 +111,7 @@
  {"term": "Bounty", "translation": "懸賞", "evidence": "game term"},
  {"term": "Duel Look", "translation": "デュエルスキン", "evidence": "game term"},
  {"term": "Chain button: Always / Sometimes / Never", "translation": "チェーン / 時々チェーン / チェーンしない (setting: チェーン確認)", "evidence": "game term"},
- {"term": "Flag behaviour", "translation": "挙動を報告", "evidence": "game term"},
+ {"term": "Send a Flag", "translation": "報告を送る", "evidence": "game term"},
  {"term": "Cloud save", "translation": "クラウドセーブ", "evidence": "game term"},
  {"term": "Achievement", "translation": "実績", "evidence": "game term"},
  {"term": "Unlock", "translation": "解放", "evidence": "game term"},

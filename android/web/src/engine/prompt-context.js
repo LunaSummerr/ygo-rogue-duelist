@@ -1,3 +1,16 @@
+// What the phase bar already says: the chain offer on the board leaves these out (reactionContext).
+const PLAIN_PHASES = new Set([
+  "Draw Phase",
+  "Standby Phase",
+  "Main Phase 1",
+  "Main Phase 2",
+  "End Phase",
+]);
+/** The label of a chain offer on the board: the card to chain onto or the battle timing, "" when it is just the phase. */
+export function reactionContext(engine, message) {
+  const context = promptContext(engine, message);
+  return PLAIN_PHASES.has(context) ? "" : context;
+}
 // Public timing/chain context shared by local and remote duels.
 // Short label for the duel prompt ("Main Phase 1", "Chain onto ...") shown to the player; used by mobile.js.
 // engine.phase holds EDOPro PHASE_* values (1 draw, 2 standby, 4 main 1, 8 battle start, 16 battle step, 32 damage,

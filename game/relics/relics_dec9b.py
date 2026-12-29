@@ -154,7 +154,7 @@ CURSED = [
         74,
         "heartstrings",
         "Heartstrings",
-        "Each time you gain LP, monsters you control gain ATK/DEF equal to half the LP you gained. Each time you lose LP, monsters you control lose ATK/DEF equal to half the LP you lost. At the start of your End Phase: You take 500 damage.",
+        "Each time you gain LP, monsters you control gain ATK/DEF equal to half the LP you gained. Each time you lose LP, monsters you control lose ATK/DEF equal to half the LP you lost. At the start of your End Phase: You take 200 damage.",
         "Change of Heart",
     ),
     (
@@ -397,6 +397,12 @@ a:SetOperation(function(e) local list=waiting waiting=nil local back=Group.Creat
  if #back==0 then return end used=Duel.GetTurnCount() --[[relic-hint]] Duel.SendtoHand(back,0,REASON_EFFECT) Duel.ConfirmCards(1,back) end) Duel.RegisterEffect(a,0) end"""
 
 
+# Tainted Goddess Blessing's effect description: its own system string, "Activate: Tainted Goddess Blessing"
+# (data/randomizer/prompt-strings.json), so the button on each monster names the relic instead of Maelstrom's plain
+# "Activate" (1150) (user, 2026-12-27; flag 15714cda). relic-usable.js TAINTED_GODDESS_DESC.
+TAINTED_GODDESS_DESC = 1960009001
+
+
 def tainted_goddess() -> str:
     """An Ignition Effect on each face-up monster you control (Maelstrom's way), so it is offered with your other actions.
     The first monster chosen becomes the first Fusion Material named on the revealed monster, the second the second.
@@ -414,7 +420,7 @@ def tainted_goddess() -> str:
     return f"""do local used=-1
 local function fus(c) return c:IsType(TYPE_FUSION) and type(c.material)=='table' and (#c.material==2 or #c.material==1) and (c.min_material_count or #c.material)==2 end
 {start}
- local s=Effect.CreateEffect(c) s:SetDescription(1150) s:SetType(EFFECT_TYPE_IGNITION) s:SetProperty(EFFECT_FLAG_UNCOPYABLE|EFFECT_FLAG_CARD_TARGET) s:SetRange(LOCATION_MZONE)
+ local s=Effect.CreateEffect(c) s:SetDescription({TAINTED_GODDESS_DESC}) s:SetType(EFFECT_TYPE_IGNITION) s:SetProperty(EFFECT_FLAG_UNCOPYABLE|EFFECT_FLAG_CARD_TARGET) s:SetRange(LOCATION_MZONE)
  s:SetCondition(function(e,tp) local h=e:GetHandler() return tp==0 and used~=Duel.GetTurnCount() and h:IsControler(0) and h:IsFaceup() end)
  s:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk,chkc) if chkc then return false end
   if chk==0 then return Duel.IsExistingMatchingCard(fus,tp,LOCATION_EXTRA,0,1,nil) and Duel.IsExistingTarget(Card.IsFaceup,tp,LOCATION_MZONE,0,2,nil) end
@@ -429,9 +435,24 @@ local function fus(c) return c:IsType(TYPE_FUSION) and type(c.material)=='table'
  c:RegisterEffect(s){finish} end"""
 
 
+# Lua for a relic's own Ritual Summon of c with the monsters in mg: `payable` says whether they can pay for it, `pay` asks for
+# the Tributes. With no free Monster Zone a monster on the field is asked for first, so the Tributes always make room:
+# hand-only Tributes made the summon fail, and Millennium Puzzlebox tried it again without end (flag 2021d4ff, 2026-12-27).
+RITUAL_PAYMENT = """local function full(tp) return Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 end
+local function payable(tp,mg,c) return (not full(tp) or mg:IsExists(Card.IsLocation,1,nil,LOCATION_MZONE)) and mg:CheckWithSumGreater(Card.GetRitualLevel,c:GetLevel(),c) end
+local function ask(tp,mg,level,c) Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE) return mg:SelectWithSumGreater(tp,Card.GetRitualLevel,level,c) end
+local function pay(tp,mg,c) if not full(tp) then return ask(tp,mg,c:GetLevel(),c) end
+ Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE) local sg=mg:FilterSelect(tp,Card.IsLocation,1,1,nil,LOCATION_MZONE) if not sg or #sg==0 then return nil end
+ local first=sg:GetFirst() local worth=first:GetRitualLevel(c) local left=c:GetLevel()-math.max(worth&0xffff,worth>>16) if left<=0 then return sg end
+ local rest=mg:Filter(function(m) return m~=first end,nil) local more=ask(tp,rest,left,c) if not more or #more==0 then return nil end
+ sg:Merge(more) return sg end"""
+
+
 def silent_rite(once: bool = True):
     """A Ritual Summon procedure on each Ritual Monster in your hand (Fusion Time's method), once per turn. Unbound Rite uses
-    it with no limit (once=False)."""
+    it with no limit (once=False). Silent Rite also sees the Ritual Monsters Thousand-Hand Rite put in the Extra Deck, as
+    Unbound Rite does (user, 2026-12-27; flag 1a9d7523): the same Extra Deck summon, sharing the once per turn.
+    """
     from approved_relic_effects import each_card
 
     start, finish = each_card(
@@ -440,19 +461,19 @@ def silent_rite(once: bool = True):
     )
     out = f"""do local used=-1
 local function mats(tp,c) return Duel.GetRitualMaterial(tp):Filter(function(m) return m~=c and m:IsCanBeRitualMaterial(c) end,nil) end
+{RITUAL_PAYMENT}
 {start}
  local e=Effect.CreateEffect(c) e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_SPSUMMON_PROC) e:SetProperty(EFFECT_FLAG_UNCOPYABLE) e:SetRange(LOCATION_HAND) e:SetValue(SUMMON_TYPE_RITUAL)
- e:SetCondition(function(e,c) if c==nil then return true end if used==Duel.GetTurnCount() then return false end local tp=c:GetControler() local mg=mats(tp,c)
-  return (Duel.GetLocationCount(tp,LOCATION_MZONE)>0 or mg:IsExists(Card.IsLocation,1,nil,LOCATION_MZONE)) and mg:CheckWithSumGreater(Card.GetRitualLevel,c:GetLevel(),c) end)
- e:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk,c) local mg=mats(tp,c) if chk==0 then return mg:CheckWithSumGreater(Card.GetRitualLevel,c:GetLevel(),c) end
-  Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE) local sg=mg:SelectWithSumGreater(tp,Card.GetRitualLevel,c:GetLevel(),c)
-  if not sg or #sg==0 or (Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 and not sg:IsExists(Card.IsLocation,1,nil,LOCATION_MZONE)) then return false end
+ e:SetCondition(function(e,c) if c==nil then return true end if used==Duel.GetTurnCount() then return false end local tp=c:GetControler() return payable(tp,mats(tp,c),c) end)
+ e:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk,c) local mg=mats(tp,c) if chk==0 then return payable(tp,mg,c) end
+  local sg=pay(tp,mg,c) if not sg or #sg==0 then return false end
   sg:KeepAlive() e:SetLabelObject(sg) return true end)
  e:SetOperation(function(e,tp,eg,ep,ev,re,r,rp,c) local sg=e:GetLabelObject() if not sg then return end e:SetLabelObject(nil) used=Duel.GetTurnCount() --[[relic-hint]]
   c:SetMaterial(sg) Duel.ReleaseRitualMaterial(sg) sg:DeleteGroup() end)
- c:RegisterEffect(e){finish} end"""
+ c:RegisterEffect(e){finish}"""
     if once:
-        return out
+        return out + "\n" + rite_vault_summon(once=True) + " end"
+    out += " end"
     return out.replace(
         " if used==Duel.GetTurnCount() then return false end", ""
     ).replace(" used=Duel.GetTurnCount() --[[relic-hint]]", " --[[relic-hint]]")
@@ -498,7 +519,7 @@ Group.SelectWithSumEqual=function(g,rp,...) if nothing(rp) then return Group.Cre
 aux.SelectUnselectGroup=function(g,e,rp,...) if nothing(rp) then return Group.CreateGroup() end return su(g,e,rp,...) end end"""
 
 
-def rite_vault_summon() -> str:
+def rite_vault_summon(once: bool = False) -> str:
     """Unbound Rite's summon from the Extra Deck (user 2026-12-15: "make it work like contact fusions where you can click
     special summon in the extra deck"). Ritual Monsters reach the Extra Deck only through Thousand-Hand Rite, which keeps them
     outside the Duel (relics_dec10_c), and the core offers summoning procedures only to cards in a pile. So each of its waiting
@@ -507,23 +528,32 @@ def rite_vault_summon() -> str:
     total Levels equal or exceed its Level (Thousand-Hand Rite banishes hand and GY material, as for its Ritual Spells), then
     Ritual Summon it. RITE_VAULTS / RITE_ON_STORE are Thousand-Hand Rite's: its vault checks, and the calls it makes for each
     card it puts aside. `rp==0` is the owner (the mirrored copy flips it), IsControler(0) too.
+    With `once` (Silent Rite) it shares the `used` turn of the Lua block it is placed in, so the hand and the Extra Deck
+    give one Ritual Summon a turn between them.
     """
-    return """do
+    limit = " and used~=Duel.GetTurnCount()" if once else ""
+    spend = " used=Duel.GetTurnCount()" if once else ""
+    return (
+        "do\n"
+        + RITUAL_PAYMENT
+        + """
 local function waiting(c) for _,f in ipairs(RITE_VAULTS or {}) do if f(c) then return true end end return false end
 local function mats(tp,c) return Duel.GetRitualMaterial(tp):Filter(function(m) return m~=c and m:IsCanBeRitualMaterial(c) end,nil) end
-local function ready(e,tp,c) if not waiting(c) or not c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_RITUAL,tp,false,true) then return false end local mg=mats(tp,c)
- return (Duel.GetLocationCount(tp,LOCATION_MZONE)>0 or mg:IsExists(Card.IsLocation,1,nil,LOCATION_MZONE)) and mg:CheckWithSumGreater(Card.GetRitualLevel,c:GetLevel(),c) end
+local function ready(e,tp,c) if not waiting(c) or not c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_RITUAL,tp,false,true) then return false end return payable(tp,mats(tp,c),c) end
 local function add(t) if not t:IsControler(0) then return end
  local x=Effect.CreateEffect(t) x:SetDescription(1171) x:SetCategory(CATEGORY_SPECIAL_SUMMON) x:SetType(EFFECT_TYPE_IGNITION) x:SetProperty(EFFECT_FLAG_UNCOPYABLE)
- x:SetCondition(function(e) return waiting(e:GetHandler()) end)
+ x:SetCondition(function(e) return waiting(e:GetHandler())"""
+        + limit
+        + """ end)
  x:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk) local c=e:GetHandler() if chk==0 then return ready(e,tp,c) end Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,c,1,0,0) end)
- x:SetOperation(function(e,tp) local c=e:GetHandler() if not ready(e,tp,c) then return end local mg=mats(tp,c)
-  Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE) local sg=mg:SelectWithSumGreater(tp,Card.GetRitualLevel,c:GetLevel(),c)
-  if not sg or #sg==0 or (Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 and not sg:IsExists(Card.IsLocation,1,nil,LOCATION_MZONE)) then return end
+ x:SetOperation(function(e,tp) local c=e:GetHandler() if not ready(e,tp,c) then return end local sg=pay(tp,mats(tp,c),c) if not sg or #sg==0 then return end"""
+        + spend
+        + """
   --[[relic-hint]] c:SetMaterial(sg) Duel.ReleaseRitualMaterial(sg) Duel.BreakEffect()
   if Duel.SpecialSummon(c,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)>0 then c:CompleteProcedure() end end)
  Duel.RegisterEffect(x,0) end
 RITE_ON_STORE=RITE_ON_STORE or {} table.insert(RITE_ON_STORE,add) end"""
+    )
 
 
 def agent_search():
@@ -576,9 +606,12 @@ def barbarians_rage() -> str:
 e:SetTarget(function(e,c) return c:IsAttackPos() end) Duel.RegisterEffect(e,0) end"""
 
 
+HEARTSTRINGS_DAMAGE = 200  # was 500 (user, 2026-12-28)
+
+
 def heartstrings():
     """Heartstrings (shadow relic): your monsters gain half of each LP gain and lose half of each LP loss (damage or cost),
-    and you take 500 damage at the start of your End Phase."""
+    and you take HEARTSTRINGS_DAMAGE at the start of your End Phase."""
     from approved_relic_effects import event, phase
 
     gain = event(
@@ -593,7 +626,10 @@ def heartstrings():
             gain,
             event("EVENT_DAMAGE", lose, f"ep==0 and ev>=2 and {has}"),
             event("EVENT_PAY_LPCOST", lose, f"ep==0 and ev>=2 and {has}"),
-            phase("END", "--[[relic-hint]] Duel.Damage(0,500,REASON_EFFECT)"),
+            phase(
+                "END",
+                f"--[[relic-hint]] Duel.Damage(0,{HEARTSTRINGS_DAMAGE},REASON_EFFECT)",
+            ),
         )
     )
 
@@ -840,20 +876,32 @@ def pending_choice(run: Run):
     loot = run.get("lucky_loot") or {}
     if loot.get("left", 0) > 0 and loot.get("cards"):
         return dict(kind="lucky_loot", cards=list(loot["cards"]), left=loot["left"])
-    return None
+    # Deck Master (relics_dec26): its monster, picked once while the relic is owned.
+    master = __import__("relics_dec26").deck_master_choice(run)
+    if master:
+        return master
+    # Reprint Order (relics_dec27): after a win, a randomized card whose effect is printed again.
+    return __import__("relics_dec27").reprint_choice(run)
 
 
 def choose(run: Run, value):
-    """Apply the player's pick for the waiting choice (Lucky Loot adds LUCKY_COPIES copies to the pool). value: {'kind': 'set_it_up' or 'lucky_loot', 'card': id}."""
+    """Apply the player's pick for the waiting choice (Lucky Loot adds LUCKY_COPIES copies to the pool). value: {'kind':
+    'set_it_up', 'lucky_loot', 'deck_master' or 'reprint_order', 'card': id}. Reprint Order's card 0 skips it, and its
+    pick returns the result window's texts (relics_dec27.reprint)."""
     kind = (value or {}).get("kind")
     card = int((value or {}).get("card", 0))
     waiting = pending_choice(run)
     if not waiting or waiting["kind"] != kind:
         raise ValueError("No relic choice is waiting.")
+    if kind == "reprint_order" and (card == 0 or card in waiting["cards"]):
+        return __import__("relics_dec27").reprint(run, card)
     if card not in waiting["cards"]:
         raise ValueError("Choose one of the cards shown.")
     if kind == "set_it_up":
         set_it_up_cards(run).append(card)
+        return
+    if kind == "deck_master":
+        __import__("relics_dec26").choose_deck_master(run, card)
         return
     run["pool"].extend([card] * LUCKY_COPIES)
     loot = run["lucky_loot"]

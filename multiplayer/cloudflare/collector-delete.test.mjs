@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CollectorRegistry } from "./collector.mjs";
+// The Ultimate Collector season is open for these tests (collector.mjs seasonOpen).
+const OPEN_SEASON = { COLLECTOR_SEASON: "open" };
 test("Collector deletion requires ownership, rejects active rooms, and cannot be resurrected by registration", async () => {
   const values = new Map(),
     storage = {
@@ -11,12 +13,15 @@ test("Collector deletion requires ownership, rejects active rooms, and cannot be
     };
   storage.transaction = (fn) => fn(storage);
   let ready;
-  const registry = new CollectorRegistry({
-    storage,
-    blockConcurrencyWhile: (fn) => {
-      ready = fn();
+  const registry = new CollectorRegistry(
+    {
+      storage,
+      blockConcurrencyWhile: (fn) => {
+        ready = fn();
+      },
     },
-  });
+    OPEN_SEASON,
+  );
   await ready;
   const p = {
     id: "test",

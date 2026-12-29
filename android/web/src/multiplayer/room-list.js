@@ -3,20 +3,37 @@
 // version. Tag, Draft Duels and Ultimate Collector share this. Listed is the default (user, 2026-12-07: a live test
 // showed the list works but stays empty because few hosts ticked the box); unticking it, which is remembered, makes a
 // private room: code only.
-// The list is fetched when a Join screen opens, on Refresh, and every LIST_REFRESH while that screen stays open.
+// The list is fetched when a Join screen opens, on Refresh, and every LIST_REFRESH while that screen stays open and the
+// page is visible (afterListRefresh; user, 2026-12-25, to cut the Cloudflare bill: was every 20 s, hidden tabs included).
 // Layout (user, 2026-11-27): a 3×3 grid, PAGE_SIZE rooms per page with page buttons, sorted by connection quality. The
 // rooms Worker estimates each room's ping from distance (registry.mjs estimatePing); a room keeps the estimate it had
 // when this search first saw it, so the order never jumps between refreshes. Players see signal bars, never a number.
 // Spectating (user, 2026-12-07): every Join screen asks with watch:true, so full or playing rooms come too, marked
 // `watch`. They are listed after the open rooms with a Watch tag, and their button sends "watch-listed" instead of
 // "join-listed" (spectate-ui.js), so a room that fills up between refreshes is watched, never joined.
-// Imported by tag-ui.js, draft-ui.js, draft-character-select.js and collector-ui.js.
+// Imported by tag-ui.js, tag-host.js, draft-ui.js and collector-ui.js.
 // localStorage 'ygo-room-listing' = {listed, name}: the host's "Show in room list" choice and room name (key must stay).
 const KEY = "ygo-room-listing",
   NAME_MAX = 24;
 // Refresh interval in ms and rooms per page (the 3x3 grid).
-export const LIST_REFRESH = 20000,
+export const LIST_REFRESH = 60000,
   PAGE_SIZE = 9;
+// Calls refresh after LIST_REFRESH, or, when the page is hidden by then, as soon as it is visible again, so a hidden tab
+// asks for no lists. Returns the timer id (callers clear it with clearTimeout before a manual refresh).
+export function afterListRefresh(refresh) {
+  return setTimeout(() => {
+    if (!globalThis.document?.hidden) {
+      refresh();
+      return;
+    }
+    const shown = () => {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", shown);
+      refresh();
+    };
+    document.addEventListener("visibilitychange", shown);
+  }, LIST_REFRESH);
+}
 // Escapes text for HTML.
 const esc = (text) =>
   String(text ?? "").replace(
@@ -58,10 +75,18 @@ export function listingBody(fallback = "") {
   const name = cleanRoomName(choice.name) || cleanRoomName(fallback);
   return name ? { listed: true, name } : {};
 }
+// Lists the host's next rooms, or keeps them private: only a player with the code can join.
+export const setListed = (listed) =>
+  saveChoice({ ...listingChoice(), listed: !!listed });
+// The room name box. It saves what is typed by itself (wire below).
+const nameField = (placeholder, attrs) =>
+  `<input class="room-name-input" maxlength="${NAME_MAX}" placeholder="${placeholder}" aria-label="Room name" value="${esc(listingChoice().name)}" ${attrs}>`;
+export const roomNameField = (placeholder, disabled) =>
+  nameField(placeholder, disabled ? "disabled" : "");
 // The checkbox and name box shown next to Host. They keep their own state, so screens need no handlers for them.
 export function listingFields() {
-  const choice = listingChoice();
-  return `<span class="room-listing"><label><input type="checkbox" class="room-listed-box" ${choice.listed ? "checked" : ""}> <span>Show in room list</span></label><input class="room-name-input" maxlength="${NAME_MAX}" placeholder="Room name" aria-label="Room name" value="${esc(choice.name)}" ${choice.listed ? "" : "hidden"}></span>`;
+  const { listed } = listingChoice();
+  return `<span class="room-listing"><label><input type="checkbox" class="room-listed-box" ${listed ? "checked" : ""}> <span>Show in room list</span></label>${nameField("Room name", listed ? "" : "hidden")}</span>`;
 }
 // Listeners are on document (delegated) and installed once, so any screen that renders listingFields works.
 let wired = false;

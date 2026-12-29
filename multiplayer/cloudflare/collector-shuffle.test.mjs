@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CollectorRegistry, shuffleCollectorDeck } from "./collector.mjs";
 import cards from "./collector-cards.json" with { type: "json" };
+// The Ultimate Collector season is open for these tests (collector.mjs seasonOpen).
+const OPEN_SEASON = { COLLECTOR_SEASON: "open" };
 
 const sorted = (xs) => [...xs].sort((a, b) => a - b);
 test("Collector shuffle preserves copies, side/Fusion cards and the saved deck", () => {
@@ -29,12 +31,15 @@ test("both decks shuffle for games 1, 2 and 3; polls/reconnects retain that orde
     };
   storage.transaction = (fn) => fn(storage);
   let ready;
-  const registry = new CollectorRegistry({
-    storage,
-    blockConcurrencyWhile: (fn) => {
-      ready = fn();
+  const registry = new CollectorRegistry(
+    {
+      storage,
+      blockConcurrencyWhile: (fn) => {
+        ready = fn();
+      },
     },
-  });
+    OPEN_SEASON,
+  );
   await ready;
   const ids = cards
     .filter((c) => c.data.type === 17)

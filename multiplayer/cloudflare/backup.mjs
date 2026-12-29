@@ -1,4 +1,4 @@
-// Cloud save backups: the BackupRegistry Durable Object behind POST /backup/<op> (routed by worker.mjs to the single object 'backups-v1').
+// Cloud save backups: the BackupRegistry Durable Object behind POST /backup/<op> (backupRoute picks the object, see SHARDS).
 // The game (android/web/device-backup.js) uploads the player's save files; maintainers use list/export (tools) to recover them.
 // Operations, all POST with a JSON body (max 16 MiB, 413 above it; 40 requests per address per minute, then 429):
 //   save    {id, auth, blob}  encrypted cloud save, current format. id and auth are 64 hex characters derived on the device from the
@@ -19,6 +19,14 @@ const headers = {
 };
 const reply = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers });
+const badRequest = (error) =>
+  reply(
+    {
+      error:
+        error instanceof SyntaxError ? "Invalid backup JSON" : error.message,
+    },
+    400,
+  );
 // CODE = legacy recovery code; TOKEN = legacy write token (sha-256 hex); HEX64 = id / auth of encrypted saves.
 const CODE = /^SB-[A-F0-9]{24}$/,
   TOKEN = /^[a-f0-9]{64}$/,
@@ -27,6 +35,17 @@ const CODE = /^SB-[A-F0-9]{24}$/,
 const BLOB = /^ygo1[gn]\.[A-Za-z0-9+/]+=*\.[A-Za-z0-9+/]+=*$/,
   DAY = 86400000,
   RETENTION = 365 * DAY;
+// Encrypted saves live in SHARDS objects, picked by the save's id (2026-12-28): one object held every player's save and
+// answered about 25 requests a second, so on a busy evening every save took 30 seconds and the game gave up. A save from
+// before stays in OLD_OBJECT until its next upload writes it to its shard; a shard without a save asks OLD_OBJECT for it.
+// Neither the names nor SHARDS may change: they are where the live saves are.
+export const OLD_OBJECT = "backups-v1";
+const SHARDS = 16;
+const MAX_BODY_BYTES = 16 * 1024 * 1024;
+// Requests between the objects; the Worker only passes on /backup/*, so no client can send one.
+const OLD_SAVE_PATH = "/internal/old-save";
+const SHARD_HEADER = "X-Backup-Shard";
+const SHARDED_OPS = ["save", "load", "delete"];
 // Hex SHA-256 of a string; the server stores only a hash of a save's write password (auth), never the password.
 // Requests per address per RATE_WINDOW ms; addresses tracked at most (more answer 429).
 const RATE_LIMIT = 40;
@@ -51,6 +70,49 @@ const sha256 = async (text) =>
   ]
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
+// The request body as text, or null when it is over MAX_BODY_BYTES.
+async function readBody(request) {
+  const reader = request.body?.getReader();
+  if (!reader) throw Error("Missing body");
+  const decoder = new TextDecoder();
+  let raw = "",
+    bytes = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) return raw + decoder.decode();
+    bytes += value.length;
+    if (bytes > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    raw += decoder.decode(value, { stream: true });
+  }
+}
+// The Worker's side of /backup/*: passes the request to the object that holds the save. The body is read here first, so a
+// slow phone does not keep the object busy.
+export async function backupRoute(request, env) {
+  const op = new URL(request.url).pathname.split("/").at(-1),
+    headers = new Headers(request.headers);
+  headers.delete(SHARD_HEADER);
+  let name = OLD_OBJECT,
+    raw;
+  try {
+    raw = await readBody(request);
+    if (raw === null) return reply({ error: "Backup too large" }, 413);
+    if (SHARDED_OPS.includes(op)) {
+      const { id } = JSON.parse(raw);
+      if (!HEX64.test(id)) throw Error("Invalid cloud save code");
+      const shard = parseInt(id.slice(0, 8), 16) % SHARDS;
+      name = `backups-v2:${shard}`;
+      headers.set(SHARD_HEADER, String(shard));
+    }
+  } catch (error) {
+    return badRequest(error);
+  }
+  return env.BACKUP.get(env.BACKUP.idFromName(name)).fetch(
+    new Request(request.url, { method: "POST", headers, body: raw }),
+  );
+}
 // The only extra entries (besides the save files) a legacy backup upload may carry; anything else is rejected.
 export const EXTRA_KEYS = ["ygo-global-stats-v1", "cpu-deck-suggestions-v1"];
 // Checks a legacy backup upload (schema 1: up to 100 JSON files incl. profile.json, plus whitelisted extras) and returns a trimmed copy; throws on bad input.
@@ -120,26 +182,45 @@ export function backupSummary(data) {
     runs: Number(profile.runs) || 0,
   };
 }
-// Single Durable Object for all backups; requests are queued through this.tail so storage updates never interleave.
+// One shard of the encrypted saves, or OLD_OBJECT with the legacy backups and the saves not uploaded since the shards.
+// Requests for one encrypted save wait for each other (inTurn), and so do the legacy and maintainer ones among themselves
+// (this.tail), so storage updates of one backup never interleave.
 export class BackupRegistry {
   constructor(ctx, env) {
     this.ctx = ctx;
     this.env = env;
     this.tail = Promise.resolve();
+    this.turns = new Map(); // save id -> the last job queued for it
     // In memory only (lost when the object sleeps): rates = per-address request count {n, until} for the 40/minute
     // limit; saved = time of each encrypted save id's last write, for the 20 s save spacing.
     this.rates = new Map();
     this.saved = new Map();
   }
-  // Chains each request after the previous one, so storage reads and writes of two requests never interleave.
   fetch(request) {
-    const job = this.tail.then(() => this.handle(request));
+    return this.handle(request);
+  }
+  // Runs a legacy or maintainer job after the previous one.
+  inLine(work) {
+    const job = this.tail.then(work);
     this.tail = job.catch(() => {});
+    return job;
+  }
+  // Runs a job for one encrypted save after the jobs already waiting for that save; other saves do not wait.
+  inTurn(id, work) {
+    const job = (this.turns.get(id) || Promise.resolve()).then(work),
+      turn = job
+        .catch(() => {})
+        .then(() => {
+          if (this.turns.get(id) === turn) this.turns.delete(id);
+        });
+    this.turns.set(id, turn);
     return job;
   }
   // Parses the op from the last path segment, checks admin token / legacy block / rate limit, reads the capped body, then dispatches.
   async handle(request) {
     try {
+      if (new URL(request.url).pathname === OLD_SAVE_PATH)
+        return reply(await this.oldSave(await request.json()));
       const op = new URL(request.url).pathname.split("/").at(-1),
         admin = ["list", "export"].includes(op);
       if (
@@ -172,26 +253,22 @@ export class BackupRegistry {
       )
         return reply({ error: "Retry later" }, 429);
       this.rates.set(ip, rate);
-      const reader = request.body?.getReader();
-      if (!reader) throw Error("Missing body");
-      let raw = "",
-        bytes = 0;
-      const decoder = new TextDecoder();
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        bytes += value.length;
-        if (bytes > 16 * 1024 * 1024) {
-          await reader.cancel();
-          return reply({ error: "Backup too large" }, 413);
-        }
-        raw += decoder.decode(value, { stream: true });
-      }
-      raw += decoder.decode();
-      const body = JSON.parse(raw),
-        storage = this.ctx.storage;
+      const raw = await readBody(request);
+      if (raw === null) return reply({ error: "Backup too large" }, 413);
+      const body = JSON.parse(raw);
       if (["save", "load", "delete"].includes(op))
-        return await this.encrypted(op, body, now);
+        return await this.inTurn(String(body.id), () =>
+          this.encrypted(op, body, now, request.headers.has(SHARD_HEADER)),
+        );
+      return await this.inLine(() => this.legacy(op, body, now));
+    } catch (error) {
+      return badRequest(error);
+    }
+  }
+  // The old unencrypted backups: list, export, forget and put.
+  async legacy(op, body, now) {
+    const storage = this.ctx.storage;
+    try {
       if (op === "list") {
         const options = { prefix: "meta:", limit: LIST_PAGE };
         if (
@@ -303,59 +380,58 @@ export class BackupRegistry {
       });
       return reply({ code: body.code, updatedAt: now });
     } catch (error) {
-      return reply(
-        {
-          error:
-            error instanceof SyntaxError
-              ? "Invalid backup JSON"
-              : error.message,
-        },
-        400,
-      );
+      return badRequest(error);
     }
   }
   // Encrypted cloud saves (2026-10-29). The device turns the player's cloud save code into a lookup id, a write
   // password and an AES key. Only the id, a hash of the password and the encrypted file reach the server, so
   // nobody without the code can read a save, and nothing stored says whose it is.
-  async encrypted(op, body, now) {
+  async encrypted(op, body, now, isShard = false) {
     if (!HEX64.test(body.id) || !HEX64.test(body.auth))
       throw Error("Invalid cloud save code");
     const storage = this.ctx.storage,
       key = "enc:" + body.id,
-      old = await storage.get(key),
-      owned = !!old && old.authHash === (await sha256(body.auth));
+      authHash = await sha256(body.auth);
+    const old = await storage.get(key);
+    let before = null; // the save as OLD_OBJECT still has it, when this shard has none
+    if (isShard && (!old || op === "delete")) {
+      // Never answered as "no save": the game would take that as leave to replace the cloud save.
+      try {
+        before = await this.askOldObject({ op, id: body.id, authHash });
+      } catch {
+        return reply(
+          { error: "Cloud save is busy. Try again in a minute." },
+          500,
+        );
+      }
+    }
+    const known = old || before?.meta,
+      owned = !!known && known.authHash === authHash;
     const blobs = (row) => blobKeys(body.id, row);
     // A missing save and a wrong code give the same answer.
     if (op !== "save" && !owned)
       return reply({ error: "No cloud save matches this code." }, 404);
     // A single-value save is stored as {at,blob} (2026-11-12) so its exact time needs no meta write; older ones are plain text.
     if (op === "load") {
-      const parts = [];
-      let at = old.updatedAt;
-      for (const blobKey of blobs(old)) {
-        const part = await storage.get(blobKey);
-        const text = typeof part === "string" ? part : part?.blob;
-        if (typeof text !== "string") throw Error("Incomplete cloud save");
-        if (part?.at) at = part.at;
-        parts.push(text);
-      }
-      return reply({ savedAt: at, blob: parts.join("") });
+      return reply(old ? await this.readSave(body.id, old) : before.save);
     }
     if (op === "delete") {
-      await storage.transaction(async (tx) => {
-        for (const blobKey of blobs(old)) await tx.delete(blobKey);
-        await tx.delete(key);
-      });
+      if (old)
+        await storage.transaction(async (tx) => {
+          for (const blobKey of blobs(old)) await tx.delete(blobKey);
+          await tx.delete(key);
+        });
       return reply({ deleted: true });
     }
-    if (old && !owned)
+    if (known && !owned)
       return reply({ error: "This cloud save code is already in use." }, 409);
     // The meta row's time is only refreshed once a day now, so the 20-second limit also checks this instance's memory.
     for (const [id, savedAt] of this.saved)
       if (now - savedAt > SAVE_SPACING) this.saved.delete(id);
     if (
-      old &&
-      now - Math.max(old.updatedAt, this.saved.get(body.id) || 0) < SAVE_SPACING
+      known &&
+      now - Math.max(known.updatedAt, this.saved.get(body.id) || 0) <
+        SAVE_SPACING
     )
       return reply({ error: "Retry later" }, 429);
     if (typeof body.blob !== "string" || !BLOB.test(body.blob))
@@ -374,8 +450,8 @@ export class BackupRegistry {
       return reply({ updatedAt: now });
     }
     const meta = {
-      authHash: old?.authHash || (await sha256(body.auth)),
-      createdAt: old?.createdAt || now,
+      authHash,
+      createdAt: known?.createdAt || now,
       updatedAt: now,
       ...(one
         ? { one: true, rev: null, parts: 1 }
@@ -403,11 +479,51 @@ export class BackupRegistry {
     if (!(await storage.getAlarm())) await storage.setAlarm(now + DAY);
     return reply({ updatedAt: now });
   }
+  // An encrypted save's text and time, from its meta row.
+  async readSave(id, meta) {
+    const parts = [];
+    let savedAt = meta.updatedAt;
+    for (const blobKey of blobKeys(id, meta)) {
+      const part = await this.ctx.storage.get(blobKey);
+      const text = typeof part === "string" ? part : part?.blob;
+      if (typeof text !== "string") throw Error("Incomplete cloud save");
+      if (part?.at) savedAt = part.at;
+      parts.push(text);
+    }
+    return { savedAt, blob: parts.join("") };
+  }
+  // Asks OLD_OBJECT for a save this shard does not have: {meta, save?} or {meta: null}. Throws when it does not answer.
+  async askOldObject(question) {
+    const backup = this.env.BACKUP,
+      response = await backup.get(backup.idFromName(OLD_OBJECT)).fetch(
+        new Request("https://backup" + OLD_SAVE_PATH, {
+          method: "POST",
+          body: JSON.stringify(question),
+        }),
+      );
+    if (!response.ok) throw Error("The old cloud saves did not answer");
+    return response.json();
+  }
+  // OLD_OBJECT's answer to askOldObject. A load also gets the save itself, a delete removes it here too; both only with
+  // the save's own password.
+  oldSave({ op, id, authHash }) {
+    return this.inTurn(id, async () => {
+      const storage = this.ctx.storage,
+        key = "enc:" + id,
+        meta = await storage.get(key);
+      if (!meta) return { meta: null };
+      if (meta.authHash !== authHash || op === "save") return { meta };
+      if (op === "load") return { meta, save: await this.readSave(id, meta) };
+      await storage.transaction(async (tx) => {
+        for (const blobKey of blobKeys(id, meta)) await tx.delete(blobKey);
+        await tx.delete(key);
+      });
+      return { meta };
+    });
+  }
   // Storage limitation: an encrypted save nobody has updated for a year is deleted, checked once a day.
   alarm() {
-    const job = this.tail.then(() => this.sweep());
-    this.tail = job.catch(() => {});
-    return job;
+    return this.inLine(() => this.sweep());
   }
   // Checks at most 1000 encrypted saves per alarm, 100 per list call, and remembers where it stopped in 'sweep:after'
   // so the next day's alarm goes on from there.
@@ -430,9 +546,14 @@ export class BackupRegistry {
         if (meta.updatedAt < cutoff) {
           // The save id follows the 4-character 'enc:' prefix.
           const id = metaKey.slice(4);
-          await storage.transaction(async (tx) => {
-            for (const blobKey of blobKeys(id, meta)) await tx.delete(blobKey);
-            await tx.delete(metaKey);
+          // In that save's own queue, and read again: the player may have saved in the meantime.
+          await this.inTurn(id, async () => {
+            const row = await storage.get(metaKey);
+            if (!row || row.updatedAt >= cutoff) return;
+            await storage.transaction(async (tx) => {
+              for (const blobKey of blobKeys(id, row)) await tx.delete(blobKey);
+              await tx.delete(metaKey);
+            });
           });
         }
       }

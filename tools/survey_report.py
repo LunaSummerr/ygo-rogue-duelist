@@ -55,9 +55,8 @@ SURVEY = SURVEYS.get(FLAG) or {
 POLL = FLAG == "--150k"
 WEB = ROOT / "android/web"
 # (CSV column, title on the page) per question, in page order.
-# The word list shows at most this many words; pictures are embedded for this many top answers per question.
+# The word list shows at most this many words.
 TOP_WORDS = 40
-PICTURED_ANSWERS = 40
 QUESTIONS = [
     ("fav_character", "Favourite character to play"),
     ("least_character", "Least favourite character to play"),
@@ -320,8 +319,16 @@ def numbered(names):
     return out
 
 
+def answer_key(question, name):
+    """The picture key of an answer that only one question uses: a sleeve shares its duelist's name, so "fav_sleeve|Yugi"
+    is the sleeve and plain "Yugi" the portrait. The page and both builders look this key up first (img() in the template).
+    """
+    return f"{question}|{name}"
+
+
 def poll_art(content, files):
-    """The 150K poll's extra tiles: loadouts (the character's portrait), curses, sleeves and packs."""
+    """The 150K poll's extra tiles: loadouts (the character's portrait), curses, sleeves and packs, keyed by their
+    question (answer_key)."""
     characters = content.get("characters", [])
     # The game's curse icons: experience-ui.js CURSE_ICONS (key: "icon name").
     source = (WEB / "src/packs/experience-ui.js").read_text(encoding="utf8")
@@ -335,24 +342,31 @@ def poll_art(content, files):
         loadouts += [person["alternate"]["name"]] if person.get("alternate") else []
         for loadout in loadouts:
             files.setdefault(
-                f"{person['name']}: {loadout}",
+                answer_key("fav_loadout", f"{person['name']}: {loadout}"),
                 WEB / "public/assets" / person["sprite"],
             )
     for key, (name, *_) in content.get("curses", {}).items():
         icon = curse_icons.get(key, "cancel-out-effect")
         files.setdefault(
-            name, WEB / "public/assets/icons/yugipedia" / f"genres-{icon}.png"
+            answer_key("fav_curse", name),
+            WEB / "public/assets/icons/yugipedia" / f"genres-{icon}.png",
         )
     slug = lambda text: re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    # As sleeves.js sleeveImage(): a card sleeve's own "image", else its file by id; a duelist's sleeve by name.
     sleeves = [
         (characters[index]["name"], f"sleeves/{slug(characters[index]['name'])}.jpg")
         for index in content.get("playable", [])
     ] + [
-        (row.get("art", ""), f"sleeves/cards/{row['id']}.jpg")
+        (
+            row.get("art", ""),
+            re.sub(
+                r"^assets/", "", row.get("image") or f"sleeves/cards/{row['id']}.jpg"
+            ),
+        )
         for row in content.get("cardSleeves", [])
     ]
     for name, (_, path) in zip(numbered(n for n, _ in sleeves), sleeves):
-        files.setdefault(name, WEB / "public/assets" / path)
+        files.setdefault(answer_key("fav_sleeve", name), WEB / "public/assets" / path)
     packs = content.get("packs", [])
     repeated = Counter(pack["name"] for pack in packs)
     labels = (
@@ -364,7 +378,10 @@ def poll_art(content, files):
         for pack in packs
     )  # as survey-150k.js packName()
     for name, pack in zip(numbered(labels), packs):
-        files.setdefault(name, WEB / "public/assets/packs" / f"{pack['id']}.jpg")
+        files.setdefault(
+            answer_key("fav_pack", name),
+            WEB / "public/assets/packs" / f"{pack['id']}.jpg",
+        )
 
 
 def art_index():
@@ -454,15 +471,16 @@ def build(text):
     tally = {
         key: Counter(row[key] for row in rows if row.get(key)) for key, _ in QUESTIONS
     }
+    # Every answer gets its picture: its question's own one (answer_key), else the one shared by name.
     used = {
-        name
-        for counter in tally.values()
-        for name, _ in counter.most_common(PICTURED_ANSWERS)
+        picture
+        for key, counter in tally.items()
+        for name in counter
+        for picture in (answer_key(key, name), name)
+        if picture in files
     }
     images = {
-        name: thumb(files[name])
-        for name in used
-        if name in files and files[name].exists()
+        picture: thumb(files[picture]) for picture in used if files[picture].exists()
     }
     days = Counter(
         (row.get("received_utc") or "")[:10] for row in rows if row.get("received_utc")

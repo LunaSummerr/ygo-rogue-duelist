@@ -209,7 +209,7 @@ for (const seat of [0, 1]) {
 
     it("61c874f6: no Nightmare Wheel on a Skilled Dark Magician with 3 Spell Counters", () => {
       const make = (n) => {
-        const b = board(seat, { player: 1 - seat, phase: 1 }),
+        const b = board(seat, { player: 1 - seat, phase: 8 }),
           { put, me, foe } = b;
         put("Skilled Dark Magician", foe, L.MZONE, {
           sequence: 0,

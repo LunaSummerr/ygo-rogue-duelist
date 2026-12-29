@@ -15,8 +15,9 @@
 // join(code,players), arrived() (everyone is in the hosted room), abandon() (leave a hosted room nobody came to),
 // optionally hostHere() (a joiner sees the host live in the room; dead rooms, Dec 10: a joiner whose host never shows up
 // within ARRIVE_WAIT leaves the room with abandon() and searches again instead of waiting in a dead lobby),
-// nameOf(player), portrait(player), dialog(title,html) and attr (the screen's action attribute: Cancel sends "quick-cancel", Search again
-// "quick").
+// nameOf(player), portrait(player), dialog(title,html), attr (the screen's action attribute: Cancel sends "quick-cancel", Search again
+// "quick") and choices() (markup of settings the player may still change while nobody is found, as Tag's Challenge level;
+// the screen calls searchAgain() after a change).
 // Imported by tag-ui.js, draft-ui.js and collector-ui.js.
 // Milliseconds. QUEUE_MAX: give up searching; SLOW_NOTE: show "nobody found yet"; ARRIVE_WAIT: how long a host (or a
 // joiner waiting for the host) waits for the room to fill; FOUND_PAUSE: how long "Match found!" stays before moving on.
@@ -37,6 +38,8 @@ const CLOSE_QUEUE_TIME_UP = 4004;
 const CLOSE_HOST_FAILED = 4005;
 // Close code this side uses when it drops a dead link.
 const CLOSE_DEAD_LINK = 4000;
+// The states in which nobody is found yet, so choices() can still be changed.
+const SEARCHING = ["connecting", "searching", "reconnecting"];
 // WebSocket.OPEN.
 const SOCKET_OPEN = 1;
 // Milliseconds a finished match waits for the queue to close its socket before dropping it here.
@@ -170,7 +173,7 @@ export class QuickMatch {
     this.modal = modal;
     this.dialog(
       "Quick Match",
-      `<div class="quick-match" role="status" aria-live="polite"><div class="quick-match-spinner" aria-hidden="true"><i></i><i></i><i></i></div><p class="quick-match-status"></p><p class="quick-match-time"></p><p class="quick-match-note"></p><ul class="quick-match-players"></ul>${HINT[this.mode] ? `<p class="quick-match-hint">${HINT[this.mode]}</p>` : ""}<div class="quick-match-buttons"><button ${this.attr}="quick-cancel" class="quick-match-cancel">Cancel</button><button ${this.attr}="quick" class="primary quick-match-again" hidden>Search again</button></div></div>`,
+      `<div class="quick-match" role="status" aria-live="polite"><div class="quick-match-spinner" aria-hidden="true"><i></i><i></i><i></i></div><p class="quick-match-status"></p><p class="quick-match-time"></p><p class="quick-match-note"></p><ul class="quick-match-players"></ul>${this.choices ? `<div class="quick-match-choices">${this.choices()}</div>` : ""}${HINT[this.mode] ? `<p class="quick-match-hint">${HINT[this.mode]}</p>` : ""}<div class="quick-match-buttons"><button ${this.attr}="quick-cancel" class="quick-match-cancel">Cancel</button><button ${this.attr}="quick" class="primary quick-match-again" hidden>Search again</button></div></div>`,
     );
     if (modal && !this.closeWatch) {
       this.closeWatch = () => {
@@ -204,7 +207,7 @@ export class QuickMatch {
     set(".quick-match-note", this.note);
     set(
       ".quick-match-time",
-      ["connecting", "searching", "reconnecting"].includes(this.state)
+      SEARCHING.includes(this.state)
         ? minutes(Date.now() - this.startedAt)
         : "",
     );
@@ -219,7 +222,9 @@ export class QuickMatch {
       list.innerHTML = html;
       list.dataset.html = html;
     }
-    const over = this.state === "stopped";
+    const over = this.state === "stopped",
+      choices = root.querySelector(".quick-match-choices");
+    if (choices) choices.hidden = !over && !SEARCHING.includes(this.state);
     root.querySelector(".quick-match-again").hidden = !over;
     root.querySelector(".quick-match-spinner").hidden =
       over || this.state === "found";
@@ -241,10 +246,7 @@ export class QuickMatch {
   onTick() {
     if (!this.active) return;
     const waited = Date.now() - this.startedAt;
-    if (
-      ["searching", "connecting", "reconnecting"].includes(this.state) &&
-      waited >= QUEUE_MAX
-    ) {
+    if (SEARCHING.includes(this.state) && waited >= QUEUE_MAX) {
       this.stop(
         "Nobody found in 10 minutes. Try again, or host a room for others to join.",
       );
@@ -255,9 +257,22 @@ export class QuickMatch {
     this.paint();
   }
 
+  // The player changed a setting while waiting: the queue gets a new ticket, the waiting time goes on.
+  searchAgain() {
+    if (!SEARCHING.includes(this.state)) return;
+    clearTimeout(this.retryTimer);
+    clearTimeout(this.pingTimer);
+    clearTimeout(this.pongTimer);
+    clearTimeout(this.connectTimer);
+    this.dropSocket();
+    this.state = "connecting";
+    this.say("Searching for players…");
+    void this.connect();
+  }
   // Opens the WebSocket with the 'shadowrun' sub-protocol; a failed or silent connect counts as lost().
   async connect() {
     if (!this.active) return;
+    const attempt = (this.attempt = (this.attempt || 0) + 1);
     let url;
     try {
       url = queueURL(await this.endpoint(), this.mode, await this.ticket());
@@ -265,7 +280,7 @@ export class QuickMatch {
       this.stop(error?.message || "Quick Match is not available right now.");
       return;
     }
-    if (!this.active) return;
+    if (!this.active || attempt !== this.attempt) return; // searchAgain() asked anew meanwhile
     let ws;
     try {
       ws = this.ws = new WebSocket(url, ["shadowrun"]);

@@ -42,6 +42,9 @@ import storage
 BOSS_EVERY_N_DUELS = 3  # every third duel is a boss duel (content.BOSS_EVERY)
 REWARD_RULES_VERSION = 5  # run['reward_rules'] of route rewards drawn by the current rules; older saves draw again
 MAX_CART_ITEMS = 60
+# Para and Dox (opponents 209 and 210) are brothers: when the opening roll of a Tag boss pair draws one, the other seat
+# meets the other brother (user, 2026-12-27). Each boss can still be rerolled on its own.
+TAG_BOSS_BROTHERS = {209: 210, 210: 209}
 MAX_CARD_MARKS = 5000  # card marks read from one 'marks' command
 MAX_DECK_INDICES = 100  # pool indices one deck selection may hold
 ROOM_TOOL_MAX_COPIES = 3  # copies of one card the room tool adds at once
@@ -642,8 +645,10 @@ class TagCampaign:
                 ]
                 choices += self.rng.sample(rest, min(need - len(choices), len(rest)))
 
-            import stall_weights  # stall decks are drawn half as often (user, Dec 15)
+            # Stall decks are drawn less often (user, Dec 15), and Tier 1 ones never on duel 2.
+            import stall_weights
 
+            choices = stall_weights.early_choices(run, choices)
             for opponent in stall_weights.sample(
                 self.rng,
                 choices,
@@ -762,10 +767,12 @@ class TagCampaign:
             | set(self.players[1].get("defeated_opponents", []))
         )
         taken = set()
+        fresh = []
         for seat, run in enumerate(self.players):
             plan = boss_preview.planned(run)
             if plan and (plan["opponent"] in base or plan["opponent"] in taken):
                 run.pop("next_boss", None)
+            fresh.append(not boss_preview.planned(run))
             with self.scope(seat):
                 boss_preview.ensure_opponent(
                     run,
@@ -773,10 +780,37 @@ class TagCampaign:
                     game.route_choices,
                     avoid=base | taken | set(run.get("routes") or ()),
                 )
-                boss_preview.ensure_curses(run, self.rng, game.boss_curse_block)
             plan = boss_preview.planned(run)
             if plan:
                 taken.add(plan["opponent"])
+        self.pair_brother_bosses(fresh, base)
+        for seat, run in enumerate(self.players):
+            with self.scope(seat):
+                boss_preview.ensure_curses(run, self.rng, game.boss_curse_block)
+
+    def pair_brother_bosses(self, fresh, base) -> None:
+        """A freshly rolled boss pair with one of the brothers gets the other brother as the other seat's boss.
+        Both play Tier 2; brother=True still lets the paired brother play outside his tier if one of them moves.
+        """
+        import boss_preview
+
+        plans = [boss_preview.planned(run) for run in self.players]
+        if not all(plans):
+            return
+        for seat, plan in enumerate(plans):
+            other = 1 - seat
+            brother = TAG_BOSS_BROTHERS.get(plan["opponent"])
+            if (
+                brother is None
+                or plans[other]["opponent"] == brother
+                or not fresh[other]
+                or brother in base
+                or brother in (self.players[other].get("routes") or ())
+            ):
+                continue
+            plans[other].update(opponent=brother, curses=None, brother=True)
+            plans[other].pop("variants", None)
+            return
 
     def reroll_boss(self, old):
         """Replace one of the two shared bosses; the other stays. Returns the new boss."""
@@ -1303,6 +1337,9 @@ class TagCampaign:
             "finale-skip",
             "loop-vote",
             "finale-mode",
+            "finale-ready",
+            "finale-unready",
+            "finale-time-up",
             "trade-vote",
             "trade-send",
             "trade-request",
@@ -1326,6 +1363,9 @@ class TagCampaign:
             raise ValueError("State changed. Refresh before trying again.")
 
         before = self.checkpoint()
+
+        # The host's room says whether both games know the deck step before the final duel (tag-session.js, Dec 25).
+        self.finale_decks = bool(request.get("finaleDecks"))
 
         try:
             result = self.apply(seat, request["action"], request.get("value"))
@@ -1574,8 +1614,27 @@ class TagCampaign:
             finale["turn"] = 1 - seat
 
             if not finale["remaining"]:
-                self.prepare_finale()
+                self.start_finale_decks()
 
+            return
+
+        if action in ("finale-ready", "finale-unready"):
+            if self.phase != "complete" or self.finale["status"] != "decks":
+                raise ValueError("Deck editing is not available now.")
+
+            if action == "finale-ready":
+                self.lock_finale_deck(seat, value)
+
+            else:
+                self.finale["ready"][seat] = False
+
+            return
+
+        if action == "finale-time-up":
+            if self.phase != "complete" or self.finale["status"] != "decks":
+                raise ValueError("Deck editing is not available now.")
+
+            self.time_up_finale_deck(seat, value)
             return
 
         if self.phase == "lobby":
@@ -1868,15 +1927,7 @@ class TagCampaign:
             if content.fixed_deck(run):
                 raise ValueError("This character uses a fixed deck.")
 
-            if (
-                not isinstance(value, list)
-                or len(value) > MAX_DECK_INDICES
-                or len(value) != len(set(value))
-                or any(type(i) != int or not 0 <= i < len(run["pool"]) for i in value)
-            ):
-                raise ValueError("Invalid deck selection.")
-
-            run["selected"] = value[:]
+            run["selected"] = self.checked_deck(run, value)
             return
 
         if self.phase != "draft":
@@ -1898,15 +1949,7 @@ class TagCampaign:
             if content.fixed_deck(run):
                 raise ValueError("This character uses a fixed deck.")
 
-            if (
-                not isinstance(value, list)
-                or len(value) > MAX_DECK_INDICES
-                or len(value) != len(set(value))
-                or any(type(i) != int or not 0 <= i < len(run["pool"]) for i in value)
-            ):
-                raise ValueError("Invalid deck selection.")
-
-            run["selected"] = value[:]
+            run["selected"] = self.checked_deck(run, value)
             return
 
         if action == "choose":
@@ -1963,6 +2006,19 @@ class TagCampaign:
 
         raise ValueError("Unknown tag action.")
 
+    @staticmethod
+    def checked_deck(run, selected):
+        """A copy of a player's deck choice (indices into their pool), or ValueError when it is not one."""
+        if (
+            not isinstance(selected, list)
+            or len(selected) > MAX_DECK_INDICES
+            or len(selected) != len(set(selected))
+            or any(type(i) != int or not 0 <= i < len(run["pool"]) for i in selected)
+        ):
+            raise ValueError("Invalid deck selection.")
+
+        return selected[:]
+
     def prepare(self):
 
         # Starts a normal team duel: prepares each seat's duel with the solo code, then merges the two into one duel
@@ -2010,6 +2066,10 @@ class TagCampaign:
                     "enemyDraw": int(info[1][2]),
                 }
             )
+
+        # One coin toss for the team: the duel below is built from seat 0's run, and each screen counts its turns from its own
+        # run, so a partner with another toss saw a turn number one off (CaptDarkMatter on Discord, 2026-12-28).
+        self.players[1]["first_player"] = self.players[0]["first_player"]
 
         from collections import Counter
 
@@ -2076,7 +2136,57 @@ class TagCampaign:
         else:
             self.finale["picks"] = [pool[:], pool[:]] if mode == "all" else [[], []]
 
+            self.start_finale_decks()
+
+    def start_finale_decks(self) -> None:
+        """Before the final duel both players may change their deck, now that they know its relics (Kietkat on itch.io,
+        user 2026-12-25). With two fixed decks, or a game too old for this step, the duel starts. A player with one fixed
+        deck presses Ready too, so the time limit never starts by itself.
+        """
+        fixed = all(content.fixed_deck(run) for run in self.players)
+
+        if fixed or not getattr(self, "finale_decks", False):
             self.prepare_finale()
+
+        else:
+            self.finale.update(status="decks", ready=[False, False])
+
+    def lock_finale_deck(self, seat, selected) -> None:
+        """Takes one player's deck for the final duel (pool indices; None keeps the current one). The second one starts it."""
+        run = self.players[seat]
+
+        if selected is not None and not content.fixed_deck(run):
+            run["selected"] = self.checked_deck(run, selected)
+
+        error = None if content.fixed_deck(run) else game.validate(run)
+
+        if error:
+            raise ValueError(error)
+
+        self.finale["ready"][seat] = True
+
+        if all(self.finale["ready"]):
+            self.prepare_finale()
+
+    def time_up_finale_deck(self, seat, selected) -> None:
+        """This player's time after the other one's Ready ran out (tag-finale.js FinaleClock, user 2026-12-25): the duel
+        starts with the deck on their screen, else the last legal one, else a built one.
+        """
+        if self.finale["ready"][seat]:
+            return
+
+        run = self.players[seat]
+        last = run["selected"]
+
+        for deck in (selected, last):
+            try:
+                self.lock_finale_deck(seat, deck)
+                return
+            except ValueError:
+                run["selected"] = last
+
+        game.auto_deck(run)
+        self.lock_finale_deck(seat, None)
 
     def next_loop(self) -> None:
         """Both players voted to loop: the same team run continues at duel 1 of the next loop (endless.next_loop's rules,

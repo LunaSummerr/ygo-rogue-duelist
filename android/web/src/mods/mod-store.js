@@ -10,6 +10,14 @@
 // rewrote all of it (tKwNw and BabblesBaffoon, Dec 12: a large mod "wont turn off", removing it crashed the game).
 // The meta record holds the player's choices (enabled, trusted, order...); the "mods" record holds the files.
 import { describeMod, looksOnly, modIcon } from "./mod-format.js";
+import {
+  MODS_DB,
+  dropModDatabase,
+  freeBytes,
+  hasRoom,
+  isStorageFull,
+  readableError,
+} from "./mod-storage.js";
 const VERSION = 2;
 let database;
 export function metaOf(record) {
@@ -39,7 +47,7 @@ function open() {
       reject(Error("This browser cannot store mods."));
       return;
     }
-    const request = indexedDB.open("ygo-mods", VERSION);
+    const request = indexedDB.open(MODS_DB, VERSION);
     request.onupgradeneeded = () => {
       const db = request.result,
         has = (name) => !!db.objectStoreNames?.contains?.(name),
@@ -75,7 +83,7 @@ function open() {
     };
     request.onerror = () => {
       if (database === current) database = undefined;
-      reject(request.error);
+      reject(readableError(request.error));
     };
     request.onblocked = () => {
       if (database === current) database = undefined;
@@ -101,8 +109,13 @@ function run(mode, operation, names = ["meta"]) {
               ? out.result
               : out;
         tx.oncomplete = () => resolve(value());
-        tx.onerror = () =>
-          reject(tx.error || Error("Could not read the installed mods."));
+        // The request's own error arrives before the transaction has one.
+        tx.onerror = (event) =>
+          reject(
+            tx.error ||
+              event?.target?.error ||
+              Error("Could not read the installed mods."),
+          );
         tx.onabort = () =>
           reject(tx.error || Error("Saving the mod was interrupted."));
       }),
@@ -115,7 +128,8 @@ const byOrder = (a, b) => a.order - b.order || a.installedAt - b.installedAt;
 // was kept under the number while the Mods window, which reads ids back from the page as text, asked for "1013":
 // Remove, Turn off, Trust and Options found nothing and the mod stayed ("removed it 1000 times and it still shows",
 // Discord, Dec 13). Ids are text from now on (mod-format.js checkManifest); these find the ones stored before.
-async function keysOf(id, names = ["meta", "mods"]) {
+// Every key in these stores, without reading a record. Also mod-recovery.js: whether a removal takes every installed mod.
+export async function storedKeys(names = ["meta", "mods"]) {
   const lists = await run(
     "readonly",
     (s) =>
@@ -124,15 +138,16 @@ async function keysOf(id, names = ["meta", "mods"]) {
       ),
     names,
   );
-  // One mod record by id (undefined when not installed).
-  const want = String(id);
   return [
     ...new Set(
-      (lists || [])
-        .flatMap((keys) => (Array.isArray(keys) ? keys : []))
-        .filter((k) => String(k) === want),
+      (lists || []).flatMap((keys) => (Array.isArray(keys) ? keys : [])),
     ),
   ];
+}
+// The keys one mod is stored under (none when it is not installed).
+async function keysOf(id, names = ["meta", "mods"]) {
+  const want = String(id);
+  return (await storedKeys(names)).filter((k) => String(k) === want);
 }
 const storedKey = async (id, names) =>
   (await keysOf(id, names).catch(() => []))[0] ?? id;
@@ -257,11 +272,23 @@ export async function getMod(id) {
 const BIG = 64 * 1024 * 1024; // 64 MB
 // replaces: other keys the same mod is stored under (an older version's number id), removed in the same transaction.
 const BYTES_PER_MB = 1048576; // 1024 * 1024
+async function noRoomError() {
+  const free = await freeBytes(),
+    room =
+      free === null
+        ? ""
+        : ` (about ${Math.round(free / BYTES_PER_MB)} MB free for the game)`;
+  return Error(
+    `There is not enough space on this device for this mod${room}. Free some space or remove other mods, then try again.`,
+  );
+}
 export const putMod = async (record, replaces = []) => {
   if ((record?.size || 0) > BIG)
     try {
       await navigator.storage?.persist?.();
     } catch {}
+  // Refused before the storage is full: a full one opens no database at all, not even the replays (mod-storage.js).
+  if (!(await hasRoom(record?.size))) throw await noRoomError();
   try {
     return await run(
       "readwrite",
@@ -277,32 +304,26 @@ export const putMod = async (record, replaces = []) => {
       ["mods", "meta"],
     );
   } catch (error) {
-    if (error?.name !== "QuotaExceededError") throw error;
-    let room = "";
-    try {
-      const estimate = await navigator.storage?.estimate?.();
-      if (estimate?.quota)
-        room = ` (about ${Math.max(0, Math.round((estimate.quota - estimate.usage) / BYTES_PER_MB))} MB free for the game)`;
-    } catch {}
-    throw Error(
-      `There is not enough space on this device for this mod${room}. Free some space or remove other mods, then try again.`,
-    );
+    throw isStorageFull(error) ? await noRoomError() : error;
   }
 };
-// Every key the mod is stored under goes, in both stores (Dec 13: a number id, a record without its meta).
+// Every key the mod is stored under goes, in both stores (Dec 13: a number id, a record without its meta). After the last
+// mod the empty database goes too: a browser may keep an emptied database's file at its old size (Dec 25).
 export async function deleteMod(id) {
   const keys = await keysOf(id).catch(() => []);
   if (!keys.includes(id)) keys.push(id);
-  return run(
+  const left = await run(
     "readwrite",
     (store) => {
       for (const key of keys) {
         store.meta.delete(key);
         store.mods.delete(key);
       }
+      return store.mods.count?.();
     },
     ["mods", "meta"],
   );
+  if (left === 0) await dropModDatabase(MODS_DB);
 }
 // The player's choices (enabled, trusted, order, autoUpdate, saveChoice, options...) change the meta record only.
 export async function updateMod(id, change) {

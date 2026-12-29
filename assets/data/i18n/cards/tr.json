@@ -15362,11 +15362,11 @@
  ],
  "37313786": [
   "Kumar",
-  "Bu kartı yalnızca rakibinin elinde 6 veya daha fazla kart varken ve sizin elinde 2 veya daha az kart varken etkinleştirebilirsiniz. Yazı tura at ve yazı veya tura tahmin et. Doğru tahmin ederseniz, elinde 5 kart olana kadar kart çek. Yanlış tahmin ederseniz, bir sonraki turunu atla.",
+  "Bu kartı yalnızca rakibinin elinde 6 veya daha fazla kart varken ve sizin elinde 2 veya daha az kart varken etkinleştirebilirsiniz. Yazı tura at ve tura veya yazı tahmin et. Doğru tahmin ederseniz, elinde 5 kart olana kadar kart çek. Yanlış tahmin ederseniz, bir sonraki turunu atla.",
   [
-   "Lütfen Yazı veya Tura seçin",
-   "Yazı",
+   "Lütfen Tura veya Yazı seçin",
    "Tura",
+   "Yazı",
    "\"Kumar\"dan etkilendi",
    "",
    "",
@@ -15384,7 +15384,7 @@
  ],
  "2196767": [
   "Efsane Kumarbazı",
-  "Tur başına bir kez, 3 kez yazı tura atabilir ve uygun efekti uygulayabilirsiniz:\n● 3 Yazı: Rakibinin kontrol ettiği tüm canavarları yok et.\n● 2 Yazı: Rakibinin elinden rastgele 1 kart at.\n● 1 Yazı: Kontrol ettiğin 1 kartı yok et.\n● 3 Tura: Tüm elini at.",
+  "Tur başına bir kez, 3 kez yazı tura atabilir ve uygun efekti uygulayabilirsiniz:\n● 3 Tura: Rakibinin kontrol ettiği tüm canavarları yok et.\n● 2 Tura: Rakibinin elinden rastgele 1 kart at.\n● 1 Tura: Kontrol ettiğin 1 kartı yok et.\n● 3 Yazı: Tüm elini at.",
   [
    "Yazı tura",
    "",
@@ -15692,7 +15692,7 @@
  ],
  "87751584": [
   "Gatling Ejderhası",
-  "\"Namlu Ejderhası\" + \"Geri Tepme Ejderhası\"\r\nTur başına bir kez: 3 kez yazı tura atabilir ve mümkün olduğunca çok sahadaki canavarı yok edebilirsiniz, ancak yazı sayısından fazla olamaz.",
+  "\"Namlu Ejderhası\" + \"Geri Tepme Ejderhası\"\r\nTur başına bir kez: 3 kez yazı tura atabilir ve mümkün olduğunca çok sahadaki canavarı yok edebilirsiniz, ancak tura sayısından fazla olamaz.",
   [
    "Yok et",
    "",
@@ -16660,7 +16660,7 @@
  ],
  "67959180": [
   "Kapris Tanrıçası",
-  "Tur başına bir kez: Bir yazı tura atabilir ve Yazı ya da Tura diyebilirsiniz. Doğru bilirseniz, bu tur boyunca bu kartın SLD'sini iki katına çıkarın. Yanlış bilirseniz, bu tur boyunca SLD'sini yarıya indirin.",
+  "Tur başına bir kez: Bir yazı tura atabilir ve Tura ya da Yazı diyebilirsiniz. Doğru bilirseniz, bu tur boyunca bu kartın SLD'sini iki katına çıkarın. Yanlış bilirseniz, bu tur boyunca SLD'sini yarıya indirin.",
   [
    "SLD kazan",
    "",
@@ -31314,7 +31314,7 @@
   "Proton Patlaması",
   "Tur başına bir kez, etkinleştirilmiş bir kart efekti simge atarsa, çözüldükten hemen sonra, tura sayısına bağlı olarak aşağıdaki efektleri uygulayın.\n● 1+: Rakibinize 500 hasar verin.\n● 2+: Rakibinizin kontrolündeki 1 kartı yok edin.\n● 3+: Rakibinizin eline bakın ve elinden 1 kart atın.\n2 veya daha fazla kez yazı tura atan bir efekt etkinleştirildiğinde: Bu kartı Mezarlıktan kovabilirsiniz; tüm sonuçları başlık olarak ele alın.",
   [
-   "Tüm sonuçlar yazı olur",
+   "Tüm sonuçlar tura olur",
    "",
    "",
    "",
@@ -34131,7 +34131,7 @@
   "Eğer bu kart bir canavarla savaşırsa, hasar hesaplamasından önce yazı tura atın ve yazı veya tura söyleyin. Eğer doğru diyorsanız bu efektle rakibinizin canavarını yok edin.",
   [
    "Rakibin canavarını yok edin",
-   "Yazı",
+   "Tura",
    "Tura",
    "",
    "",
@@ -46277,7 +46277,7 @@
  ],
  "37812118": [
   "As Kupası",
-  "Yazı tura atın:\n●Yazı: 2 kart çekin.\n●Tura: Rakibiniz 2 kart çeker.",
+  "Yazı tura atın:\n●Tura: 2 kart çekin.\n●Yazı: Rakibiniz 2 kart çeker.",
   [
    "",
    "",
@@ -46299,7 +46299,7 @@
  ],
  "96012004": [
   "Şanslı Şans",
-  "Zincir başına bir kez, parayı bir kez fırlatan bir canavar efekti etkinleştirilirse: Yazı veya tura çağırın. Eğer çağrınız o canavar efekti için yazı-tura ile eşleşiyorsa, bu efekt çözüldükten hemen sonra 1 kart çekin.",
+  "Zincir başına bir kez, parayı bir kez fırlatan bir canavar efekti etkinleştirilirse: Tura veya yazı çağırın. Eğer çağrınız o canavar efekti için yazı-tura ile eşleşiyorsa, bu efekt çözüldükten hemen sonra 1 kart çekin.",
   [
    "Yazı-tura",
    "",
@@ -46321,7 +46321,7 @@
  ],
  "50470982": [
   "Kader Yolları",
-  "Her iki oyuncu da parayı bir kez atar. Oyuncunun sonucu Yazı ise 2000 Can Puanı kazanır, Yazı ise 2000 hasar alır.",
+  "Her iki oyuncu da parayı bir kez atar. Oyuncunun sonucu Tura ise 2000 Can Puanı kazanır, Yazı ise 2000 hasar alır.",
   [
    "",
    "",
@@ -46343,7 +46343,7 @@
  ],
  "62784717": [
   "Kıyamet Turu",
-  "Rakibinizin Bekleme Aşamasında yazı tura atın:\n●Heads: Rakibiniz Bitiş Aşamasına kadar Normal veya Çevirmeli Çağırma yapamaz.\n●Tura: Bir sonraki turunuzda Normal veya Çevirmeli Çağırma yapamazsınız.",
+  "Rakibinizin Bekleme Aşamasında yazı tura atın:\n●Tura: Rakibiniz Bitiş Aşamasına kadar Normal veya Çevirmeli Çağırma yapamaz.\n●Yazı: Bir sonraki turunuzda Normal veya Çevirmeli Çağırma yapamazsınız.",
   [
    "Yazı tura",
    "\"Kıyamet Turu\"ndan etkilendi: Normal/Çevirme Çağırma yapılamaz",

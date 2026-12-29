@@ -1,6 +1,6 @@
 // Used by mobile.js for the main menu's card carousel (the elements marked data-menu). Position is a fractional index:
 // 0.0 is the first card centred, and the carousel wraps around. Everything here runs per frame while it moves, so the
-// code is kept cheap; only paint() touches styles.
+// code is kept cheap; only paint() moves the cards.
 // Continuous, cyclic menu movement shared by touch, mouse, arrows and keyboard.
 import { snapToClock } from "../audio/ambient-clock.js";
 // root holds the [data-menu] cards; count is how many; initial the centred card; onSelect(index) is called whenever
@@ -28,6 +28,42 @@ const WHEEL_COOLDOWN_MS = 160; // at most one step this often
 const WHEEL_RESET_MS = 180; // a pause this long starts the wheel count over
 const TWIRL_MS = 280;
 const REDUCED_TWIRL_MS = 100;
+// Each card rides a paused animation, its track, from VISIBLE_SLOTS before the centre (time 0) to as far after it
+// (TRACK_MS); paint() only sets the time. Mobile, Dec 27: writing the cards' styles on every frame made the browser
+// match each card against the whole stylesheet again (about 13 ms a frame at 6x CPU, 1.5 ms through the track), and
+// the cards stuttered while they moved.
+const TRACK_MS = 1000;
+const NEAR_STEPS = 20; // keyframes per slot within one slot of the centre, where the movement curves
+// How a card `slots` away from the centre looks: moved, scaled, darkened and faded by its distance. `layout` is
+// measure()'s.
+function cardLook(slots, { vertical, size, space, plain }) {
+  const dist = Math.abs(slots),
+    near = Math.min(dist, 1),
+    offset =
+      Math.sign(slots) *
+      (size * (0.72 * dist + 0.28 * (near - (near * near) / 2)) + space * dist),
+    x = vertical ? 0 : offset,
+    y = vertical ? offset : (1 - near) * LANDSCAPE_DROP_PX;
+  return {
+    transform: `translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) scale(${1 - SCALE_DROP * near})`,
+    filter: plain ? "none" : `brightness(${1 - BRIGHTNESS_DROP * near})`,
+    opacity: Math.min(1, VISIBLE_SLOTS - dist),
+    zIndex: 100 - Math.round(dist * 10),
+  };
+}
+// The track's keyframes: closely spaced within one slot of the centre, where the movement curves, and at the bends
+// further out (past one slot it changes linearly, the fade starts one slot before the cards are hidden).
+function trackKeyframes(layout) {
+  const fadeStart = VISIBLE_SLOTS - 1,
+    slots = [-VISIBLE_SLOTS, -fadeStart];
+  for (let step = -NEAR_STEPS; step <= NEAR_STEPS; step++)
+    slots.push(step / NEAR_STEPS);
+  slots.push(fadeStart, VISIBLE_SLOTS);
+  return slots.map((at) => ({
+    ...cardLook(at, layout),
+    offset: (at + VISIBLE_SLOTS) / (2 * VISIBLE_SLOTS),
+  }));
+}
 export function mountMenuMotion(root, count, initial, onSelect) {
   const cards = [...root.querySelectorAll("[data-menu]")];
   const duplicates =
@@ -68,20 +104,33 @@ export function mountMenuMotion(root, count, initial, onSelect) {
   // Wraps value into 0..count-1.
   const wrap = (value) => ((value % count) + count) % count;
   const portrait = () => matchMedia("(orientation:portrait)").matches;
-  const cardSize = () => {
-    const shownCard = cards.find((card) => !card.hidden) || cards[0];
-    return portrait() ? shownCard.offsetHeight : shownCard.offsetWidth;
+  // The carousel's measurements, taken once per movement (mobile, Dec 27: reading the card size on every frame forced
+  // the page's styles to be worked out again inside each frame, and the cards stuttered while they moved). A card's
+  // size cannot change during one movement; settle(), a new drag and a resize measure again.
+  let layout = null;
+  function measure() {
+    const vertical = portrait(),
+      shownCard = cards.find((card) => !card.hidden) || cards[0],
+      size = vertical ? shownCard.offsetHeight : shownCard.offsetWidth;
+    layout = {
+      vertical,
+      size,
+      // Spacing between cards. In portrait the cards are stacked vertically and overlap a little (negative gap).
+      space: vertical
+        ? -size * PORTRAIT_OVERLAP
+        : Math.max(MIN_GAP, root.clientWidth * LANDSCAPE_GAP),
+      plain: compatibility(),
+    };
+    return layout;
+  }
+  const spacing = () => {
+    const { size, space } = layout || measure();
+    return Math.max(1, size * 0.86 + space);
   };
-  // Spacing between cards. In portrait the cards are stacked vertically and overlap a little (negative gap).
-  const gap = () =>
-    portrait()
-      ? -cardSize() * PORTRAIT_OVERLAP
-      : Math.max(MIN_GAP, root.clientWidth * LANDSCAPE_GAP);
-  const spacing = () => Math.max(1, cardSize() * 0.86 + gap());
-  // Battery (2026-11-07): the idle drift steps on the shared 50 ms clock (mobile.css menu-drift, ambient-clock.js).
-  // A card coming into view starts on the clock by itself; a drag pauses the drift, and resuming moves it off the
-  // ticks, so every card is put back on them when the carousel comes to rest.
-  // The idle drift animation (CSS keyframes 'menu-drift') steps on the shared 50 ms clock; see the battery note above.
+  // Battery (2026-11-07): the idle drift (CSS keyframes 'menu-drift') steps on the shared 50 ms clock (ambient-clock.js).
+  // A card coming into view starts on the clock by itself (installAmbientClock snaps it as its animation starts); a
+  // drag pauses the drift, and resuming moves it off the ticks, so every card is put back on them when the carousel
+  // comes to rest. Not while it moves: getAnimations() works the page's styles out again on the spot.
   function alignDrift() {
     if (!document.timeline) return;
     for (const node of [
@@ -91,72 +140,46 @@ export function mountMenuMotion(root, count, initial, onSelect) {
       for (const animation of node.getAnimations())
         if (animation.animationName === "menu-drift") snapToClock(animation);
   }
-  // Lays out every card from `position`: cards more than 2.6 slots away are hidden; closer ones are placed, scaled,
-  // darkened and faded by their distance. A clone is laid out as the card one lap away.
+  // Every card's and clone's track (see TRACK_MS), and the measurements their keyframes were made from.
+  const tracks = new Map();
+  let trackLayout = null;
+  // Makes the tracks, or gives them new keyframes once the measurements changed (a resize, compatibility mode).
+  function layTracks(measured) {
+    const key = JSON.stringify(measured);
+    if (key === trackLayout) return;
+    trackLayout = key;
+    const keyframes = trackKeyframes(measured);
+    for (const node of [...cards, ...duplicates.map((clone) => clone.node)]) {
+      const track = tracks.get(node);
+      if (track) track.effect.setKeyframes(keyframes);
+      else {
+        const created = node.animate(keyframes, {
+          duration: TRACK_MS,
+          fill: "both",
+        });
+        created.pause();
+        tracks.set(node, created);
+      }
+    }
+  }
+  // Places one card or clone `slots` away from the centre: hidden past VISIBLE_SLOTS, else at that point of its track.
+  function place(node, slots) {
+    const dist = Math.abs(slots),
+      hidden = dist > VISIBLE_SLOTS;
+    if (node.hidden !== hidden) node.hidden = hidden;
+    const rounded = String(Math.round(dist));
+    if (node.dataset.distance !== rounded) node.dataset.distance = rounded;
+    if (!hidden)
+      tracks.get(node).currentTime =
+        ((slots + VISIBLE_SLOTS) / (2 * VISIBLE_SLOTS)) * TRACK_MS;
+  }
+  // Lays out every card from `position`. A clone is laid out as the card one lap away.
   function paint() {
-    const vertical = portrait(),
-      size = cardSize(),
-      space = vertical
-        ? -size * PORTRAIT_OVERLAP
-        : Math.max(MIN_GAP, root.clientWidth * LANDSCAPE_GAP);
-    let shown = false;
-    for (const card of cards) {
-      const index = Number(card.dataset.menu);
-      const slots = wrap(index - position + count / 2) - count / 2,
-        dist = Math.abs(slots);
-      if (card.hidden && dist <= VISIBLE_SLOTS) shown = true;
-      card.hidden = dist > VISIBLE_SLOTS;
-      card.dataset.distance = String(dist);
-      card.style.setProperty("--menu-offset", slots);
-      const near = Math.min(dist, 1),
-        offset =
-          Math.sign(slots) *
-          (size * (0.72 * dist + 0.28 * (near - (near * near) / 2)) +
-            space * dist);
-      card.style.left = vertical ? "50%" : `calc(50% + ${offset}px)`;
-      const focus = 1 - Math.min(dist, 1);
-      card.style.top = vertical
-        ? `calc(50% + ${offset}px)`
-        : `calc(50% + ${focus * LANDSCAPE_DROP_PX}px)`;
-      card.style.scale = "none";
-      card.style.transform = `translate(-50%,-50%) scale(${1 - SCALE_DROP * Math.min(dist, 1)})`;
-      card.style.filter = compatibility()
-        ? "none"
-        : `brightness(${1 - BRIGHTNESS_DROP * Math.min(dist, 1)})`;
-      card.style.opacity = String(
-        Math.min(1, Math.max(0, VISIBLE_SLOTS - dist)),
-      );
-      card.style.zIndex = String(100 - Math.round(dist * 10));
-    }
-    for (const { node, index, copy } of duplicates) {
-      const slots =
-          wrap(index - position + count / 2) - count / 2 + copy * count,
-        dist = Math.abs(slots),
-        near = Math.min(dist, 1),
-        offset =
-          Math.sign(slots) *
-          (size * (0.72 * dist + 0.28 * (near - (near * near) / 2)) +
-            space * dist),
-        focus = 1 - Math.min(dist, 1);
-      if (node.hidden && dist <= VISIBLE_SLOTS) shown = true;
-      node.hidden = dist > VISIBLE_SLOTS;
-      node.dataset.distance = String(dist);
-      node.style.setProperty("--menu-offset", slots);
-      node.style.left = vertical ? "50%" : `calc(50% + ${offset}px)`;
-      node.style.top = vertical
-        ? `calc(50% + ${offset}px)`
-        : `calc(50% + ${focus * LANDSCAPE_DROP_PX}px)`;
-      node.style.scale = "none";
-      node.style.transform = `translate(-50%,-50%) scale(${1 - SCALE_DROP * Math.min(dist, 1)})`;
-      node.style.filter = compatibility()
-        ? "none"
-        : `brightness(${1 - BRIGHTNESS_DROP * Math.min(dist, 1)})`;
-      node.style.opacity = String(
-        Math.min(1, Math.max(0, VISIBLE_SLOTS - dist)),
-      );
-      node.style.zIndex = String(100 - Math.round(dist * 10));
-    }
-    if (shown) alignDrift();
+    layTracks(layout || measure());
+    const slotsOf = (index) => wrap(index - position + count / 2) - count / 2;
+    for (const card of cards) place(card, slotsOf(Number(card.dataset.menu)));
+    for (const { node, index, copy } of duplicates)
+      place(node, slotsOf(index) + copy * count);
   }
   // One animation frame of a spring toward `target` (stiffness 100, damping 16); dt is capped at 32 ms.
   function tick(now) {
@@ -181,6 +204,7 @@ export function mountMenuMotion(root, count, initial, onSelect) {
     if (opening || destroyed) return;
     target = next;
     onSelect(wrap(next));
+    if (!frame) layout = null;
     if (reduced.matches) {
       cancelAnimationFrame(frame);
       frame = 0;
@@ -196,6 +220,7 @@ export function mountMenuMotion(root, count, initial, onSelect) {
     if (opening || destroyed || !e.isPrimary || e.button !== 0) return;
     cancelAnimationFrame(frame);
     frame = 0;
+    layout = null;
     drag = {
       id: e.pointerId,
       start: portrait() ? e.clientY : e.clientX,
@@ -280,6 +305,7 @@ export function mountMenuMotion(root, count, initial, onSelect) {
       root.classList.remove("dragging");
     }
     velocity = 0;
+    layout = null;
     settle(Math.round(target));
     paint();
   }
@@ -317,6 +343,9 @@ export function mountMenuMotion(root, count, initial, onSelect) {
   }
   wheelRoot.addEventListener("wheel", wheel, { passive: false });
   root.classList.add("smooth-menu");
+  // Every card sits at the centre; paint() moves it from there.
+  for (const node of [...cards, ...duplicates.map((clone) => clone.node)])
+    Object.assign(node.style, { left: "50%", top: "50%", scale: "none" });
   paint();
   alignDrift();
   root.addEventListener("pointerdown", down);
@@ -341,7 +370,8 @@ export function mountMenuMotion(root, count, initial, onSelect) {
       velocity = 0;
       root.classList.remove("dragging");
       root.setAttribute("aria-busy", "true");
-      const base = card.style.transform;
+      // The card's place on its track, as a matrix: the turn is added to it.
+      const base = getComputedStyle(card).transform;
       try {
         if (!reduced.matches) {
           back = document.createElement("img");

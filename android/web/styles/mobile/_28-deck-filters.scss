@@ -70,8 +70,14 @@
 .draft-card-scroll .cardbtn.selected.mouse-card-hover {
   scale: 1.085;
 }
-.draft-card-scroll .cardbtn:not(.selected) > img {
-  filter: brightness(0.78);
+/* A dark layer instead of a filter on each picture: the Linux app's WebKit mixed up filtered pictures, so cards showed
+   another card's art (jmiecz, PR #20). */
+.draft-card-scroll .cardbtn:not(.selected)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.22);
+  pointer-events: none;
 }
 /* Roster portraits: just the pointer, set inside the portrait instead of on its corner. */
 .pad-cursor.pad-cursor-pointer i {
@@ -616,19 +622,58 @@ select {
 .run-end .run-card-status:empty {
   min-height: 0;
 }
-.run-end-unlocks {
+.run-end-unlocks,
+.run-end-records {
   min-width: 0;
   background: var(--panel);
   border: 1px solid transparent;
   border-radius: 9px;
   padding: 12px 14px;
 }
-.run-end-unlocks h3 {
+.run-end-unlocks h3,
+.run-end-records summary {
   margin: 0 0 8px;
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #9fc3cf;
+}
+/* New records of a won run (run-end.js): one line with their number until it is opened. */
+.run-end-records {
+  padding-block: 0;
+  summary {
+    min-height: 42px;
+    margin: 0;
+    line-height: 42px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  summary > b {
+    float: right;
+  }
+  ul {
+    margin: 0;
+    padding: 0 0 6px;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid #ffffff1f;
+    font-size: 14px;
+  }
+  small {
+    display: block;
+    font-size: 12px;
+    opacity: 0.8;
+  }
+  li > b {
+    font-size: 18px;
+    white-space: nowrap;
+  }
 }
 .run-end-unlock-list {
   display: flex;
@@ -665,6 +710,25 @@ select {
   display: block;
   width: 100%;
   margin: 0;
+}
+/* A lost run: New Run comes first and is the largest button; the duelist and level it starts with stand below its name. */
+.run-end .run-end-next .run-end-again {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 72px;
+  font-size: 22px;
+  small {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    opacity: 0.9;
+  }
+}
+[data-run-outcome="defeat"] .run-end-right {
+  gap: 22px;
 }
 /* Next level: the character's name over a gold plate. The plate's sheen runs three times, then rests to spare the battery. */
 .run-end .run-end-next .run-end-next-level {
@@ -878,8 +942,36 @@ select {
   .run-end-next {
     order: 5;
   }
+  /* A lost run: Copy image and Download stay right under the picture, then comes New Run, then the deck's buttons. */
+  [data-run-outcome="defeat"] {
+    .run-card-share {
+      display: contents;
+    }
+    .run-card-actions {
+      display: flex;
+      gap: 6px 10px;
+    }
+    .run-card-actions,
+    .run-card-status {
+      order: 3;
+    }
+    /* Without a message the line takes back the gap it adds. */
+    .run-card-status:empty {
+      margin-top: -12px;
+    }
+    .run-end-next {
+      order: 4;
+    }
+    .run-card-share > :is(.run-card-deck, .run-save-deck) {
+      flex: none;
+      order: 5;
+    }
+  }
   .run-end-unlocks {
     order: 6;
+  }
+  .run-end-records {
+    order: 7;
   }
   .run-end .level-unlock {
     padding: 10px 12px;

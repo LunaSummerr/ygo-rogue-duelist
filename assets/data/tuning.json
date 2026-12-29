@@ -530,7 +530,7 @@
       "name": "Bottomless Draw",
       "price": 115,
       "description": "Once per turn, at the start of your End Phase, if you have no cards in your hand: Draw 1 card.",
-      "art": "Cyber Jar",
+      "art": "Sasuke Samurai #3",
       "effect": "empty_draw",
       "amount": 1,
       "tag": "draw",

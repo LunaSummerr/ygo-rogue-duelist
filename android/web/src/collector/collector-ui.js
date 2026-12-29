@@ -12,6 +12,13 @@ import { isRandomCard } from "../cards/random-cards.js";
 import { playUISound } from "../audio/ui-sounds.js";
 import { play3DToss } from "../duel/toss-3d.js";
 import { roomCodeControl } from "../multiplayer/room-code.js";
+import {
+  CODE_JOIN,
+  CODE_WATCH,
+  codeField,
+  codeFieldError,
+  isCode,
+} from "../multiplayer/code-field.js";
 import { maskCode } from "../core/secret-code.js";
 import { deckReadyFeedback } from "../duel/selection-feedback.js";
 import {
@@ -98,7 +105,7 @@ import {
   listingFields,
   listingBody,
   RoomBrowser,
-  LIST_REFRESH,
+  afterListRefresh,
 } from "../multiplayer/room-list.js";
 import { noteRoomResults } from "../multiplayer/online-record.js";
 import { QuickMatch } from "../multiplayer/quick-match.js";
@@ -263,6 +270,12 @@ export class CollectorUI {
       if (!this.alive) return;
       const text = campaignMessage(error) ?? (await explainOnlineError(error));
       if (!this.alive) return;
+      if (
+        this.mode === "join" &&
+        this.typedJoin &&
+        codeFieldError(this.root, text)
+      )
+        return;
       this.status = text;
       this.dialog(
         this.isDraft ? "Draft Duels" : "Ultimate Collector",
@@ -377,6 +390,14 @@ export class CollectorUI {
     if (list && this.roomBrowser)
       list.outerHTML = this.roomBrowser.markup(this.content, "data-collector");
   }
+  // The code a join uses: a listed room's own, else the typed one. A typed code that fails is corrected in its field
+  // (enqueue), while a listed room that is gone gets a window.
+  codeToJoin(el) {
+    this.typedJoin = !el?.dataset?.code;
+    return (
+      el?.dataset?.code || document.getElementById("collector-code")?.value
+    );
+  }
   // Spectating (user, 2026-12-07): a full or running room answers a join with a watch ticket, and the room list's Watch asks
   // for one; mobile.js then replaces this screen with a read-only SpectateUI (spectate-ui.js).
   spectate(ticket, joined) {
@@ -410,9 +431,9 @@ export class CollectorUI {
     }
     if (!this.alive || this.mode !== "join") return;
     this.redrawRooms();
-    this.roomsTimer = setTimeout(() => {
+    this.roomsTimer = afterListRefresh(() => {
       if (this.alive && this.mode === "join") this.loadRooms();
-    }, LIST_REFRESH);
+    });
   }
   // Stores the service's record of this duelist in the save and refreshes this.duelist.
   async sync(result) {
@@ -1502,10 +1523,10 @@ export class CollectorUI {
           this.content,
           "data-collector",
         ) +
-        '<label for="collector-code">Enter room code</label><input id="collector-code" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="ABCDE" aria-label="Room code"><div>' +
+        `<label for="collector-code">Enter room code</label>${codeField({ id: "collector-code" })}<div>` +
         button("Back", "home") +
-        button("Join", "join-room") +
-        button("Spectate", "watch-room") +
+        button("Join", "join-room", CODE_JOIN) +
+        button("Spectate", "watch-room", CODE_WATCH) +
         "</div></section>";
     } else if (this.mode === "waiting") {
       body = `<section class="tag-room collector-room"><div class="tag-room-heading"><div><small>ROOM CODE</small><div class="room-code-chat-row">${roomCodeControl(room.code, !!room.phase && room.phase !== "waiting")}${chatSlot("portrait")}</div></div><h2>${room.players.length} / 2 players</h2></div><div class="tag-room-players">${[
@@ -2069,10 +2090,7 @@ export class CollectorUI {
         action === "host" ? "host" : "join",
         action === "host"
           ? listingBody(this.duelist.name)
-          : {
-              code: document.getElementById("collector-code")?.value,
-              watch: true,
-            },
+          : { code: this.codeToJoin(el), watch: true },
       );
       if (this.spectate(result.spectate, true)) return;
       await this.accept(result);
@@ -2110,10 +2128,7 @@ export class CollectorUI {
       return;
     }
     if (action === "join-listed") {
-      const input = document.getElementById("collector-code"),
-        code = el.dataset.code || "";
-      if (!input || !/^[A-Z2-9]{5}$/.test(code)) return;
-      input.value = code;
+      if (!isCode(el.dataset.code || "")) return;
       return this.action("join-room", el);
     }
     if (action === "leave") {

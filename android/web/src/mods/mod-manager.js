@@ -13,6 +13,13 @@ import {
   getMod,
   getModInfo,
 } from "./mod-store.js";
+import {
+  PICTURES_DB,
+  STORAGE_FULL,
+  dropModDatabase,
+  hasRoom,
+  readableError,
+} from "./mod-storage.js";
 import { modsInfo, usesOwnSave } from "./mod-loader.js";
 import { optionsMarkup, readOptionInputs } from "./mod-options.js";
 import {
@@ -39,6 +46,12 @@ import {
   backupsMarkup,
 } from "./mod-save-backup.js";
 import { downloadFromLink, checkLink, linkRowMarkup } from "./mod-link.js";
+import {
+  dropCoverMarkup,
+  emptyModsMarkup,
+  installModDrop,
+} from "./mod-drop.js";
+import { restartWatch } from "./mod-restart.js";
 import {
   queueRemoval,
   removalDone,
@@ -92,13 +105,14 @@ const size = (bytes) =>
     ? (bytes / BYTES_PER_MB).toFixed(1) + " MB"
     : Math.max(1, Math.round(bytes / 1024)) + " kB";
 // ui: the game's window helpers (set by openModManager). pending: a mod ZIP read but not yet confirmed by the player
-// ({files, info, update?}). changed: something needs a restart (shows the note). iconURLs: object URLs to free on re-render.
+// ({files, info, update?}). iconURLs: object URLs to free on re-render.
 // saveFor: {id, then} while the 'which save' window is open (then = 'install' | 'toggle' | 'change').
 let ui = null,
   pending = null,
-  changed = false,
   iconURLs = [],
   saveFor = null;
+// Knows when a change waits for a restart; only then the Mods window has a Restart game button.
+const restart = restartWatch();
 // The mod's icon on the left of its row (the Mods button's plus when it has none). URLs are freed at the next render.
 const PIECE =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/></svg>';
@@ -191,11 +205,14 @@ const show = (title, html) => ui.dialog(title, statusMarkup() + html);
 // Draws the Mods window: notes, install buttons and one row per installed mod, in load order.
 async function render() {
   freeIcons();
-  const info = modsInfo(),
-    mods = await listMods({ repair: true }).catch((error) => {
-      notify(error.message, { kind: "error" });
-      return [];
-    });
+  const info = modsInfo();
+  let unread = "";
+  const mods = await listMods({ repair: true }).catch((error) => {
+    unread = readableError(error).message;
+    return [];
+  });
+  // Also offered before the storage is full, while everything still works.
+  const freeStorage = unread || !(await hasRoom());
   const loaded = new Set(info.mods.map((mod) => mod.id));
   const folderInfo = canChooseModsFolder() ? await modsFolderInfo() : null; // a chosen folder adds "Default mods folder"
   const notes = [];
@@ -207,11 +224,11 @@ async function render() {
     notes.push(
       `<p class="mod-note warn">Skipped after a failed start: ${esc(info.skipped.join(", "))}.</p>`,
     );
-  for (const problem of info.problems)
+  for (const problem of new Set([...info.problems, unread].filter(Boolean)))
     notes.push(`<p class="mod-note warn">${esc(problem)}</p>`);
-  if (changed)
+  if (freeStorage && !notes.some((note) => note.includes(esc(STORAGE_FULL))))
     notes.push(
-      `<p class="mod-note">Restart the game to apply your changes.</p>`,
+      '<p class="mod-note warn">The storage for mods is nearly full or cannot be read.</p>',
     );
   if (info.test)
     notes.push(
@@ -243,11 +260,42 @@ async function render() {
     "Mods",
     `<div class="mod-manager">${notes.join("")}
   <p class="muted">Select a mod's .zip file to install it.</p>
-  <div class="actions">${button("Install a mod…", "import", "", "primary")}${button("Save copies…", "backups")}${canOpenModsFolder() ? button("Open mods folder", "folder") : ""}${canChooseModsFolder() ? button("Change mods folder…", "folder-choose") : ""}${folderInfo?.custom ? button("Default mods folder", "folder-reset") : ""}${mods.some((mod) => mod.manifest.updateUrl) ? button("Check for updates", "check-updates") : ""}${button("Make a mod", "maker")}${mods.length ? button("Remove all mods…", "remove-all") : ""}${button("Restart game", "restart")}</div>
+  <div class="actions">${button("Install a mod…", "import", "", "primary")}${button("Save copies…", "backups")}${canOpenModsFolder() ? button("Open mods folder", "folder") : ""}${canChooseModsFolder() ? button("Change mods folder…", "folder-choose") : ""}${folderInfo?.custom ? button("Default mods folder", "folder-reset") : ""}${mods.some((mod) => mod.manifest.updateUrl) ? button("Check for updates", "check-updates") : ""}${freeStorage ? button("Free mod storage…", "free-storage") : ""}${button("Make a mod", "maker")}${mods.length ? button("Remove all mods…", "remove-all") : ""}</div>
   ${linkRowMarkup(button)}
   <input id="mod-file" type="file" accept=".zip,.ygomod,application/zip" hidden>
-  ${mods.length ? `<ol class="mod-list">${rows}</ol>` : '<p class="muted">No mods installed yet.</p>'}</div>`,
+  ${mods.length ? `<ol class="mod-list">${rows}</ol>` : unread ? "" : emptyModsMarkup()}
+  ${!unread && restart.needed(mods, info.mods) ? `<div class="mod-restart"><span>Restart the game to apply your changes.</span>${button("Restart game", "restart")}</div>` : ""}
+  ${dropCoverMarkup()}</div>`,
   );
+}
+
+// "Free mod storage…" (Dec 25, mod-storage.js): names what each button deletes, and what stays.
+async function askFreeStorage() {
+  const mods = await listMods().catch(() => null);
+  freeIcons();
+  const bytes = (mods || []).reduce((sum, mod) => sum + (mod.size || 0), 0),
+    list = mods?.length
+      ? `<ul>${mods.map((mod) => `<li>${esc(mod.manifest.name)} · ${size(mod.size)}</li>`).join("")}</ul>`
+      : "";
+  show(
+    "Free mod storage",
+    `<div class="mod-manager"><p><b>Card pictures only</b>: <span>Deletes the card pictures downloaded for mods. They are downloaded again when needed.</span></p>
+  <p><b>All mods</b>: <span>Deletes every installed mod with its files, the downloaded card pictures and the mods' update notes. Install a mod again to play it.</span>${bytes ? ` (${size(bytes)})` : ""}</p>${list}
+  <p class="muted">Your saves, save copies, separate mod saves and replays stay. This cannot be undone, and the game restarts.</p>
+  <div class="actions">${button("Delete card pictures", "free-pictures")}${button("Delete all mods", "free-all", "", "danger")}${button("Cancel", "back", "", "primary")}</div></div>`,
+  );
+}
+
+// Deletes every mod, then restarts without them; a deletion that failed goes back to the list and says why.
+async function removeEverything() {
+  busy("Remove all mods", "Removing every mod…");
+  const result = await removeAllMods();
+  if (result.ok) {
+    location.reload();
+    return;
+  }
+  notify(result.problem, { kind: "error" });
+  await render();
 }
 
 // The install/update confirmation window. `old` is the installed record being replaced, if any. Mods with code ask for trust.
@@ -409,13 +457,9 @@ document.addEventListener(
         const synced = await withTask({ label: path, step: STEP.install }, () =>
           syncModsFolder(),
         );
-        if (synced.installed.length) changed = true;
         notify(
           `Mods folder: ${path}${synced.installed.length ? ` · installed ${synced.installed.join(", ")}` : ""}`,
-          {
-            kind: "done",
-            restart: synced.installed.length > 0,
-          },
+          { kind: "done" },
         );
         for (const problem of synced.problems)
           notify(problem, { kind: "error" });
@@ -461,10 +505,9 @@ document.addEventListener(
           installMod({ files, ...info }, { trusted: info.code.length > 0 }),
         );
         if (update) updateInstalled(update);
-        changed = true;
         notify(
           `${info.manifest.name} v${info.manifest.version} installed. Restart the game to use it.`,
-          { kind: "done", restart: true },
+          { kind: "done" },
         );
         // A new mod that changes the game asks which save it plays on (an update keeps the choice made before).
         const mod = await getModInfo(info.manifest.id);
@@ -488,20 +531,14 @@ document.addEventListener(
           await render();
           return;
         }
-        if (
-          then === "toggle" ||
-          mod.saveChoice !== choice ||
-          usesOwnSave(mod) !== (choice === "own")
-        )
-          changed = true;
         await updateMod(id, {
           saveChoice: choice,
           ...(then === "toggle" ? { enabled: true } : {}),
         });
         if (then === "toggle" || then === "install")
           await turnOnRequired({ ...mod, saveChoice: choice });
-        if (then === "change")
-          notify("Restart the game to use this save.", { restart: true });
+        if (then === "change" && usesOwnSave(mod) !== (choice === "own"))
+          notify("Restart the game to use this save.");
         await render();
         return;
       }
@@ -545,9 +582,7 @@ document.addEventListener(
         for (const name of result.installed)
           notify(`${name} installed. Restart the game to use it.`, {
             kind: "done",
-            restart: true,
           });
-        if (result.installed.length) changed = true;
         const waiting =
           Object.keys(result.offers).length - result.installed.length;
         if (waiting > 0)
@@ -571,7 +606,6 @@ document.addEventListener(
         }
         await updateMod(id, { enabled: !mod.enabled });
         if (!mod.enabled) await turnOnRequired(mod);
-        changed = true;
         await render();
         return;
       }
@@ -599,7 +633,6 @@ document.addEventListener(
       }
       if (action === "up" || action === "down") {
         await moveMod(id, action === "up" ? -1 : 1);
-        changed = true;
         await render();
         return;
       }
@@ -627,10 +660,8 @@ document.addEventListener(
             mod,
           ),
         });
-        changed = true;
         notify("Options saved. Restart the game to use them.", {
           kind: "done",
-          restart: true,
         });
         await render();
         return;
@@ -661,14 +692,27 @@ document.addEventListener(
       // Every mod at once (Discord Dec 19 #49, mod-recovery.js): asked in its own window, then the game restarts without mods.
       if (action === "remove-all") {
         if ((await askRecovery("menu")) !== "rebuild") return;
-        busy("Remove all mods", "Removing every mod…");
-        const result = await removeAllMods();
-        if (!result.ok) {
-          notify(result.problem, { kind: "error" });
-          await render();
+        await removeEverything();
+        return;
+      }
+      if (action === "free-storage") {
+        await askFreeStorage();
+        return;
+      }
+      if (action === "free-all") {
+        await removeEverything();
+        return;
+      }
+      if (action === "free-pictures") {
+        if ((await dropModDatabase(PICTURES_DB)) === "ok") {
+          location.reload();
           return;
         }
-        location.reload();
+        notify(
+          "The card pictures could not be deleted. Restart the game and try again.",
+          { kind: "error" },
+        );
+        await render();
         return;
       }
       // The mod's ZIP in the mods folder stays out while unchanged (mod-folder.js keepRemoved), and the removal is checked:
@@ -692,7 +736,6 @@ document.addEventListener(
         }
         await deleteMod(key);
         removalDone(key);
-        changed = true;
         if (await getModInfo(id).catch(() => null))
           notify(
             "The mod could not be removed. Restart the game and try again.",
@@ -718,15 +761,18 @@ async function reportError(error) {
   if (document.querySelector(".mod-busy")) await render().catch(() => {});
 }
 
+// Installs a mod file the player picked or dropped.
+const takeFile = (file) => importFile(file).catch(reportError);
+
 // The hidden file input of the Install button: reads the chosen ZIP.
 document.addEventListener("change", async (e) => {
   if (e.target?.id !== "mod-file" || !ui) return;
   const file = e.target.files?.[0];
   e.target.value = "";
-  if (!file) return;
-  try {
-    await importFile(file);
-  } catch (error) {
-    await reportError(error);
-  }
+  if (file) await takeFile(file);
+});
+installModDrop({
+  area: () =>
+    document.querySelector("dialog[open] .mod-manager:not(.mod-busy)"),
+  onFile: takeFile,
 });

@@ -275,6 +275,39 @@ def import_page(path, version, lang, drop_images=False):
     )
 
 
+# Opponent pictures in the sheets are drawn about 100 px wide but ship at up to 804x804 (smoke test 2026-12-25:
+# the 0.2.68 sheet decoded 41 of them, ~10x the memory needed on phones). The built sheets link a copy no larger than
+# this instead; the sources in data/patch-notes keep the full pictures, so `import` and `check` are unchanged.
+OPPONENT_THUMB_PX = 256
+OPPONENT_LINK = re.compile(r"assets/opponents/([^\"'/)?#]+\.png)")
+OPPONENT_SOURCE = ROOT / "assets/img/opponents"
+# A folder of its own beside assets/opponents; tools/web_artwork_bundles.py bundles it for itch.io.
+OPPONENT_THUMBS = "assets/opponents-thumb"
+
+
+def opponent_thumbnail(name):
+    """Writes the small copy of one opponent picture (if missing or older) and returns its link, or None."""
+    source = OPPONENT_SOURCE / unquote(name)
+    if not source.is_file():
+        return None
+    target = PUBLIC / OPPONENT_THUMBS / unquote(name)
+    if not target.exists() or target.stat().st_mtime < source.stat().st_mtime:
+        from PIL import Image
+
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with Image.open(source) as picture:
+            picture.thumbnail((OPPONENT_THUMB_PX, OPPONENT_THUMB_PX))
+            picture.save(target, optimize=True)
+    return f"{OPPONENT_THUMBS}/{name}"
+
+
+def with_opponent_thumbnails(text):
+    """The fragment with each opponent picture swapped for its small copy (kept as it is when there is no source)."""
+    return OPPONENT_LINK.sub(
+        lambda match: opponent_thumbnail(match.group(1)) or match.group(0), text
+    )
+
+
 # The `build` command: writes android/web/patch-notes/<version>/<lang>.html and index.json; returns the index.
 def build():
     versions = []
@@ -301,8 +334,11 @@ def build():
     for _, version, langs in versions:
         (OUT / version).mkdir()
         for lang in langs:
-            text = prefix_fragment(
-                (SOURCE / version / f"{lang}.html").read_text(encoding="utf8"), version
+            text = with_opponent_thumbnails(
+                prefix_fragment(
+                    (SOURCE / version / f"{lang}.html").read_text(encoding="utf8"),
+                    version,
+                )
             )
             (OUT / version / f"{lang}.html").write_text(
                 text, encoding="utf8", newline="\n"
@@ -394,13 +430,18 @@ def _measure(edge, page, folder):
 
 @contextmanager
 def browser_measurement(executable):
-    """Keep the explicitly selected Playwright browser open across the full archive."""
-    if os.environ.get("YGO_PATCH_NOTES_PLAYWRIGHT") != "1":
+    """One browser stays open for the whole archive (Playwright): about 3 minutes, where a new Edge per sheet takes 30.
+
+    YGO_PATCH_NOTES_PLAYWRIGHT=0 starts a new Edge per sheet, which also happens without Node.js or Playwright.
+    """
+    bundled_node = ROOT / "runtime/ai/node.exe"
+    node = str(bundled_node) if bundled_node.is_file() else shutil.which("node")
+    choice = os.environ.get("YGO_PATCH_NOTES_PLAYWRIGHT")
+    has_playwright = node and (ROOT / "node_modules/playwright").is_dir()
+    if choice == "0" or (choice != "1" and not has_playwright):
         yield lambda page, folder: _measure(executable, page, folder)
         return
 
-    bundled_node = ROOT / "runtime/ai/node.exe"
-    node = str(bundled_node) if bundled_node.is_file() else shutil.which("node")
     if not node:
         raise RuntimeError("Node.js is required when YGO_PATCH_NOTES_PLAYWRIGHT=1")
     with subprocess.Popen(

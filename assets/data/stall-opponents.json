@@ -1,9 +1,12 @@
 {
  "_comment": [
-  "Stall opponents appear half as often (Thronior, Discord 2026-12-15; user, Dec 15: \"put a 0.5x weight on the stall decks so they only appear half as often\").",
-  "A stall deck wins by locking, burning, decking out or an alternate win rather than by attacking. A duelist's deck changes by tier, so each row names the tiers whose deck stalls (4 = later loops). Read by stall_weights.py."
+  "Stall opponents appear less often (weight below) (Thronior, Discord 2026-12-15; user, Dec 15: \"put a 0.5x weight on the stall decks so they only appear half as often\").",
+  "A stall deck wins by locking, burning, decking out or an alternate win rather than by attacking. A duelist's deck changes by tier, so each row names the tiers whose deck stalls (4 = later loops). Read by stall_weights.py.",
+  "Dec 25: the cpu-decks forum stall decks are tagged too, at the same weight (user, 2026-12-25: \"make sure to tag stall decks as stall decks and make them appear less often\").",
+  "Dec 28: weight 0.3 instead of 0.5, and every deck that runs Messenger of Peace, Gravity Bind or Level Limit counts as a stall deck (user, 2026-12-28); tests/python/test_stall_opponents.py checks new decks.",
+  "Dec 28 (later): every deck that runs Wall of Revealing Light too (user, 2026-12-28: \"also tag every deck with wall of revealing light as a stall deck\")."
  ],
- "weight": 0.5,
+ "weight": 0.3,
  "decks": [
   {
    "opponent": 11,
@@ -246,6 +249,286 @@
     4
    ],
    "why": "Fire Princess life gain burn with Cure Mermaid and Spellbinding Circle"
+  },
+  {
+   "opponent": 333,
+   "name": "A Peculiar Trio",
+   "tiers": [
+    2
+   ],
+   "why": "Spirit Barrier and The Dark Door hold off attacks behind a low-Level swarm (the creator asked for the stall tag)"
+  },
+  {
+   "opponent": 357,
+   "name": "Nightmare Horse",
+   "tiers": [
+    1
+   ],
+   "why": "Nightmare's Steelcage, Nightmare Wheel and Dark Room of Nightmare lock and burn (the creator asked for the stall tag)"
+  },
+  {
+   "opponent": 337,
+   "name": "Darknite",
+   "tiers": [
+    3
+   ],
+   "why": "Gravity Bind, Messenger of Peace and Swords of Revealing Light lock while Destiny Board and Final Countdown win"
+  },
+  {
+   "opponent": 351,
+   "name": "Mage Soldier",
+   "tiers": [
+    3
+   ],
+   "why": "Messenger of Peace, Level Limit - Area B, Nightmare's Steelcage and Stumbling lock with Wave-Motion Cannon, Final Countdown and Poison of the Old Man"
+  },
+  {
+   "opponent": 356,
+   "name": "Neku",
+   "tiers": [
+    1
+   ],
+   "why": "Gravity Bind, Negate Attack and Draining Shield lock with Secret Barrel, Just Desserts and Cemetary Bomb burn"
+  },
+  {
+   "opponent": 369,
+   "name": "Villager 1",
+   "tiers": [
+    3
+   ],
+   "why": "Gravity Bind and Level Limit - Area B lock behind Kuriboh and Scapegoat"
+  },
+  {
+   "opponent": 394,
+   "name": "Continuous Bomber",
+   "tiers": [
+    1
+   ],
+   "why": "Wall of Revealing Light and Waboku hold the field until Self-Destruct Button ends the duel"
+  },
+  {
+   "opponent": 404,
+   "name": "Kokorano",
+   "tiers": [
+    3
+   ],
+   "why": "Final Countdown behind Marshmallon, Wall of Revealing Light and Solemn Wishes"
+  },
+  {
+   "opponent": 405,
+   "name": "Kurijada",
+   "tiers": [
+    3
+   ],
+   "why": "Needle Worm decks out behind Gravity Bind and Level Limit - Area B"
+  },
+  {
+   "opponent": 13,
+   "name": "Yugi Muto",
+   "tiers": [
+    4
+   ],
+   "why": "2 Gravity Bind"
+  },
+  {
+   "opponent": 113,
+   "name": "MarlonX Exo",
+   "tiers": [
+    4
+   ],
+   "why": "Messenger of Peace and Gravity Bind"
+  },
+  {
+   "opponent": 116,
+   "name": "MarlonX Exo",
+   "tiers": [
+    4
+   ],
+   "why": "2 Messenger of Peace"
+  },
+  {
+   "opponent": 142,
+   "name": "Lava Golem",
+   "tiers": [
+    4
+   ],
+   "why": "Gravity Bind"
+  },
+  {
+   "opponent": 145,
+   "name": "Rebecca Hawkins",
+   "tiers": [
+    3
+   ],
+   "why": "2 Level Limit - Area B"
+  },
+  {
+   "opponent": 153,
+   "name": "Peter",
+   "tiers": [
+    4
+   ],
+   "why": "2 Gravity Bind"
+  },
+  {
+   "opponent": 209,
+   "name": "Para",
+   "tiers": [
+    2
+   ],
+   "why": "3 Messenger of Peace"
+  },
+  {
+   "opponent": 210,
+   "name": "Dox",
+   "tiers": [
+    2
+   ],
+   "why": "3 Messenger of Peace"
+  },
+  {
+   "opponent": 229,
+   "name": "Bone Tower",
+   "tiers": [
+    3
+   ],
+   "why": "Level Limit - Area B and Gravity Bind"
+  },
+  {
+   "opponent": 237,
+   "name": "Solomon",
+   "tiers": [
+    4
+   ],
+   "why": "Messenger of Peace"
+  },
+  {
+   "opponent": 238,
+   "name": "Todo",
+   "tiers": [
+    4
+   ],
+   "why": "Gravity Bind"
+  },
+  {
+   "opponent": 268,
+   "name": "IS",
+   "tiers": [
+    4
+   ],
+   "why": "Messenger of Peace and Gravity Bind"
+  },
+  {
+   "opponent": 270,
+   "name": "Los",
+   "tiers": [
+    4
+   ],
+   "why": "Level Limit - Area B and 2 Gravity Bind"
+  },
+  {
+   "opponent": 291,
+   "name": "haardtcore",
+   "tiers": [
+    4
+   ],
+   "why": "Messenger of Peace"
+  },
+  {
+   "opponent": 296,
+   "name": "parasmoxx",
+   "tiers": [
+    4
+   ],
+   "why": "Messenger of Peace"
+  },
+  {
+   "opponent": 310,
+   "name": "OBLITERATE!",
+   "tiers": [
+    4
+   ],
+   "why": "3 Messenger of Peace and Gravity Bind"
+  },
+  {
+   "opponent": 327,
+   "name": "Mr Friendly",
+   "tiers": [
+    4
+   ],
+   "why": "Level Limit - Area B and 3 Gravity Bind"
+  },
+  {
+   "opponent": 414,
+   "name": "Shotaro Akaboshi",
+   "tiers": [
+    1
+   ],
+   "why": "Messenger of Peace"
+  },
+  {
+   "opponent": 417,
+   "name": "Warashibe",
+   "tiers": [
+    2
+   ],
+   "why": "3 Messenger of Peace"
+  },
+  {
+   "opponent": 436,
+   "name": "Sako",
+   "tiers": [
+    4
+   ],
+   "why": "Messenger of Peace"
+  },
+  {
+   "opponent": 220,
+   "name": "Wattkid",
+   "tiers": [
+    3
+   ],
+   "why": "Wall of Revealing Light"
+  },
+  {
+   "opponent": 224,
+   "name": "Orichalcos Soldier",
+   "tiers": [
+    2
+   ],
+   "why": "3 Wall of Revealing Light"
+  },
+  {
+   "opponent": 353,
+   "name": "Meadow Mage",
+   "tiers": [
+    2
+   ],
+   "why": "2 Wall of Revealing Light"
+  },
+  {
+   "opponent": 439,
+   "name": "Lp burn",
+   "tiers": [
+    4
+   ],
+   "why": "Wall of Revealing Light"
+  },
+  {
+   "opponent": 441,
+   "name": "King",
+   "tiers": [
+    4
+   ],
+   "why": "Wall of Revealing Light"
+  },
+  {
+   "opponent": 448,
+   "name": "Dartz",
+   "tiers": [
+    4
+   ],
+   "why": "Wall of Revealing Light"
   }
  ]
 }

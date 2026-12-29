@@ -5,6 +5,7 @@
 // Debug.Message line (engine.js reads it, never shown) naming the cards to show and the animation, if the script named one:
 //  - Duel.Win(tp,reason,"name") or Duel.Win(tp,reason,"name",g) / Duel.Win(tp,reason,g): a card's own script picks its
 //    finale and the cards in it (the extra arguments are ignored by EDOPro's own Duel.Win, so the script still runs there);
+//    g can also be a list of card codes, shown in that order;
 //  - otherwise the cards its effect confirmed just before (Exodia's pattern: Duel.ConfirmCards then Duel.Win), kept to the
 //    cards one of them lists in s.listed_names (the five pieces, not the whole hand), else the card whose chain link
 //    is resolving.
@@ -52,7 +53,9 @@ if not Duel.ShadowWinSource then
    local anim=(type(a)=="string" and a) or (type(b)=="string" and b) or ""
    local shown=kind(a) and a or (kind(b) and b) or nil
    local list={}
-   if shown then list=codes(shown)
+   -- A table of card codes keeps its order (Straight Field's monsters by Level, relics_dec26.straight_field).
+   if type(b)=="table" then for i,code in ipairs(b) do list[i]=code end
+   elseif shown then list=codes(shown)
    else
     if seen and seen.turn==Duel.GetTurnCount() and seen.phase==Duel.GetCurrentPhase() then
      local ok,got=pcall(codes,seen.g)

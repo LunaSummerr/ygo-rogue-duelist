@@ -1,0 +1,109 @@
+{
+ "de": {
+  "Cannot be Special Summoned": "Kann nicht als Spezialbeschwörung beschworen werden",
+  "Deck Editor": "Deck-Editor",
+  "Mods folder": "Mods-Ordner",
+  "Mods folder:": "Mods-Ordner:",
+  "Attack Position": "Angriffsposition",
+  "Defense Position": "Verteidigungsposition",
+  "{0} installed.": "{0} installiert."
+ },
+ "es": {
+  "Deck Editor": "Editor de decks",
+  "Mods folder": "Carpeta de mods",
+  "Mods folder:": "Carpeta de mods:",
+  "Attack Position": "Posición de Ataque",
+  "Defense Position": "Posición de Defensa",
+  "{0} installed.": "{0} instalado.",
+  "Breaker": "Breaker",
+  "All results become head": "Todos los resultados son Cara",
+  "Roll die": "Tirar el dado",
+  "Add to hand?": "¿Añadir a la mano?",
+  "Destroy 1 Spell/Trap on the field": "Destruir 1 Mágica/Trampa en el Campo",
+  "Reduce DEF to 0": "Reducir la DEF a 0",
+  "Special Summon (\"Megarock Dragon\")": "Invocar de Modo Especial (\"Dragón Megarroca\")"
+ },
+ "fr": {
+  "Cannot be Special Summoned": "Ne peut pas être Invoqué Spécialement",
+  "Deck Editor": "Éditeur de deck",
+  "Mods folder": "Dossier des mods",
+  "Mods folder:": "Dossier des mods :",
+  "Attack Position": "Position d'Attaque",
+  "Defense Position": "Position de Défense",
+  "{0} installed.": "{0} installé."
+ },
+ "id": {
+  "Cannot be Special Summoned": "Tidak bisa di-Special Summon",
+  "Deck Editor": "Editor Deck",
+  "Mods folder": "Folder mod",
+  "Mods folder:": "Folder mod:",
+  "Attack Position": "Posisi Attack",
+  "Defense Position": "Posisi Defense",
+  "{0} installed.": "{0} terpasang."
+ },
+ "it": {
+  "Cannot be Special Summoned": "Non può essere Evocato Specialmente",
+  "Deck Editor": "Editor del Deck",
+  "Mods folder": "Cartella delle mod",
+  "Mods folder:": "Cartella delle mod:",
+  "Attack Position": "Posizione di Attacco",
+  "Defense Position": "Posizione di Difesa",
+  "{0} installed.": "{0} installata.",
+  "Breaker": "Breaker"
+ },
+ "ja": {
+  "Cannot be Special Summoned": "特殊召喚できない",
+  "Deck Editor": "デッキ編集",
+  "Mods folder": "MODフォルダー",
+  "Mods folder:": "MODフォルダー：",
+  "Attack Position": "攻撃表示",
+  "Defense Position": "守備表示",
+  "{0} installed.": "{0}をインストールしました。",
+  "Return Monster Cards to hand?": "モンスターカードを手札に戻しますか？",
+  "Roll die": "サイコロを振る",
+  "Halves DEF": "守備力を半分にする",
+  "Add to hand?": "手札に加えますか？",
+  "Equip 1 Union monster to an appropriate monster": "ユニオンモンスター1体を適切なモンスターに装備する",
+  "Reduce DEF to 0": "守備力を0にする"
+ },
+ "ko": {
+  "Cannot be Special Summoned": "특수 소환할 수 없다",
+  "Deck Editor": "덱 편집기",
+  "Mods folder": "모드 폴더",
+  "Mods folder:": "모드 폴더:",
+  "Attack Position": "공격 표시",
+  "Defense Position": "수비 표시",
+  "{0} installed.": "{0}을(를) 설치했습니다."
+ },
+ "pt": {
+  "Cannot be Special Summoned": "Não pode ser Invocado por Invocação-Especial",
+  "Deck Editor": "Editor de deck",
+  "Mods folder": "Pasta de mods",
+  "Mods folder:": "Pasta de mods:",
+  "Attack Position": "Posição de Ataque",
+  "Defense Position": "Posição de Defesa",
+  "{0} installed.": "{0} instalado.",
+  "Breaker": "Breaker"
+ },
+ "tr": {
+  "Cannot be Special Summoned": "Özel Çağırılamaz",
+  "Deck Editor": "Deste düzenleyici",
+  "Mods folder": "Mod klasörü",
+  "Mods folder:": "Mod klasörü:",
+  "Attack Position": "Saldırı Konumu",
+  "Defense Position": "Savunma Konumu",
+  "{0} installed.": "{0} yüklendi."
+ },
+ "zh": {
+  "Cannot be Special Summoned": "不能特殊召唤",
+  "Deck Editor": "卡组编辑器",
+  "Mods folder": "模组文件夹",
+  "Mods folder:": "模组文件夹：",
+  "Attack Position": "攻击表示",
+  "Defense Position": "守备表示",
+  "{0} installed.": "已安装 {0}。"
+ },
+ "zh-tw": {
+  "Cannot be Special Summoned": "不能特殊召喚"
+ }
+}

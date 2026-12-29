@@ -13,6 +13,7 @@ import {
   t,
 } from "../core/i18n.js";
 import { artCacheRules } from "../core/card-assets.js";
+import { releasePicture } from "./released-pictures.js";
 
 const RENDER = 4; // raise when the drawing changes, so cached pictures are drawn again  (3: card typefaces, 2026-12-10)
 const SCALE = 1.5; // 432x630 from the 288x420 scans: sharper text than the scan's, half the bytes of 2x
@@ -27,7 +28,6 @@ const FIRST_NON_CARD_ID = 100000000; // ids from here up are not real cards (tok
 const URGENT_WAIT_MS = 1200; // a card a screen shows waits at most this long for idle time
 const IDLE_FALLBACK_MS = 60; // the wait where requestIdleCallback is missing
 const TRIM_EVERY_PUTS = 50; // the cache is trimmed after this many new pictures
-const MAX_RELEASED = 2000; // revoked blob URLs remembered for the error listener
 // Engine TYPE_* flags read by infoFor.
 const TYPE_MONSTER = 0x1;
 const TYPE_EFFECT = 0x20;
@@ -339,22 +339,6 @@ function forget(keep) {
     release(url, id);
   }
 }
-// A released URL that still reaches a picture (a window drawn before a language change, say) shows the scan instead
-// of a broken image. Only image errors run this.
-// Revoked blob URL -> card id (at most MAX_RELEASED are remembered).
-const released = new Map();
-// Revokes a blob URL and remembers it for the error listener below.
-function release(url, id) {
-  URL.revokeObjectURL(url);
-  if (released.size > MAX_RELEASED) released.clear();
-  released.set(url, id);
-}
-globalThis.document?.addEventListener(
-  "error",
-  (event) => {
-    const img = event.target,
-      id = img?.tagName === "IMG" && released.get(img.getAttribute("src"));
-    if (id) img.src = urls.get(id) || `assets/cards/${id}.jpg`;
-  },
-  true,
-);
+// Revokes a blob URL; a picture that still points at it shows the current one, or the scan (released-pictures.js).
+const release = (url, id) =>
+  releasePicture(url, () => urls.get(id) || `assets/cards/${id}.jpg`);

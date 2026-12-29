@@ -3,12 +3,13 @@
 //   campaign-files.json  data/*.json patches, decks, new cards for the Python pool, mod Python (trusted mods only)
 //   content.json         new and changed cards for the interface (Python refreshes packs/characters after boot)
 //   engine-data.json, scripts*.json   card data and Lua for duels
-//   i18n/<lang>.json     added texts
+//   i18n/<lang>.json     added texts, and the names and texts of cards and relics
 //   assets/..., sound/..., textures/...   replaced or added pictures and sounds (blob: URLs)
 // With no mod on, nothing is wrapped and the game runs exactly as before.
 // Imported by mobile.js and the screens and mod-*.js modules that ask about the loaded mods (modsInfo, modFiles,
 // modAssetURL ...).
 import { listMods, getMod, updateMod } from "./mod-store.js";
+import { durableMark, readableError } from "./mod-storage.js";
 import { loadOrder, readJSON, looksOnly } from "./mod-format.js";
 import {
   patchCampaign as patchCampaignFiles,
@@ -18,6 +19,7 @@ import {
   patchLanguage as patchLanguageFile,
   modCards,
   officialCardExtras,
+  relicTranslations,
 } from "./mod-merge.js";
 // Shadow Betting's standalone app (idle-bets-standalone.js isStandalone) never loads mods. Checked here without importing
 // that module, which pulls in cloud code that tests run without a browser cannot load.
@@ -36,7 +38,15 @@ import {
 } from "./mod-card-pictures.js";
 import { patchRandomTable } from "./mod-randomizer.js";
 import { startTask, STEP } from "./mod-status.js";
-import { keepEnglish, addLanguage, isModLanguage } from "../core/i18n.js";
+import {
+  keepEnglish,
+  addLanguage,
+  isModLanguage,
+  setModTexts,
+  setLanguage,
+  savedLanguage,
+  browserLanguage,
+} from "../core/i18n.js";
 import { levelText } from "../campaign/challenge-level.js";
 import { optionValues, codeModFacts } from "./mod-options.js"; // codeModFacts: Dec 24
 import {
@@ -64,49 +74,11 @@ export const modsReleased = () =>
 // means that start crashed, so the mods are skipped once.
 const BOOTING = "ygo-mods-booting",
   params = new URLSearchParams(globalThis.location?.search || "");
-// The start mark is kept in IndexedDB as well (Dec 14). The browser writes localStorage to disk a few seconds late, so a
-// start that ran the browser out of memory lost the mark with it, and the next start crashed again. A Windows app
-// crash-log (Discord, Dec 14, a large mod): "BrowserProcessExited ... 0xE0000008" (out of memory) 11 times in
-// 10 minutes. An IndexedDB write is on disk once it completes. Each call answers within 3 seconds; null when it can't.
-const BOOT_DB = "ygo-mods-boot";
-function bootMark(mode, act) {
-  return Promise.race([
-    new Promise((resolve) => {
-      try {
-        const req = globalThis.indexedDB.open(BOOT_DB, 1);
-        req.onupgradeneeded = () => req.result.createObjectStore("mark");
-        req.onerror = req.onblocked = () => resolve(null);
-        req.onsuccess = () => {
-          const db = req.result;
-          try {
-            const tx = db.transaction(
-                "mark",
-                mode,
-                mode === "readwrite" ? { durability: "strict" } : undefined,
-              ),
-              r = act(tx.objectStore("mark"));
-            tx.oncomplete = () => {
-              db.close();
-              resolve(r?.result ?? null);
-            };
-            tx.onerror = tx.onabort = () => {
-              db.close();
-              resolve(null);
-            };
-          } catch {
-            db.close();
-            resolve(null);
-          }
-        };
-      } catch {
-        resolve(null);
-      }
-    }),
-    new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
-  ]);
-}
+// The start mark is kept in IndexedDB as well (Dec 14): the browser writes localStorage to disk a few seconds late, so a
+// start that ran the browser out of memory lost the mark with it, and the next start crashed again (mod-storage.js
+// durableMark).
 const startMarked = () =>
-  bootMark("readonly", (s) => s.get("booting")).then(Boolean);
+  durableMark("readonly", (s) => s.get("booting")).then(Boolean);
 // Only a start that found a mark or set one clears it in IndexedDB: a start without mods opens nothing.
 let marked = false;
 const markStart = () => {
@@ -114,7 +86,7 @@ const markStart = () => {
   try {
     localStorage.setItem(BOOTING, String(Date.now()));
   } catch {}
-  return bootMark("readwrite", (s) => s.put(Date.now(), "booting"));
+  return durableMark("readwrite", (s) => s.put(Date.now(), "booting"));
 };
 const clearStart = () => {
   try {
@@ -122,7 +94,7 @@ const clearStart = () => {
   } catch {}
   if (!marked) return Promise.resolve(null);
   marked = false;
-  return bootMark("readwrite", (s) => s.delete("booting"));
+  return durableMark("readwrite", (s) => s.delete("booting"));
 };
 // Mod pictures and sounds: path -> blob: URL, made the first time the path is asked for (a large mod has thousands).
 class LazyURLs extends Map {
@@ -290,7 +262,11 @@ async function loadMods() {
   const late = (ms, value) =>
     new Promise((resolve) => setTimeout(() => resolve(value), ms));
   const installed = await Promise.race([
-    listMods().catch(() => []),
+    // A full storage is named in the Mods window, which can free it (mod-storage.js).
+    listMods().catch((error) => {
+      state.problems.push(readableError(error).message);
+      return [];
+    }),
     late(10000, null),
   ]);
   if (!installed) {
@@ -305,6 +281,11 @@ async function loadMods() {
   );
   if (!listed.length) return;
   if (!crashed) crashed = await startMarked();
+  // The windows below come before the game's own start, so the player's language is loaded for them (Discord Dec 27).
+  if (crashed || params.get("mods") !== "on")
+    await setLanguage(savedLanguage() || browserLanguage(), {
+      remember: false,
+    }).catch((error) => console.warn("Language", error));
   // ...and offers to remove every mod (Discord Dec 19 #49), for a mod that stops the game at each start.
   if (crashed) {
     state.skipped = listed.map((mod) => mod.manifest.name);
@@ -492,24 +473,8 @@ let installedMods = [];
 async function activate(enabled) {
   const { order, problems } = loadOrder(enabled, installedMods);
   state.problems.push(...problems);
-  // Two mods adding the same new card ID: the later one is not loaded, and both are named.
-  const seenCards = new Map();
-  for (const mod of order) {
-    try {
-      const cards = readJSON(mod.files, "cards/cards.json");
-      for (const card of cards?.add || []) {
-        const owner = seenCards.get(Number(card.id));
-        if (owner) throw Error(`card ${card.id} is also added by ${owner}`);
-      }
-      for (const card of cards?.add || [])
-        seenCards.set(Number(card.id), mod.manifest.name);
-      state.mods.push(mod);
-    } catch (error) {
-      state.problems.push(
-        `${mod.manifest.name} was not loaded: ${error.message}`,
-      );
-    }
-  }
+  // Two mods adding the same card ID both load; the later mod's card wins (mod-merge.js modCards, user Dec 27).
+  state.mods.push(...order);
   if (!state.mods.length) return;
   state.active = true;
   state.separateSave = state.mods.some(usesOwnSave);
@@ -1253,6 +1218,8 @@ export async function refreshContentFromPython(py, content) {
       ]),
     ];
   }
+  // The mods' relic translations, by key: the English texts are final only now.
+  setModTexts((lang) => relicTranslations(state.mods, lang, content.artifacts));
   // Curses with mods' new and changed ones (names and texts on the boss screens).
   if (modCurses) content.curses = modCurses;
   state.curseIcons = curseIcons;

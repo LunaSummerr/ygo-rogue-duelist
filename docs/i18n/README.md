@@ -35,6 +35,24 @@ node tools/i18n/check_coverage.mjs
 
 It lists interface strings, card option strings, hover texts and randomized prompts that a language is missing.
 
+## Randomized cards
+
+A randomized card's text is cut into clauses, and each clause is looked up in `assets/data/i18n/random/<lang>.json`.
+The randomizer joins conditions, costs and actions freely, so a clause the table lacks is put together from the ones it
+has (`android/web/src/cards/random-compose.js`). `assets/data/i18n/random/grammar.json` holds each language's joining
+words for that: how "if", "and", "then" and "you can" are written, and what a verb becomes in the middle of a sentence.
+A sentence with a part no table knows stays in English.
+
+After changing effect texts in `game/cards/randomizer.py`, look for clauses without a translation in a fresh batch:
+
+```powershell
+python/python.exe -B tools/randomizer_audit_cards.py batch.json 10000 1
+runtime/ai/node.exe tools/i18n/random_units.mjs --check batch.json
+```
+
+Add what it lists to `assets/data/i18n/random/units.json` and to every language, then run
+`tools/i18n/add_nov29_randomizer_terms.py`.
+
 ## Arabic
 
 Arabic was contributed by [yahyaayman111](https://github.com/yahyaayman111) ([#6](https://github.com/Thronior/ygo-rogue-duelist/pull/6)) and has a few extras:

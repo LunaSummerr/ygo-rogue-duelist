@@ -1,7 +1,7 @@
 // Used by mobile.js (the relic-choice windows), plus draft-ui.js, tag-ui.js and sandbox-setup.js through the
 // shared markup helpers.
 // Prompts for relics that ask for a choice when acquired: Relic Picker, Card Picker, Name Changer and the weighted relics.
-// The run holds the pending choice (choice_relics.py); these only draw it. Lists stay short so typing stays smooth.
+// The run holds the pending choice (choice_relics.py); these only draw it.
 import { safe } from "../packs/experience-ui.js";
 import { fusionHint, pureChaosMarkup } from "./relic-inspect.js";
 import { cardMatchesQuery, localCardText, foldSearch } from "../core/i18n.js";
@@ -10,9 +10,8 @@ import { isRandomId } from "../collector/collector-rules.js";
 // 50K survey, Dec 10: the deck editor's filters, and the chosen card's text under the list.
 import { searches, searchButton, matchesSearch } from "../cards/card-search.js";
 
-// Card id 190000050 (Ancient Treasure), never offered by the Card Picker. RESULTS is how many cards the picker lists.
-const ANCIENT_TREASURE = 190000050,
-  RESULTS = 60;
+// Card id 190000050 (Ancient Treasure), never offered by the Card Picker.
+const ANCIENT_TREASURE = 190000050;
 // The Card Picker's current search text, type filter and selected card id (state kept between redraws).
 export const cardPick = { q: "", type: "all", selected: null };
 export const namePick = { q: "", selected: null };
@@ -37,6 +36,14 @@ export function pendingCardChoice(run) {
   const loot = run.lucky_loot;
   if (loot?.left > 0 && loot.cards?.length)
     return { kind: "lucky_loot", cards: loot.cards, left: loot.left };
+  // Deck Master (shadow relic, relics_dec26, 2026-12-26): its monster, picked once (relics_dec26.settle lists them).
+  const master = run.deck_master_pick;
+  if (master?.cards?.length)
+    return { kind: "deck_master", cards: master.cards, left: 1 };
+  // Reprint Order (relics_dec27, 2026-12-27): after a win, a randomized card to reprint (reprint-order-ui.js draws it).
+  const reprint = run.reprint_pick;
+  if (reprint?.cards?.length)
+    return { kind: "reprint_order", cards: reprint.cards, left: 1 };
   return null;
 }
 // True while the run still owes the player a choice: a relic offer, Card Picks, Name Changer picks or weight picks.
@@ -72,31 +79,36 @@ export function relicOfferMarkup(
   return `<div class="relic-offer"><p>Choose 1 relic to keep for this run.</p><div class="relic-offer-options">${offer.options
     .map((key) => {
       const [name, price, text] = content.artifacts[key];
-      return `<article><h3>${safe(name)}</h3>${relicArtwork(relicImage(content.artifactInfo[key].art))}<p>${safe(text)}</p>${pureChaosMarkup(key)}${fusionHint(content, key)}<small>Shop price ${price}</small>${btn("Choose relic", "relic-pick", `data-relic="${safe(key)}"`, "primary")}</article>`;
+      return `<article><h3>${safe(name)}</h3>${relicArtwork(relicImage(content.artifactInfo[key].art))}<p>${safe(text)}</p>${pureChaosMarkup(key)}${fusionHint(content, key)}<small>Shop price ${price}</small>${btn("Choose relic", "relic-pick", `data-relic="${safe(key)}"`, "main-action")}</article>`;
     })
     .join(
       "",
     )}</div><footer>${btn("Reroll · Rerolls: " + offer.rerolls_left, "relic-pick-reroll", offer.rerolls_left ? "" : "disabled")}</footer></div>`;
 }
 
-// The Relic Picker also folds out the run's relics (Kenny, Discord Dec 22, dev promise): look through the deck and the
-// relics before choosing one. The list is drawn only when it is opened (mobile.js toggle), names, art and text, no buttons.
-const ownedRelics = (content, run) =>
-  (run?.artifacts || []).filter((k) => content.artifacts[k]);
-export function relicPeekMarkup(content, run) {
-  const n = ownedRelics(content, run).length;
-  return n
-    ? `<details class="deck-peek relic-peek"><summary>Relics <small>${n}</small></summary><div class="relic-peek-list"></div></details>`
-    : "";
+// The run's relics as a strip above the Relic Picker's offers (user, 2026-12-25; first asked for by Kenny, Discord
+// Dec 22): always in sight while choosing. A tap on one shows its effect under the strip (showOwnedRelic).
+export function ownedRelicStrip(content, run, { relicImage, relicArtwork }) {
+  const copies = new Map();
+  for (const key of run?.artifacts || [])
+    if (content.artifacts[key]) copies.set(key, (copies.get(key) || 0) + 1);
+  if (!copies.size) return "";
+  const icon = ([key, count]) => {
+    const name = safe(content.artifacts[key][0]);
+    return `<button type="button" data-do="owned-relic" data-relic="${safe(key)}" aria-pressed="false" aria-label="${name}" title="${name}">${relicArtwork(relicImage(content.artifactInfo?.[key]?.art), 'loading="lazy" decoding="async"')}${count > 1 ? `<span class="relic-count">×${count}</span>` : ""}</button>`;
+  };
+  return `<div class="owned-relics"><small>Your relics</small><div class="owned-relic-icons">${[...copies].map(icon).join("")}</div><div class="owned-relic-text" aria-live="polite" hidden></div></div>`;
 }
-export function relicPeekList(content, run, relicImage) {
-  return ownedRelics(content, run)
-    .map((k) => {
-      const [name, , text] = content.artifacts[k],
-        art = content.artifactInfo?.[k]?.art;
-      return `<div class="relic-peek-item">${art ? `<img loading="lazy" alt="" src="${safe(relicImage(art))}">` : ""}<div><b>${safe(name)}</b><p>${safe(text)}</p></div></div>`;
-    })
-    .join("");
+// Shows the tapped relic's name and effect under the strip; a second tap on it hides them.
+export function showOwnedRelic(button, content) {
+  const strip = button.closest(".owned-relics"),
+    text = strip.querySelector(".owned-relic-text"),
+    open = button.getAttribute("aria-pressed") !== "true",
+    [name, , effect] = content.artifacts[button.dataset.relic];
+  for (const other of strip.querySelectorAll("[aria-pressed]"))
+    other.setAttribute("aria-pressed", String(open && other === button));
+  text.hidden = !open;
+  text.innerHTML = `<b>${safe(name)}</b><p>${safe(effect)}</p>`;
 }
 
 const TYPES = [
@@ -114,12 +126,19 @@ const typeOf = (card) =>
     : card.data.type & TYPE_SPELL
       ? "spell"
       : "trap";
-// The Card Picker window: search box and type filter around the result grid from cardPickResults.
+// The Card Picker window: search box and type filter over the list of cardPickMatches, and beside it the chosen
+// card (cardPickChosen) with the confirm button right below.
 export function cardPickMarkup(btn) {
-  return `<div class="name-pick card-pick"><p>Choose any card in the game to add to your card pool.</p><div class="pick-tools"><input id="card-pick-search" type="search" placeholder="Search card name or text" autocomplete="off" value="${safe(cardPick.q)}"><div class="pick-chips" role="group" aria-label="Card type">${TYPES.map(([id, label]) => `<button type="button" class="${cardPick.type === id ? "active" : ""}" data-do="card-pick-type" data-type="${id}">${label}</button>`).join("")}</div><span class="pick-filter">${searchButton("card-pick")}</span></div><div class="card-pick-results"></div><div class="card-pick-text" aria-live="polite"></div><div class="pick-confirm">${btn("Choose a card", "card-pick-confirm", "disabled", "primary")}</div></div>`;
+  return `<div class="name-pick card-pick"><p>Choose any card in the game to add to your card pool.</p><div class="pick-tools"><input id="card-pick-search" type="search" placeholder="Search card name or text" autocomplete="off" value="${safe(cardPick.q)}"><div class="pick-chips" role="group" aria-label="Card type">${TYPES.map(([id, label]) => `<button type="button" class="${cardPick.type === id ? "active" : ""}" data-do="card-pick-type" data-type="${id}">${label}</button>`).join("")}</div><span class="pick-filter">${searchButton("card-pick")}</span></div><div class="card-pick-results"></div><aside class="card-pick-side"><div class="card-pick-text" aria-live="polite"></div><div class="pick-confirm">${btn("Choose a card", "card-pick-confirm", "disabled", "main-action")}</div></aside></div>`;
 }
-// At most RESULTS cards, filtered by type and search text; the selected card is highlighted via cardButton.
-export function cardPickResults(content, { cardButton }) {
+// The chosen card's art (a tap opens its card window), name, stats and text; a card back until one is chosen.
+export function cardPickChosen(card, { image, facts, text }) {
+  return card
+    ? `<button type="button" class="card-pick-art" data-inspect="${card.id}" aria-label="${safe(card.name)}"><img src="${image(card.id)}" alt="" draggable="false"></button><div><h4>${safe(card.name)}</h4>${facts}<p class="card-text">${safe(text)}</p></div>`
+    : '<span class="card-pick-art"><img src="assets/card-back.jpg" alt="" draggable="false"></span>';
+}
+// Every card that fits the type and the search, in the order the picker lists them.
+export function cardPickMatches(content) {
   const words = cardPick.q.toLowerCase().split(/\s+/).filter(Boolean);
   const list = content.cards.filter(
     (card) =>
@@ -135,9 +154,11 @@ export function cardPickResults(content, { cardButton }) {
     named = (card) =>
       foldSearch(card.name).includes(query) ||
       foldSearch(localCardText(card)?.name || "").includes(query);
-  list.sort((a, b) => named(b) - named(a) || a.name.localeCompare(b.name));
-  const shown = list.slice(0, RESULTS);
-  return `${shown.length ? `<div class="cardgrid">${shown.map((card) => cardButton(card.id, `data-do="card-pick-select" data-code="${card.id}"`, card.id === cardPick.selected)).join("")}</div>` : '<p class="pick-empty">No card matches.</p>'}${list.length > RESULTS ? `<p class="pick-more">Showing ${RESULTS} of ${list.length}. Type to narrow the list.</p>` : ""}`;
+  // Worked out once per card: sorting the whole pool compares each name many times.
+  const nameHits = new Set(list.filter(named));
+  return list.sort(
+    (a, b) => nameHits.has(b) - nameHits.has(a) || a.name.localeCompare(b.name),
+  );
 }
 
 // The Name Changer window: archetype search around the list from namePickResults.

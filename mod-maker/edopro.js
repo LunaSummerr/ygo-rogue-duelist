@@ -12,6 +12,11 @@
 // - "Export for EDOPro": the mod's own cards as an EDOPro card pack to unzip in an EDOPro folder: expansions/<mod>.cdb
 //   (cdb-writer.js), expansions/pics/<id>.jpg and expansions/script/c<id>.lua, plus randomizer.lua for cards made from
 //   blocks (their script is the same as the game writes, randomizer._deal_script, and loads that helper).
+import {
+  enginePiece,
+  setModBlockHelpers,
+  usesModBlocks,
+} from "./mod-block-text.js";
 import { project, file, saveSoon } from "./store.js";
 import { readDeckText } from "./deck-rules.js";
 import { el } from "./form.js";
@@ -21,7 +26,13 @@ import { game, CARD_TYPES, nextCardId } from "./schemas.js";
 import { writeZip, readZip } from "./lib/mod-zip.js";
 import { addAsset, removeAsset } from "./assets.js";
 import { writeCdb } from "./cdb-writer.js";
-import { cardSetcodes, ownArchetypes, ownArchetypeCode } from "./archetypes.js";
+import { fillSummons } from "./import-summons.js";
+import {
+  cardSetcodes,
+  gameCardSetcodes,
+  ownArchetypes,
+  ownArchetypeCode,
+} from "./archetypes.js";
 import { folderOf } from "./folders.js";
 import {
   storeAllCardImages,
@@ -83,6 +94,10 @@ const MONSTER_TYPES = {
   "Toon Monster": 0x400021,
   "Union Effect Monster": 0x421,
   "Gemini Monster": 0x821,
+  // Synchro 0x2000 (+ Tuner 0x1000), Xyz 0x800000, as the game's loader reads them (mod-merge.js MONSTER_TYPES).
+  "Synchro Monster": 0x2021,
+  "Synchro Tuner Monster": 0x3021,
+  "Xyz Monster": 0x800021,
 };
 // Spell sub-type -> TYPE_* bit added to TYPE_SPELL (0x2): Quick-Play 0x10000, Continuous 0x20000, Equip 0x40000, Field 0x80000, Ritual 0x80.
 const SPELL_KINDS = {
@@ -117,6 +132,7 @@ const TYPE_RITUAL = 0x80;
 const TYPE_SPIRIT = 0x200;
 const TYPE_UNION = 0x400;
 const TYPE_GEMINI = 0x800;
+const TYPE_TUNER = 0x1000;
 const TYPE_SYNCHRO = 0x2000;
 const TYPE_FLIP = 0x200000;
 const TYPE_TOON = 0x400000;
@@ -184,6 +200,9 @@ function typeName(bits) {
   if (bits & TYPE_FUSION) return "Fusion Monster";
   if (bits & TYPE_RITUAL)
     return bits & TYPE_EFFECT ? "Ritual Effect Monster" : "Ritual Monster";
+  if (bits & TYPE_SYNCHRO)
+    return bits & TYPE_TUNER ? "Synchro Tuner Monster" : "Synchro Monster";
+  if (bits & TYPE_XYZ) return "Xyz Monster";
   if (bits & TYPE_SPIRIT) return "Spirit Monster";
   if (bits & TYPE_TOON) return "Toon Monster";
   if (bits & TYPE_UNION) return "Union Effect Monster";
@@ -223,6 +242,40 @@ export function edoproCard(row) {
       ...(row.alias ? { alias: row.alias } : {}),
     },
   };
+}
+
+// Real cards in the mod that have no archetypes get their official set codes (Makiki Maki on Discord, Dec 26): those of
+// JSON lists that leave them out, and cards added before the Maker kept them. Returns how many cards changed.
+export function giveOfficialArchetypes(cards, edoMap) {
+  let given = 0;
+  for (const card of cards) {
+    const row = edoMap.get(Number(card.id));
+    if (!row?.setcodes?.length || card.data?.setcodes?.length) continue;
+    card.data = {
+      type: row.type,
+      ...(row.alias ? { alias: row.alias } : {}),
+      ...card.data,
+      setcodes: [...row.setcodes],
+    };
+    given++;
+  }
+  return given;
+}
+// The same for the open mod, in the background; EDOPro's list is loaded only when a card may need it.
+export async function fillArchetypesSoon(rerender) {
+  const cards = (project.files["cards/cards.json"]?.add || []).filter(
+    (card) => isRealCard(card.id) && !card.data?.setcodes?.length,
+  );
+  if (!cards.length) return;
+  const edoMap = await edoproCards().catch(() => null),
+    given = edoMap ? giveOfficialArchetypes(cards, edoMap) : 0;
+  if (!given) return;
+  saveSoon();
+  toast(
+    `${given} real card${given === 1 ? " has its" : "s have their"} official archetypes now.`,
+    { level: "ok" },
+  );
+  rerender();
 }
 
 // ---- Pictures (YGOPRODeck, EDOPro) and scripts (EDOPro) --------------------------------------------------------------------------
@@ -1231,6 +1284,14 @@ function luaReadable(value, pad = "") {
 }
 // The five effect block groups (same as blocks-editor.js CATS keys).
 const CATS = ["conds", "costs", "acts", "limits", "others"];
+setModBlockHelpers({ races: RACES, attributes: ATTRIBUTES });
+// Loaded by a script whose blocks need the second library (mod_blocks.LOAD_LUA).
+const LOAD_MOD_BLOCKS = `if not Randomizer.mod_blocks then Duel.LoadScript("mod-blocks.lua") end\n`;
+// EDOPro reads the words of a choice from the card's own strings (16 in a .cdb): string n of a card is id << 20 | n.
+// The "or" block asks for string first_id + its number: 1 to 5 for an effect, 6 for "all of them" (mod-blocks.lua).
+const CARD_STRINGS = 16;
+const STRING_ID_STEP = 2 ** 20;
+const STRINGS_PER_CHOICE = 6;
 // Spell sub-type -> the game's randomizer slot name (s_*).
 const SPELL_SLOTS = {
   Normal: "s_normal",
@@ -1304,7 +1365,9 @@ const frameOf = (card) =>
       : "");
 // The Lua script of a block-made card, equal to what the game generates.
 export function blockScript(card) {
-  return `--${card.name} (made from blocks in the YGO Rogue Duelist Mod Maker)\nif not Randomizer then Duel.LoadScript("randomizer.lua") end\nlocal s,id=GetID()\ns.rand=${lua(blockRand(card))}\nfunction s.initial_effect(c) Randomizer.BuildReal(c,s,id) end\n`;
+  const rand = blockRand(card);
+  nameChoices(card, rand);
+  return `--${card.name} (made from blocks in the YGO Rogue Duelist Mod Maker)\nif not Randomizer then Duel.LoadScript("randomizer.lua") end\n${usesModBlocks(card.effects || []) ? LOAD_MOD_BLOCKS : ""}local s,id=GetID()\ns.rand=${lua(rand)}\nfunction s.initial_effect(c) Randomizer.BuildReal(c,s,id) end\n`;
 }
 // A card made from blocks as a Lua script to edit (user, Dec 12: "allow players to edit the lua of a card's effect
 // even if that effect was built with blocks"). It does exactly what the blocks did: the game's block helper builds the
@@ -1321,7 +1384,7 @@ export function editableBlockScript(card) {
 if not Randomizer then
     Duel.LoadScript("randomizer.lua")
 end
-
+${usesModBlocks(card.effects || []) ? LOAD_MOD_BLOCKS : ""}
 local s, id = GetID()
 s.rand = ${luaReadable(blockRand(card))}
 
@@ -1331,6 +1394,55 @@ function s.initial_effect(card)
 end
 `;
 }
+// Every "or" block of a card's effects, those inside other blocks too, in reading order.
+const choicesIn = (value) =>
+  !value || typeof value !== "object"
+    ? []
+    : [
+        ...(value.k === "choose_effect" ? [value] : []),
+        ...Object.values(value).flatMap(choicesIn),
+      ];
+// Gives each "or" block its place among the card's strings and returns those strings.
+function nameChoices(card, rand = blockRand(card)) {
+  const strings = [...(card.strings || [])];
+  for (const choice of choicesIn(rand.effects)) {
+    const first = strings.length;
+    if (first + STRINGS_PER_CHOICE > CARD_STRINGS) break;
+    choice.first_id = Number(card.id) * STRING_ID_STEP + first - 1;
+    for (let i = 0; i < STRINGS_PER_CHOICE - 1; i++)
+      strings.push(choice.texts[i] || "");
+    strings.push(choice.both_text);
+  }
+  return strings;
+}
+// A block with its Types and Attributes as engine numbers (randomizer._piece_bits).
+function pieceBits(block) {
+  if (typeof block.race === "string") block.race = RACES[block.race] || 0;
+  if (typeof block.exclude_race === "string")
+    block.exclude_race = RACES[block.exclude_race] || 0;
+  if (Array.isArray(block.races)) {
+    block.race = block.races.reduce(
+      (total, name) => total + (RACES[name] || 0),
+      0,
+    );
+    delete block.races;
+  }
+  if (typeof block.attr === "string") block.attr = ATTRIBUTES[block.attr] || 0;
+  if (typeof block.tk_race === "string")
+    block.tk_race = RACES[block.tk_race] || 0;
+  if (typeof block.tk_attr === "string")
+    block.tk_attr = ATTRIBUTES[block.tk_attr] || 0;
+  if (Array.isArray(block.attrs)) {
+    block.attr = block.attrs.reduce(
+      (total, name) => total + (ATTRIBUTES[name] || 0),
+      0,
+    );
+    delete block.attrs;
+  }
+  return block;
+}
+export const engineBlock = (block) => enginePiece(block, pieceBits);
+const enginePieces = (blocks) => (blocks || []).map(engineBlock);
 function blockRand(card) {
   const effects = splitAlwaysOn(
     (card.effects || []).map((effect) => ({
@@ -1348,42 +1460,20 @@ function blockRand(card) {
     frame: frameOf(card),
     effects: effects.map((effect) => {
       const copy = Object.fromEntries(
-        CATS.map((group) => [
-          group,
-          (effect[group] || []).map((block) => ({ ...block })),
-        ]),
+        CATS.map((group) => [group, enginePieces(effect[group])]),
       );
-      const nested = copy.others.flatMap((wrapper) => [
-        ...(wrapper.tails_acts || []),
-        ...(wrapper.bands || []).flatMap((block) => block.acts || []),
-      ]);
-      for (const block of [
-        ...CATS.flatMap((group) => copy[group]),
-        ...nested,
-      ]) {
-        if (typeof block.race === "string") block.race = RACES[block.race] || 0;
-        if (typeof block.exclude_race === "string")
-          block.exclude_race = RACES[block.exclude_race] || 0;
-        if (Array.isArray(block.races)) {
-          block.race = block.races.reduce(
-            (total, name) => total + (RACES[name] || 0),
-            0,
-          );
-          delete block.races;
-        }
-        if (typeof block.attr === "string")
-          block.attr = ATTRIBUTES[block.attr] || 0;
-        if (typeof block.tk_race === "string")
-          block.tk_race = RACES[block.tk_race] || 0;
-        if (typeof block.tk_attr === "string")
-          block.tk_attr = ATTRIBUTES[block.tk_attr] || 0;
-        if (Array.isArray(block.attrs)) {
-          block.attr = block.attrs.reduce(
-            (total, name) => total + (ATTRIBUTES[name] || 0),
-            0,
-          );
-          delete block.attrs;
-        }
+      for (const wrapper of copy.others) {
+        if (wrapper.tails_acts)
+          wrapper.tails_acts = enginePieces(wrapper.tails_acts);
+        if (wrapper.bands)
+          wrapper.bands = wrapper.bands.map((band) => ({
+            ...band,
+            ...Object.fromEntries(
+              ["acts", "costs", "limits"]
+                .filter((group) => band[group])
+                .map((group) => [group, enginePieces(band[group])]),
+            ),
+          }));
       }
       return copy;
     }),
@@ -1473,7 +1563,7 @@ function cdbRow(card) {
     category: 0,
     name: card.name || "",
     desc: card.desc || cardText(card) || "",
-    strings: card.strings || [],
+    strings: builtFromBlocks(card) ? nameChoices(card) : card.strings || [],
   };
 }
 // "Export for EDOPro": builds the ZIP described in the file header and downloads it. Only the mod's own cards (ids 201,000,000 - 299,999,999) are exported; cards taken from EDOPro or the game are already there.
@@ -1532,6 +1622,20 @@ export async function exportEdopro() {
       "expansions/script/randomizer.lua",
       new Uint8Array(await response.arrayBuffer()),
     );
+    // The newer blocks' library, only when a card uses it.
+    if (cards.some((card) => usesModBlocks(card.effects || []))) {
+      const library = await fetch("game/lua/mod-blocks.lua");
+      if (!library.ok) {
+        toast("The block helper (mod-blocks.lua) could not be loaded.", {
+          level: "error",
+        });
+        return;
+      }
+      out.set(
+        "expansions/script/mod-blocks.lua",
+        new Uint8Array(await library.arrayBuffer()),
+      );
+    }
   }
   out.set(
     "README.txt",
@@ -1544,7 +1648,7 @@ export async function exportEdopro() {
         "by name or ID in the deck editor.",
         "",
         blocks
-          ? "Cards made from effect blocks load expansions/script/randomizer.lua, the game's helper for them. Keep it with them."
+          ? "Cards made from effect blocks load expansions/script/randomizer.lua (and mod-blocks.lua, when it is there), the game's helpers for them. Keep them together."
           : "",
         noScript.length
           ? `These cards have no script yet, so they have no effect in EDOPro: ${noScript.join(", ")}.`
@@ -1578,8 +1682,9 @@ export async function exportEdopro() {
 // plain list, or YGOPRODeck-style {"data": [...]}, with type as words or EDOPro's numbers), their pictures (<id>.jpg or
 // .png: whole card pictures) and scripts (c<id>.lua), as loose files or inside ZIPs, all picked at once.
 const KEEP = (name) => /\.(json|jpe?g|png|lua)$/i.test(name);
-// Card kinds the game has no frame or rules for: they are refused on custom card import.
-const NOT_HERE = /Synchro|XYZ|Xyz|Link|Pendulum|Skill/;
+// Card kinds the game has no rules for: they are refused on custom card import. Synchro and Xyz Monsters load in the
+// game since Dec 21 (mod-merge.js MONSTER_TYPES) and are imported (Pending input item 69, Dec 27).
+const NOT_HERE = /Link|Pendulum|Skill/;
 // Maps a type name from an imported file to one of CARD_TYPES, or null if unsupported.
 function cardType(type) {
   if (CARD_TYPES.includes(type)) return type;
@@ -1590,6 +1695,9 @@ function cardType(type) {
   if (/Fusion/i.test(type)) return "Fusion Monster";
   if (/Ritual/i.test(type))
     return /Effect/i.test(type) ? "Ritual Effect Monster" : "Ritual Monster";
+  if (/Synchro/i.test(type))
+    return /Tuner/i.test(type) ? "Synchro Tuner Monster" : "Synchro Monster";
+  if (/Xyz/i.test(type)) return "Xyz Monster";
   for (const kind of ["Flip", "Toon", "Spirit", "Union", "Gemini", "Token"])
     if (new RegExp(kind, "i").test(type))
       return {
@@ -1611,8 +1719,8 @@ function customCard(entry) {
   );
   if (!entry.name) return "no name";
   if (typeof entry.type === "number") {
-    if (entry.type & (TYPE_SYNCHRO | TYPE_XYZ | TYPE_PENDULUM | TYPE_LINK))
-      return `${entry.name}: Synchro, Xyz, Pendulum and Link cards are not in this game`;
+    if (entry.type & (TYPE_PENDULUM | TYPE_LINK))
+      return `${entry.name}: Pendulum and Link cards are not in this game`;
     return edoproCard({
       id,
       name: entry.name,
@@ -1647,7 +1755,7 @@ function customCard(entry) {
       entry.race || entry.property || (monster ? "Warrior" : "Normal"),
     ),
     attribute: monster ? String(entry.attribute || "DARK").toUpperCase() : "",
-    level: monster ? Number(entry.level ?? entry.rank) || 0 : 0,
+    level: monster ? Number(entry.level ?? entry.rank) || 0 : 0, // an Xyz Monster's Rank
     atk: monster ? Number(entry.atk) || 0 : 0,
     defense: monster ? Number(entry.def ?? entry.defense) || 0 : 0,
     desc: String(entry.desc ?? entry.text ?? entry.description ?? ""),
@@ -1666,6 +1774,17 @@ const listOf = (json) =>
           : json?.name && (json.id || json.passcode)
             ? [json]
             : [];
+// findCard(name) for import-summons.js: a card of the mod, the game or EDOPro by its exact name, as {id, name, type,
+// race, desc}. game.cards rows are [id, name, type, race, attribute, level, atk, def, desc].
+function cardFinder(modCards, edoMap) {
+  const byName = new Map();
+  for (const row of edoMap.values())
+    if (!row.token) byName.set(row.name, edoproCard(row));
+  for (const [id, name, type, race, , , , , desc] of game.cards)
+    byName.set(name, { id, name, type, race, desc });
+  for (const card of modCards) byName.set(card.name, card);
+  return (name) => byName.get(name) || null;
+}
 // Imports a custom card list from other tools: JSON card lists with pictures and scripts (c<id>.lua), loose or zipped.
 export async function importCustomCards(files) {
   const all = new Map();
@@ -1694,7 +1813,8 @@ export async function importCustomCards(files) {
     moved = new Map(),
     problems = [],
     real = [],
-    keptReal = [];
+    keptReal = [],
+    imported = [];
   let added = 0,
     replaced = 0,
     pics = 0,
@@ -1722,12 +1842,15 @@ export async function importCustomCards(files) {
         const official = edoproCard(row);
         card.data = official.data;
         if (official.strings && !card.strings) card.strings = official.strings;
-      }
+      } else giveOfficialArchetypes([card], edoMap);
       // A game card's ID (or none) gets a free ID of this mod's own; its picture and script follow it.
       if (!(card.id > 0) || gameIds.has(card.id)) {
         const old = card.id;
         card.id = nextCardId();
         if (old > 0) moved.set(old, card.id);
+        // A copy of a game card stays in that card's archetypes.
+        if (gameCardSetcodes(old).length && !card.data?.setcodes?.length)
+          card.data = { ...card.data, setcodes: [...gameCardSetcodes(old)] };
       }
       const i = data.add.findIndex((other) => Number(other.id) === card.id);
       if (i >= 0) {
@@ -1739,6 +1862,7 @@ export async function importCustomCards(files) {
       }
       if (row) real.push(row.id);
       if (isRealCard(card.id)) keptReal.push(card);
+      imported.push(card);
     }
   }
   // Real cards bring the tokens their effects make; card-studio.js fetchRealPictures gets those tokens' pictures.
@@ -1809,6 +1933,14 @@ export async function importCustomCards(files) {
       }
     }),
   );
+  // Fusion Materials and Ritual Spells' monsters from the cards' texts, for the cards the game builds itself: no script
+  // of their own (an imported c<ID>.lua, or a real card's official one) to summon them.
+  const summonsLeft = fillSummons(
+    imported,
+    (card) =>
+      !isRealCard(card.id) && !project.text[`cards/scripts/c${card.id}.lua`],
+    cardFinder(data.add, edoMap),
+  );
   // Its real picture too, unless the import brought one (user, Dec 12: imported cards get their pictures by themselves;
   // cards that kept a real ID get theirs from card-studio.js fetchRealPictures).
   const art = (id) =>
@@ -1834,6 +1966,7 @@ export async function importCustomCards(files) {
     scripts,
     moved: moved.size,
     problems,
+    summonsLeft,
     jsonFiles: [...all.keys()].filter((path) => /\.json$/i.test(path)).length,
   };
 }
@@ -1874,6 +2007,9 @@ async function openImportCustom(rerender, changed) {
       result.moved
         ? `${result.moved} had a game card's ID and got a new one.`
         : "",
+      result.summonsLeft.length
+        ? `Still to set by hand: ${result.summonsLeft.slice(0, 3).join("; ")}${result.summonsLeft.length > 3 ? "…" : ""}.`
+        : "",
       result.problems.length
         ? `Left out ${result.problems.length}: ${result.problems.slice(0, 3).join("; ")}${result.problems.length > 3 ? "…" : ""}.`
         : "",
@@ -1881,8 +2017,9 @@ async function openImportCustom(rerender, changed) {
       .filter(Boolean)
       .join(" "),
     {
-      level: result.problems.length ? "warning" : "ok",
-      seconds: result.problems.length ? 12 : 6,
+      level:
+        result.problems.length || result.summonsLeft.length ? "warning" : "ok",
+      seconds: result.problems.length || result.summonsLeft.length ? 12 : 6,
     },
   );
 }

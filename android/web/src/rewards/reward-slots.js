@@ -6,6 +6,7 @@ import { isShiny, SHINY_FOIL, placeFoils } from "../cosmetics/shiny-cards.js";
 import { deckRewardRarities } from "./reward-rarity.js";
 import { coinLabel } from "../shop/coin-label.js";
 import { relicEyeIcon } from "../relics/relic-eye-icon.js";
+import { wakeActGlowBlink } from "../duel/act-glow-blink.js";
 import { pageRect } from "../ui/ui-zoom.js";
 // Line icon in the deck editor's style (2026-11-05, replaces the old cut-out deck image).
 const LP_PER_COIN = 10; // under Blood Toll a reroll costs this many LP per coin of its price
@@ -297,6 +298,7 @@ export function mountRewardSlots(
     label.textContent = "Revealing…";
     img.style.visibility = "visible";
     slot.classList.add("spinning");
+    wakeActGlowBlink(); // the slot's bulbs blink while it spins
     button.querySelector(".reward-reel-strip")?.remove();
     button.querySelector(".reward-center-arrow")?.remove();
     const pool = [

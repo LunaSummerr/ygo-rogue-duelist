@@ -36,6 +36,41 @@
 .prompt-context {
   color: #ffffff;
 }
+/* The heading of a card list (pick-heading.js): the card that asks, what to pick, and the count at the right. */
+.pick-heading {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+  h3 {
+    margin: 0;
+    line-height: 1.2;
+  }
+  small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.2;
+    color: #ffffffb8;
+  }
+}
+.pick-source {
+  flex: none;
+  width: 30px;
+  height: 44px;
+  object-fit: contain;
+}
+.pick-count {
+  flex: none;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .duel .chain-control {
   z-index: 80;
 }
@@ -402,10 +437,11 @@
   }
 }
 
-/* Compact reaction controls straddle the middle card zone on the phase strip. */
+/* Compact reaction controls straddle the middle card zone on the phase strip. Their label hangs below the strip: above it
+   lie the ATK and DEF of the opponent's monsters (UI idea 35.3), below it only the top of a picture. */
 .field-reaction .reaction-context {
   position: absolute;
-  bottom: calc(100% + 5px);
+  top: calc(100% + 1px);
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
@@ -446,7 +482,7 @@
   text-shadow: 0 0 3px #d9363655;
 }
 .field-reaction .reaction-buttons button:disabled {
-  opacity: 0.3;
+  opacity: 0.55;
   cursor: default;
 }
 @media (orientation: portrait) {

@@ -1,0 +1,238 @@
+<style>@font-face{font-family:Bebas;src:url('assets/fonts/BebasNeue-Regular.ttf')}
+.patch-notes-sheet.pn0_2_70,.patch-notes-sheet.pn0_2_70 *{box-sizing:border-box}
+.patch-notes-sheet.pn0_2_70{width:1400px;margin-bottom:40px;color:#eef3f0;font-family:Arial,sans-serif;background:linear-gradient(#061419d9,#061419f2 300px,#061419),url('assets/character-select-background.png') top/cover;padding:44px 48px 48px}
+.patch-notes-sheet.pn0_2_70 h1{font:400 104px/0.95 Bebas;margin:0;letter-spacing:2px;color:#f3d78e}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-kick{font:400 34px Bebas;letter-spacing:5px;color:#8fd8d2}
+.patch-notes-sheet.pn0_2_70 h2{font:400 38px Bebas;letter-spacing:3px;color:#f3d78e;margin:0 0 14px;border-bottom:2px solid #b5824a;padding-bottom:4px}
+.patch-notes-sheet.pn0_2_70 section{margin-top:30px}
+.patch-notes-sheet.pn0_2_70 b{color:#ffe7a8;font-weight:700}
+.patch-notes-sheet.pn0_2_70 ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.patch-notes-sheet.pn0_2_70 li{display:flex;align-items:flex-start;gap:12px;font-size:18px;line-height:1.3}
+.patch-notes-sheet.pn0_2_70 li>span:first-child{font-size:22px;width:30px;text-align:center;flex:none}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-big{position:relative;background:#10232d;border:1px solid #b5824a;border-radius:12px;padding:20px 22px;overflow:hidden}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-big .pn0_2_70-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.14}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-big>*{position:relative}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-big h3{font:400 50px Bebas;letter-spacing:2px;margin:0;color:#fff}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-big em{font:400 22px Bebas;letter-spacing:2px;color:#8fd8d2;font-style:normal}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-big p.pn0_2_70-lead{font-size:20px;margin:4px 0 0;line-height:1.3}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-small li{font-size:17px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-ways{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:16px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-way{display:flex;gap:14px;align-items:flex-start;background:#0b1a22cc;border:1px solid #b5824a77;border-radius:10px;padding:12px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-way img,.patch-notes-sheet.pn0_2_70 .pn0_2_70-way .pn0_2_70-art{width:110px;height:110px;object-fit:cover;border-radius:8px;border:2px solid #b5824a;flex:none}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-way .pn0_2_70-art{background-size:136% auto;background-position:50% 27%;background-repeat:no-repeat;background-color:#0b1a22}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-way .pn0_2_70-sprite{object-fit:contain;background:radial-gradient(#2a3f4c,#0b1a22)}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-way p{margin:0;font-size:16px;line-height:1.32}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-way p b:first-child{font-size:21px;display:block;margin-bottom:4px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-way p i{color:#8fd8d2;font-style:normal}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-relics .pn0_2_70-way p{font-size:15px;line-height:1.3}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-packs .pn0_2_70-way p{font-size:16.5px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-marks{display:inline-flex;gap:8px;vertical-align:middle;margin:0 4px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mark{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 17px/1 Arial,sans-serif;background:#07171acc;border:2px solid #9fb4ba;color:#9fb4ba}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mark.pn0_2_70-yes{background:#3a2a07ee;border-color:#ffd76a;color:#ffd76a;box-shadow:0 0 12px #ffd76a88}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mark.pn0_2_70-no{background:#3a0b0bee;border-color:#ff6b6b;color:#ff8a8a}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-gear{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:8px;background:#0d2028;border:2px solid #ffe3af;vertical-align:middle;margin:0 4px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-chip{display:inline-block;font:700 15px/1 Arial,sans-serif;padding:4px 8px;border-radius:12px;background:#2a1406;border:1px solid #ffb24a;color:#ffd38a;vertical-align:middle}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-fixhi{background:#2a1416;border-color:#d0675e}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-bal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;margin-top:12px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-bal h4{font:400 26px Bebas;letter-spacing:2px;margin:0 0 8px;color:#8fd8d2}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-bal ul{gap:6px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-bal li{font-size:17px;gap:8px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-bal li>span:first-child{font-size:16px;width:auto;color:#8fd8d2}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-trade{display:inline-block;font:700 16px/1 Arial,sans-serif;padding:7px 12px;border-radius:6px;background:linear-gradient(#ffd86e,#f0a23a);border:1px solid #fff0b8;color:#2a1600;box-shadow:0 0 10px #ffb84a66;vertical-align:middle}
+.patch-notes-sheet.pn0_2_70 h1,.patch-notes-sheet.pn0_2_70 h2{color:#bcdff6}
+.patch-notes-sheet.pn0_2_70 h2{border-bottom-color:#bcdff633}
+.patch-notes-sheet.pn0_2_70 b{color:#fff}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-gold{color:#efca79}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-big,.patch-notes-sheet.pn0_2_70 .pn0_2_70-way,.patch-notes-sheet.pn0_2_70 .pn0_2_70-way img,.patch-notes-sheet.pn0_2_70 .pn0_2_70-way .pn0_2_70-art{border-color:transparent}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-big{background:#0a1e27b3}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-bul{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-bul li{display:block;background:#ffffff0d;border-radius:10px;padding:9px 13px;font-size:16.5px;line-height:1.35}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-two{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-top:10px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-two .pn0_2_70-bul{margin:0}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-url{font:400 30px Bebas;letter-spacing:1.5px;color:#bcdff6;margin-top:14px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-lead{font-size:17px;color:#dfe9ec;margin:8px 0 0;line-height:1.35}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-tiles div{background:#ffffff0d;border-radius:12px;padding:12px 14px;font-size:15.5px;line-height:1.35;color:#dfe9ec}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-tiles div b:first-child{display:block;font:400 26px/1.05 Bebas;letter-spacing:1.3px;color:#bcdff6;margin-bottom:5px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-duel{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-duel div{display:flex;gap:12px;align-items:flex-start;background:#ffffff0d;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.33;color:#dfe9ec}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-duel img{width:78px;height:78px;object-fit:cover;object-position:50% 15%;border-radius:10px;flex:none;background:#0b1a22}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-duel b.pn0_2_70-n{display:block;font:400 24px/1.05 Bebas;letter-spacing:1.2px;color:#bcdff6;margin-bottom:3px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-rel{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-rel div{display:flex;gap:12px;align-items:center;background:#ffffff0d;border-radius:12px;padding:10px 13px;font-size:15.5px;line-height:1.35;color:#dfe9ec}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-rel img{width:78px;height:78px;object-fit:contain;filter:drop-shadow(0 4px 8px #000c);flex:none}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-rel b.pn0_2_70-n{display:block;font:400 25px/1.05 Bebas;letter-spacing:1.2px;color:#bcdff6;margin-bottom:3px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-rel .pn0_2_70-wide{grid-column:1/-1}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-art{display:grid;grid-template-columns:repeat(11,1fr);gap:8px;margin-top:12px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-art img{width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 6px 10px #000c)}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mm{background:#0b2419c7!important;box-shadow:inset 0 0 0 1px #6fe3a033}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mm em{color:#7ee8a8}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mm h3{color:#c9f7dc}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mm b{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mm .pn0_2_70-bul li{background:#6fe3a014;color:#e4f7ec}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mm .pn0_2_70-url{color:#7ee8a8}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-opp{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-top:12px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-opp div{position:relative;padding:0!important;overflow:hidden;aspect-ratio:1}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-opp div img{width:100%;height:100%;margin:0!important;border-radius:10px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-opp div span{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;background:linear-gradient(#0000,#000d 55%);border-radius:0 0 10px 10px;line-height:1}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-opp div span b{display:block;font:400 15px/1.05 Bebas;letter-spacing:.8px;color:#fff}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-opp div span i{font:400 12.5px Bebas;letter-spacing:.8px;color:#bcdff6;font-style:normal}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-opp div{background:#ffffff0d;border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.3;color:#dfe9ec}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-opp i.pn0_2_70-ph{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:10px;background:#0b1a22;margin-bottom:8px;font:400 72px Bebas;color:#bcdff644;font-style:normal}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-opp img{width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 12%;border-radius:10px;background:#0b1a22;margin-bottom:8px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-opp b.pn0_2_70-n{display:block;font:400 22px/1.05 Bebas;letter-spacing:1.2px;color:#bcdff6}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-opp .pn0_2_70-t{display:inline-block;font:400 17px Bebas;letter-spacing:1.2px;color:#06121a;background:#bcdff6;border-radius:6px;padding:1px 7px;margin:3px 0 6px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-art{grid-template-columns:repeat(12,1fr)}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-ex{margin-top:8px;font-size:14.5px;color:#cfdde3;background:#00000033;border-radius:8px;padding:8px 11px;line-height:1.45}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-look{margin-top:10px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-side{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:center;margin:0}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-side .pn0_2_70-bul{margin:0}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-look img{width:100%;border-radius:10px;border:2px solid #bcdff6;box-shadow:0 10px 28px #000a}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-look p{font-size:16px;line-height:1.55;margin:0;color:#e6eff3}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-opph{margin-top:16px}
+.patch-notes-sheet.pn0_2_70 section{margin-top:18px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-big{padding:14px 20px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-big h3{font-size:42px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-tiles{margin-top:8px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-bul{gap:6px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-bul li{padding:7px 12px;font-size:16px}
+.patch-notes-sheet.pn0_2_70 h1{font-size:88px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-strip img{width:100%;display:block;margin-top:10px;border:0;box-shadow:none}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-ex{margin:8px 0 0}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-hero{display:grid;grid-template-columns:190px minmax(0,1fr);gap:16px;align-items:center;margin-top:10px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-hero .pn0_2_70-shot{width:100%;border-radius:10px;border:2px solid #bcdff6;box-shadow:0 10px 28px #000a}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-hero .pn0_2_70-tiles{margin-top:0}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-three-t{grid-template-columns:repeat(3,1fr)}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-withimg{display:grid;gap:16px;align-items:center;margin-top:10px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-withimg .pn0_2_70-tiles{margin-top:0}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-wi-tall{grid-template-columns:minmax(0,1fr) 230px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-wi-wide{grid-template-columns:minmax(0,1fr) 440px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-withimg .pn0_2_70-shot{width:100%;border-radius:10px;border:2px solid #bcdff6;box-shadow:0 10px 28px #000a}
+.patch-notes-sheet.pn0_2_70 section.pn0_2_70-big.pn0_2_70-sb{background:linear-gradient(100deg,#1c0507f5 0%,#2a080ce6 45%,#4a0d14b8 100%),url('assets/menu/83241722.jpg') center 40%/cover!important;border-color:transparent;box-shadow:inset 0 0 0 1px #ff3b4f40}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-sb em{color:#ff9d9d}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-sb h3{color:#ffe6e6!important;text-shadow:0 0 18px #ff3b4f}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-sb b{color:#ffe6e6}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-sb .pn0_2_70-tiles div{background:#14050799}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-sb .pn0_2_70-tiles div b:first-child{color:#ffe6e6}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mm .pn0_2_70-tiles div{background:#6fe3a014}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mm .pn0_2_70-tiles div b:first-child{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-cols3{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-cols3 .pn0_2_70-small li{font-size:16px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-two-t{grid-template-columns:1fr 1fr}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-ways.pn0_2_70-three{grid-template-columns:repeat(3,1fr)}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-way .pn0_2_70-cut{object-fit:contain;background:radial-gradient(#24414f,#0b1a22)}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-shadow b:first-child{color:#e9b3ff}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-green b{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_70 li.pn0_2_70-green{background:#6fe3a014;border-radius:8px;padding:4px 6px;color:#e4f7ec}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-namelist{margin-top:14px;font-size:16.5px;line-height:1.45;background:#ffffff0d;border-radius:10px;padding:10px 14px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-ops{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;margin-top:14px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-op{background:radial-gradient(#27465a,#0b1a22);border-radius:9px;padding:4px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-op img{width:100%;height:96px;object-fit:contain;display:block}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-op span{display:block;font-size:14px;margin-top:4px;color:#bcdff6}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-pair{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:14px;align-items:center;margin-top:14px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-pair img{width:100%;border-radius:10px;display:block}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-green b{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-big.pn0_2_70-green{border-color:#6fe3a066}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-big.pn0_2_70-green h3{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_70 li.pn0_2_70-green{background:#6fe3a014;border-radius:8px;padding:4px 6px;color:#e4f7ec}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-faces{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-faces img{width:46px;height:46px;object-fit:contain;background:radial-gradient(#27465a,#0b1a22);border-radius:7px;display:block}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-quad{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-quad img{width:100%;border-radius:8px;border:2px solid #bcdff6;display:block;box-shadow:0 6px 18px #0009}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-cols4{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-cols4 .pn0_2_70-small li{font-size:15px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-big{padding-top:16px;padding-bottom:16px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-ops{display:grid;grid-template-columns:repeat(14,1fr);gap:6px;margin-top:14px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-op{background:radial-gradient(#27465a,#0b1a22);border-radius:9px;padding:4px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-op img{width:100%;height:82px;object-fit:contain;display:block}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-anime{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-anime img{width:96px;border-radius:6px;display:block;box-shadow:0 4px 14px #0008}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-tiers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-tiers > div{background:#ffffff0a;border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.35}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-tiers b{display:block;color:#bcdff6;font-size:17px;margin-bottom:3px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-relics{display:grid;grid-template-columns:repeat(13,1fr);gap:6px;margin-top:14px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-relic img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;display:block;box-shadow:0 0 0 2px #b04fd066}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-relic span{display:block;font-size:12.5px;line-height:1.15;margin-top:4px;color:#e9d6f5;text-align:center}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-season{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:center;padding:22px 26px;border:2px solid #bcdff6;border-radius:16px;background:radial-gradient(circle at 15% 50%,#2a5470 0,#0b1d27 60%)}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-uc{position:relative}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-uc img{width:100%;border-radius:10px;display:block;filter:grayscale(.55) brightness(.8);box-shadow:0 10px 30px #000a}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-12deg);font-family:Bebas,Arial;font-size:44px;letter-spacing:2px;color:#fff;background:#0b1d27e6;border:3px solid #bcdff6;border-radius:10px;padding:4px 16px;white-space:nowrap;box-shadow:0 6px 18px #000a}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-season em{font:400 22px Bebas;letter-spacing:2px;color:#8fd8d2;font-style:normal}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-season h3{font-size:46px;margin:2px 0 10px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-season p{font-size:20px;line-height:1.45;margin:0 0 10px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-trio > div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:start;background:#ffffff0a;border-radius:12px;padding:10px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-trio img{width:92px;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-trio .pn0_2_70-shadowart img{box-shadow:0 0 0 2px #b04fd0aa}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-trio strong{display:block;color:#bcdff6;font-size:18px;margin-bottom:3px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-trio span b{color:#fff}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-trio .pn0_2_70-shadowart strong{color:#e3b8f5}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-trio span{font-size:15.5px;line-height:1.35}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mm{margin-top:18px;background:#6fe3a012;border:1px solid #6fe3a055;border-radius:14px;padding:12px 18px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mm h2{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mm ul{columns:2;column-gap:28px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mm li{break-inside:avoid;color:#e4f7ec}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-mm b{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-pair2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-pair2 > section{margin:0}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-modsec{border:1px solid #6fe3a055;background:linear-gradient(160deg,#103024,#0b1d27 70%)}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-modsec h3,.patch-notes-sheet.pn0_2_70 .pn0_2_70-modsec em{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-modsec .pn0_2_70-tiles b{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-seven{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center}
+.patch-notes-sheet.pn0_2_70 .pn0_2_70-seven img{width:150px;border-radius:8px;display:block;box-shadow:0 8px 22px #000a}</style><div class="patch-notes-sheet pn0_2_70"><div class="pn0_2_70-kick">YGO Rogue Duelist</div><h1>更新 0.2.70</h1>
+
+<section class="pn0_2_70-season"><div class="pn0_2_70-uc"><img src="assets/menu/17375316.jpg" alt=""><div class="pn0_2_70-stamp">第0赛季 · 已结束</div></div>
+<div><em>终极收藏家</em><h3>第0赛季已结束</h3>
+<p>感谢每一位在终极收藏家第一赛季中打造收藏并<b>押上决斗者</b>的玩家。</p>
+<p>该模式因重做而<b>暂时关闭</b>。<b>第1赛季</b>将在之后的更新中开始。</p>
+<p><b>排行榜</b>和已陨落的决斗者保持不变。轮抽决斗和双打决斗不受影响。</p></div></section>
+<div style="height:18px"></div>
+
+<section class="pn0_2_70-big"><em>玩法</em><h3>有时连锁，逐卡判断</h3>
+<p class="pn0_2_70-lead">“有时连锁”现在只在玩家<b>真正会使用每张卡</b>的时机询问，依据来自<b>玩家回放</b>。玩法中的<b>旧版“有时连锁”</b>设置可恢复旧规则。</p></section>
+
+<section class="pn0_2_70-big"><em>随机化者</em><h3>三个新的随机化者遗物</h3>
+<div class="pn0_2_70-trio">
+<div><img src="assets/relics/29228529.jpg" alt=""><div><strong>重印订单</strong><span>每次决斗胜利后，从自己卡池中选择1张<b>随机生成卡</b>，重新印刷其效果。</span></div></div>
+<div><img src="assets/relics/4796100.jpg" alt=""><div><strong>奇美拉卡</strong><span>每个补充包多含<b>1张随机生成卡</b>，由该包卡片的部件拼成。</span></div></div>
+<div class="pn0_2_70-shadowart"><img src="assets/relics/31890399.jpg" alt=""><div><strong>腐坏墨水</strong><span>暗影遗物：单卡价格<b>降低30%</b>，但购买或开出的每张卡都可能变成随机生成卡。</span></div></div>
+</div></section>
+
+<section class="pn0_2_70-big"><em>CPU</em><h3>CPU了解自己和你的遗物</h3>
+<p class="pn0_2_70-lead">CPU现在能看到<b>双方各有哪些遗物</b>并据此应对：在<b>盾击</b>和<b>迷宫堡垒</b>下按守备力判断攻击；会寻找<b>斩杀</b>机会（在<b>千年拼图盒</b>下替你操作时）；也不再以空场结束回合，适用于<b>牺牲在所难免</b>。</p>
+<div class="pn0_2_70-tiers">
+<div><b>升至阶级2</b><div class="pn0_2_70-faces"><img src="assets/opponents/warashibe.png" alt=""></div>瓦拉希贝</div>
+<div><b>升至阶级3</b><div class="pn0_2_70-faces"><img src="assets/opponents/kurijada.png" alt=""></div>库里贾达</div>
+</div></section>
+<div style="height:18px"></div>
+
+
+<div class="pn0_2_70-pair2">
+<section class="pn0_2_70-big"><em>暗影遗物</em><h3>转出胜利，重新设计</h3>
+<div class="pn0_2_70-seven"><img src="assets/cards/67048711.jpg" alt=""><p class="pn0_2_70-lead" style="margin:0">老虎机现在的样子像卡片<b>"7"</b>。中间结果出现得更频繁，每次获胜约<b>200金币</b>，诅咒会在下一场决斗中作用于<b>你</b>，转轮还可能给出<b>随机泛用卡</b>。</p></div></section>
+<section class="pn0_2_70-big"><em>决斗</em><h3>更好的决斗记录</h3>
+<div class="pn0_2_70-tiles" style="grid-template-columns:1fr 1fr">
+<div><b>每次攻击</b>攻击和<b>战斗伤害</b>会记入记录，并显示从卡组加入的卡名。</div>
+<div><b>了解卡片</b>相关卡片会列出以该卡为素材的<b>融合怪兽</b>；对手的卡组列表可以打开卡片。</div>
+<div><b>闪衍生物</b>你的<b>闪卡</b>生成的衍生物也会闪光。</div>
+<div><b>卡组编辑器</b><b style="display:inline;color:inherit">−</b>和<b style="display:inline;color:inherit">+</b>按钮加入自定义卡组编辑器的卡片窗口。</div>
+</div></section>
+</div>
+<div style="height:18px"></div>
+
+<section class="pn0_2_70-big pn0_2_70-modsec"><em>Mods</em><h3>模组再次在各处正常加载</h3>
+<p class="pn0_2_70-lead">模组<b>在所有语言下</b>都能再次运行，删除超大模组后也不会再<b>每次启动都崩溃</b>。</p>
+<div class="pn0_2_70-tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+<div><b>同一张卡，两个模组</b>添加同一张卡的两个模组可以一起加载；加载顺序中靠下的那个生效。</div>
+<div><b>EDOPro 导入</b>支持<b>同调和超量</b>怪兽、融合素材和仪式魔法。</div>
+<div><b>Mod Maker</b>德语、韩语和中文的官方指示物名称，最新的遗物模板，以及更清晰的模块提示。</div>
+</div></section>
+<div style="height:18px"></div>
+<section class="pn0_2_70-cols pn0_2_70-cols4">
+<div><h2>改动</h2><ul class="pn0_2_70-small"><li><span>👆</span><span>竖屏时商店遗物可以<b>左右滑动</b>，从遗物上开始滑也可以。</span></li><li><span>🎴</span><span>动画风格卡片：<b>衍生物卡框</b>、彩虹色随机生成卡，以及能看到头部的召唤图。</span></li><li><span>📦</span><span><b>5个更清晰的补充包封面</b>，补上五个补充包缺少的流派卡片，并加入迷宫的魔战车和冥界的魔王 哈·迪斯。</span></li><li><span>🐢</span><span>阶级1的<b>拖延卡组</b>不再作为第二个对手出现。</span></li><li><span>🔔</span><span>有人<b>加入你的房间</b>时会有提示音；名称变更器会显示你的选择。</span></li><li><span>🐧</span><span>Linux 安装程序也能安装<b>WebKitGTK</b>（Steam Deck）。</span></li></ul></div>
+<div><h2>修复</h2><ul class="pn0_2_70-small"><li><span>⚔️</span><span><b>暗之护封剑</b>与所罗门的律法书的组合、<b>王家长眠之谷王座</b>和<b>灼热连击</b>均按官方裁定处理。</span></li><li><span>🛡️</span><span>在准备阶段加入卡片的遗物现在会遵守<b>灰烬封锁鸟</b>。</span></li><li><span>🗿</span><span>仪式卡组和艾克佐迪亚卡组不再<b>一次抽齐艾克佐迪亚</b>（仪式移到额外卡组时）。</span></li><li><span>🪞</span><span><b>遗物之镜</b>、利希德融合遗物和<b>无声之仪</b>已修复。</span></li><li><span>🎯</span><span>装备魔法、活体陷阱、<b>0基本分时的胜利</b>和直接攻击已根据你们的报告修复。</span></li><li><span>📱</span><span>界面在<b>旧款安卓手机</b>上恢复正常；标题不再被截断。</span></li></ul></div>
+<div><h2>CPU</h2><ul class="pn0_2_70-small"><li><span>🧠</span><span>修复你们报告的<b>16个出牌失误</b>，以及次元魔法、魔法筒和和睦的使者。</span></li><li><span>🔄</span><span>用心变和洗脑夺取你的<b>削魂的死灵</b>。</span></li><li><span>🐢</span><span>会使用<b>弹射龟</b>、裁决之代行者 萨图恩和人鱼公主，并会翻开逆火和名工 虎铁。</span></li><li><span>🚫</span><span>Attack Guidance Armor 不再用在<b>空场上</b>。</span></li><li><span>⏱️</span><span>改进<b>活死人的呼声</b>、装备魔法和主要阶段2盖放的时机。</span></li></ul></div>
+<div><h2>翻译</h2><ul class="pn0_2_70-small"><li><span>🌍</span><span>最后一批仍以<b>英文</b>显示的文本已翻译。</span></li><li><span>🔤</span><span>阿拉伯语标点改到<b>右侧</b>，并重新翻译了<b>37条卡片文本</b>。</span></li><li><span>🇹🇷</span><span>土耳其语掷硬币不再颠倒<b>正反面</b>。</span></li><li><span>🎰</span><span>随机生成卡的文本会保留<b>代价</b>，并且在所有语言中更通顺。</span></li></ul></div>
+</section></div>

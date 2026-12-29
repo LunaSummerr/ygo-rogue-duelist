@@ -1118,6 +1118,7 @@ from relics_dec9b import THEMES as _DEC9B_THEMES
 
 CARD_THEMES.update(_DEC9B_THEMES)
 # Clown relics of the Dec 24 picks (relics_dec24.THEMES).
+from relics_dec24 import CLOWN_SETCODE as _DEC24_CLOWN_SETCODE
 from relics_dec24 import THEMES as _DEC24_THEMES
 
 CARD_THEMES.update(_DEC24_THEMES)
@@ -1140,6 +1141,10 @@ NAME_CHANGER_MEMBERS = {
     "level_one": (LV_SETCODE,),
     "demonic_pact": (ARCHFIEND_SETCODE,),
     "field_of_attraction": (0x2066,),
+    # review Dec 25b (Discord, ripidion): Name Changer's "Clown" (relics_dec24.CLOWN_SETCODE); Clown Party is fused, never
+    # offered, but its pieces are.
+    "send_in_the_clowns": (_DEC24_CLOWN_SETCODE,),
+    "safety_net": (_DEC24_CLOWN_SETCODE,),
 }
 
 

@@ -6,10 +6,37 @@ export const relicEffectGroups = [
   "Shop and Coins",
   "ATK Increase",
   "DEF Increase",
+  "Draw / search",
+  "Summoning",
+  "Fusion",
+  "Deck",
+  "Graveyard",
   "Other",
 ];
+// Finer groups for the relics the checks in relicEffectGroup leave over, first match wins (user, 2026-12-25: a button
+// per category; half of the relics were "Other"). They read the whole text except what stands in brackets.
+const finerGroups = [
+  ["Fusion", /fusion (?:summon|monster|material)/i],
+  [
+    "Draw / search",
+    /\bdraws?\b|opening hand|hand size|to your hand|cards? in their hand/i,
+  ],
+  [
+    "Summoning",
+    /(?:special|tribute|ritual) summon|normal summon (?:\d|monsters)/i,
+  ],
+  [
+    "Deck",
+    /your card pool|(?:main|your) deck (?:minimum|can)|cards in your deck\./i,
+  ],
+  ["Graveyard", /(?:from|to|in) (?:your|the|either) GY\b|banish/i],
+];
+const finerGroup = (text) => {
+  const effect = text.replace(/\([^)]*\)/g, "");
+  return finerGroups.find(([, pattern]) => pattern.test(effect))?.[0];
+};
 // Guesses a relic's effect group from its text with keyword patterns (the first sentence decides, except Shop and Coins which scans all of it).
-// The order of the checks matters: Healing, Damage, Shop and Coins, ATK, DEF, then a looser Damage check, else Other.
+// The order of the checks matters: Healing, Damage, Shop and Coins, ATK, DEF, a looser Damage check, then finerGroups.
 export function relicEffectGroup(id, text) {
   const benefit = text.split(".")[0];
   if (
@@ -39,7 +66,7 @@ export function relicEffectGroup(id, text) {
   )
     return "DEF Increase";
   if (/damage|opponent starts.*fewer LP/i.test(benefit)) return "Damage";
-  return "Other";
+  return finerGroup(text) || "Other";
 }
 // Collection › Relics groups (2026-11-17): normal, then fused (every fusion, cursed pieces included), then cursed.
 export const relicKinds = ["Normal Relics", "Fused Relics", "Shadow Relics"];

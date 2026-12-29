@@ -34,6 +34,8 @@ const KEYS = [
   "cursed_pot_of_biblical_greed",
 ];
 const START_LP = 8000;
+const CLOWN_SETCODE = 0x9c1; // relics_dec24.CLOWN_SETCODE
+const CLOWN_NAME_CHANGE = "send_in_the_clowns+name_changer_clown";
 const SAGGI = id("Saggi the Dark Clown");
 const BEWD = id("Blue-Eyes White Dragon");
 const KURIBOH = id("Kuriboh");
@@ -47,7 +49,10 @@ const scripts = JSON.parse(
       "-c",
       "import sys,json;sys.path.insert(0,'game');import game_path;game_path.install();import passives\n" +
         "base={'curses':[],'challenge_level':0,'character':0}\n" +
-        `print(json.dumps({k:passives.script(dict(base,artifacts=[k] if k else []),telemetry=False) for k in ${JSON.stringify(KEYS)}}))`,
+        `s={k:passives.script(dict(base,artifacts=[k] if k else []),telemetry=False) for k in ${JSON.stringify(KEYS)}}\n` +
+        // review Dec 25b: Name Changer's "Clown" pick with Send in the Clowns.
+        `s[${JSON.stringify(CLOWN_NAME_CHANGE)}]=passives.script(dict(base,artifacts=['send_in_the_clowns','name_changer'],name_changes=[${CLOWN_SETCODE}]),telemetry=False)\n` +
+        "print(json.dumps(s))",
     ],
     { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 },
   ),
@@ -141,6 +146,22 @@ describe("Dec 24 relics in the core", () => {
       look: () => (seen = mine(SAGGI).map((c) => [c.attack, c.defense])),
     });
     expect(seen).toEqual([[600 + 500, 1500 + 500]]);
+  });
+
+  // review Dec 25b (Discord, ripidion): Name Changer's "Clown" makes every monster a "Clown" monster.
+  it('Send in the Clowns: Name Changer\'s "Clown" pick counts Kuriboh too; without it Kuriboh gains nothing', () => {
+    const kuriboh = (key) => {
+      let seen;
+      play(key, {
+        deck: fill(KURIBOH),
+        setup: onField(KURIBOH),
+        turns: 1,
+        look: () => (seen = mine(KURIBOH).map((c) => [c.attack, c.defense])),
+      });
+      return seen;
+    };
+    expect(kuriboh(CLOWN_NAME_CHANGE)).toEqual([[300 + 500, 200 + 500]]);
+    expect(kuriboh("send_in_the_clowns")).toEqual([[300, 200]]);
   });
 
   it("Safety Net: only the first Clown destroyed by battle each turn survives", () => {

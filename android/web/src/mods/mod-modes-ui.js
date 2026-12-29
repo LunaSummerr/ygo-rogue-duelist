@@ -47,16 +47,6 @@ export function confirmModeRun(content, id, { dialog, btn }) {
     `<p class="difficulty-confirm">${esc(mode.description || `Start a run in ${mode.name}.`)}</p>${mode.unlocks ? "" : '<p class="difficulty-confirm muted">Unlocks and achievements are disabled in this mode.</p>'}<div class="difficulty-confirm-actions">${btn("Back", "new")}${btn("Continue", "difficulty", `data-easy="0" data-mode="${esc(mode.id)}"`, "primary")}</div>`,
   );
 }
-// Tag's host level list: one option per mode ("mode:<id>").
-export function tagModeOptions(content, selected) {
-  return modModes(content)
-    .map(
-      (mode) =>
-        `<option value="mode:${esc(mode.id)}" ${selected === mode.id ? "selected" : ""}>${esc(mode.name)}</option>`,
-    )
-    .join("");
-}
-
 // True when the run may skip the Shadow level: a mod mode that says so, or Easy (unless a mod's Easy turns it off).
 export function canSkipShadow(run, content) {
   if (run?.mode) return !!modeInfo(content, run.mode)?.skip_shadow;

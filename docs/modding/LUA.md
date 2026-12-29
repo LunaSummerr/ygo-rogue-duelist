@@ -144,7 +144,7 @@ Moments:
   `EVENT_STARTUP` before turn 1. The Decks are random Level 4 monsters plus the cards put in them: put the card the
   relic searches for in your Deck.
 
-At the start of the duel, add a card from your Deck to your hand (the "Or a Lua script" box starts with this):
+At the start of the duel, add a card from your Deck to your hand (at random: nobody chooses before the opening hands):
 
 ```lua
 -- At the start of the duel: add 1 "Dark Magician" from your Deck to your hand.
@@ -202,7 +202,7 @@ same with no code (in the Mod Maker: "Build the effect from blocks…" on the re
 archetype picked by name), and shows in the window the same way. The game's effect kind `archetype_atk` is something else: 400 ATK for each face-up monster of the
 archetype on the field (Ojama Gang, the archetype relics), so 3 of them gain 1,200 each.
 
-Once per duel, during your Standby Phase, choose a card from your Deck:
+Once per duel, during your Standby Phase, choose a card from your Deck (the "Or a Lua script" box starts with this):
 
 ```lua
 -- Once per duel, during your Standby Phase: add 1 "Dark Magician" from your Deck to your hand.

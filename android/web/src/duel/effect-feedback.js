@@ -55,8 +55,11 @@ export function effectMessageCue(duel, message, M, L) {
     const live = duel.query(card.controller, card.location)[card.sequence];
     return {
       ...card,
+      // Dec 25 (Discord, captainlyons): under Blindfold (masked-monsters.js) the "Equipped" popup drew the monster you
+      // see face-down. A masked monster shows as a card back in every popup.
       code:
         live &&
+        !duel.maskedMonsters?.isMasked(card, L) &&
         (card.location === L.GRAVE ||
           live.isPublic ||
           live.is_public ||

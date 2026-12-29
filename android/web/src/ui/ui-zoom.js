@@ -47,6 +47,13 @@ export function pageRect(el) {
         y: r.y / z,
       };
 }
+// The zoom that shrinks the page's style pixels. innerWidth/innerHeight are always window pixels, also in browsers that
+// report unzoomed rects (pageZoom is 1 there), so the window's size has to be divided by the zoom itself. Divided by
+// pageZoom, the page looked taller than the window there and the last opponent's relic card hung below the screen.
+const windowZoom = () =>
+  pageZoom() === 1 && globalThis.CSS?.supports?.("zoom", "2")
+    ? parseFloat(document.documentElement?.style?.zoom) || 1
+    : pageZoom();
 // The window's size in style pixels (the containing block of a position:fixed element).
-export const pageWidth = () => innerWidth / pageZoom();
-export const pageHeight = () => innerHeight / pageZoom();
+export const pageWidth = () => innerWidth / windowZoom();
+export const pageHeight = () => innerHeight / windowZoom();

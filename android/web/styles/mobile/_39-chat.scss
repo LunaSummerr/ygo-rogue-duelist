@@ -418,6 +418,7 @@
 }
 /* Mod Manager window: one row per installed mod (.off when disabled) with its actions and options. */
 .mod-manager {
+  position: relative;
   display: grid;
   gap: 10px;
   max-width: min(720px, 92vw);
@@ -532,6 +533,69 @@
 }
 .mod-status {
   color: #bcdff6;
+}
+/* Restart bar: only there while a change waits for a restart (mod-restart.js). It stays in sight over a long list, at the
+   window's edge (minus the window's 20px padding), so no row shows below it. */
+.mod-restart {
+  position: sticky;
+  bottom: -20px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 8px;
+  background: var(--ui-accent);
+  color: #0b2230;
+  font-weight: 700;
+}
+.mod-restart button {
+  flex: none;
+  min-height: 40px;
+  border-color: transparent;
+  background: #0b2230;
+  color: #ffffff;
+}
+/* Dragging a mod's .zip into the window (mod-drop.js). A phone has nothing to drag, so it keeps the plain line. */
+.mod-drop {
+  display: none;
+  gap: 4px;
+  place-content: center;
+  min-height: 116px;
+  border: 2px dashed #bcdff688;
+  border-radius: 10px;
+  background: none;
+}
+.mod-drop b {
+  font-size: 18px;
+}
+.mod-drop span {
+  color: #b4c5cd;
+}
+.mod-drop-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--ui-accent);
+  border-radius: 10px;
+  background: #0b1f2b;
+  font-size: 20px;
+  opacity: 0;
+  pointer-events: none;
+}
+.mod-manager.dropping .mod-drop-cover {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 641px) {
+  .mod-drop {
+    display: grid;
+  }
+  .mod-none {
+    display: none;
+  }
 }
 .mod-note {
   margin: 0;

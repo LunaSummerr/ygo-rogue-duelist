@@ -1598,5 +1598,12 @@
     "tier": 4,
     "deck": "opponent-343-tier-4",
     "source": "Player decklist (Xaddgx, Discord cpu-decks forum \"Granmarg\"; CPU deck review 2026-12-24); Tier 4: granmarg (40+0, list as posted), deck sim 64.7% T3; placed (user, 2026-12-25: \"add these to the following tiers and into the main game for the next update\"); portrait: Xaddgx's cutout"
+  },
+  "402": {
+    "character": 402,
+    "title": "Kaoruko Himekoji",
+    "tier": 4,
+    "deck": "opponent-402-tier-4",
+    "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Kaoruko Himekoji (T1-3)\"; CPU deck review 2026-12-24); Tier 4: kaoruko-himekoji (40+0, list as posted), deck sim 67.1% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)"
   }
 }

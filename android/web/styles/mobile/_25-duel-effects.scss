@@ -66,66 +66,19 @@
   );
   opacity: 0;
 }
-/* Battery (2026-11-07): the same ease-in-out pulse sampled into 16 even keyframes on the shared ambient clock
-   (100 ms segments in two steps at 1.6 s, 50 ms segments in one at .8 s). */
+/* The pulse switches on the once-a-second "act-dim" class (src/duel/act-glow-blink.js) instead of a looping
+   animation (smoke test 2026-12-25, item 10). Critical is brighter than danger. */
 .zone.pile[data-fx-deck="danger"] > .fx-pile-glow {
-  animation: fx-pile-pulse 1.6s steps(2) infinite;
+  opacity: 0.75;
 }
 .zone.pile[data-fx-deck="critical"] > .fx-pile-glow {
-  animation: fx-pile-pulse 0.8s steps(1) infinite;
+  opacity: 0.9;
 }
-@keyframes fx-pile-pulse {
-  0% {
-    opacity: 0.25;
-  }
-  6.25% {
-    opacity: 0.27;
-  }
-  12.5% {
-    opacity: 0.334;
-  }
-  18.75% {
-    opacity: 0.44;
-  }
-  25% {
-    opacity: 0.575;
-  }
-  31.25% {
-    opacity: 0.71;
-  }
-  37.5% {
-    opacity: 0.816;
-  }
-  43.75% {
-    opacity: 0.88;
-  }
-  50% {
-    opacity: 0.9;
-  }
-  56.25% {
-    opacity: 0.88;
-  }
-  62.5% {
-    opacity: 0.816;
-  }
-  68.75% {
-    opacity: 0.71;
-  }
-  75% {
-    opacity: 0.575;
-  }
-  81.25% {
-    opacity: 0.44;
-  }
-  87.5% {
-    opacity: 0.334;
-  }
-  93.75% {
-    opacity: 0.27;
-  }
-  100% {
-    opacity: 0.25;
-  }
+:root.act-dim .zone.pile[data-fx-deck="danger"] > .fx-pile-glow {
+  opacity: 0.3;
+}
+:root.act-dim .zone.pile[data-fx-deck="critical"] > .fx-pile-glow {
+  opacity: 0.4;
 }
 .fx-chain-tint {
   position: absolute;
@@ -720,11 +673,22 @@ html.performance-mode .zone.pile > .fx-pile-glow {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+/* Who acted: light blue behind the player's rows, light red behind the opponent's (user, UI idea 39.2). */
+.duel-log .log-event {
+  margin: 5px 0;
+  border-radius: 5px;
+}
 .duel-log .log-you {
-  border-left: 3px solid #6fb7e0;
+  background: #3b82d952;
 }
 .duel-log .log-opponent {
-  border-left: 3px solid #d9727a;
+  background: #d1485752;
+}
+.duel-log .log-event:is(.log-you, .log-opponent, .log-loss) {
+  color: #ffffff;
+}
+.duel-log .log-loss b {
+  margin-right: 6px;
 }
 /* Text selection and input defaults; card inspect sources. */
 body {
@@ -766,139 +730,204 @@ textarea,
   object-fit: contain;
   image-rendering: auto;
 }
+/* The offers line up from row to row (user, 2026-12-25, UI ideas 19): every pack picture takes the same width whatever its
+   shape, so the names under each other start at the same place. */
+.page:not(.boss) .routes:not(.tag-routes) .opponent > .encounter-pack img {
+  aspect-ratio: 3/5;
+  object-fit: contain;
+}
 /* Portrait next-opponent rows: the rewards set each row's height, so a View deck button takes room from the portrait instead of the row. */
-@media (orientation: portrait) and (max-width: 639px) {
-  .page:not(.boss) .routes:not(.tag-routes) {
-    flex: 1;
-    grid-auto-rows: minmax(min-content, 1fr);
-    align-content: stretch;
-    gap: 6px;
-    padding: 6px;
-  }
-  /* Discord 2026-12-08 (Chinopa): the portrait rule's five minmax(0,1fr) rows squeezed taller rows (Challenge LVL curses,
-    larger text), so each row spilled over its neighbours and the next row's pack art hid 3-4 curse icons. The rows now
-    grow to their content (still filling the screen when they fit) and the list scrolls when they don't. */
-  .page:not(.boss) .routes:not(.tag-routes) {
-    grid-template-rows: none;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent {
-    --hero: 92px;
-    --pad: 6px;
-    --deck: 22px;
-    position: relative;
-    grid-template-columns: var(--hero) minmax(0, 1fr) 60px;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 0 8px;
-    padding: var(--pad);
-    height: auto;
-    min-height: 124px;
-    align-self: center;
-    align-items: center;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent .encounter-hero {
-    position: absolute;
-    top: var(--pad);
-    left: var(--pad);
-    overflow: hidden;
-    width: var(--hero) !important;
-    height: calc(100% - var(--pad) * 2) !important;
-    min-height: 0 !important;
-    max-height: none !important;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent.can-peek .encounter-hero {
-    height: calc(100% - var(--pad) * 2 - var(--deck) - 3px) !important;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent .encounter-hero > img {
-    max-height: 100%;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .reward {
-    grid-column: 2;
-    font-size: 12px;
-    line-height: 1.2;
-    min-width: 0;
-  }
+:where(:root:not(.wide-rows)) .page:not(.boss) .routes:not(.tag-routes) {
+  flex: 1;
+  grid-auto-rows: minmax(min-content, 1fr);
+  align-content: stretch;
+  gap: 6px;
+  padding: 6px;
+}
+/* Discord 2026-12-08 (Chinopa): the portrait rule's five minmax(0,1fr) rows squeezed taller rows (Challenge LVL curses,
+  larger text), so each row spilled over its neighbours and the next row's pack art hid 3-4 curse icons. The rows now
+  grow to their content (still filling the screen when they fit) and the list scrolls when they don't. */
+:where(:root:not(.wide-rows)) .page:not(.boss) .routes:not(.tag-routes) {
+  grid-template-rows: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:where(:root:not(.wide-rows))
   .page:not(.boss)
-    .routes:not(.tag-routes)
-    .opponent
-    > .reward:not(.encounter-pack)
-    img {
-    width: 28px !important;
-    height: 28px !important;
-    flex: none;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .encounter-pack {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: stretch;
-    gap: 8px;
-    min-height: 0;
-    height: auto;
-    margin-top: 4px;
-    padding: 3px 6px;
-  }
+  .routes:not(.tag-routes)
+  .opponent {
+  --hero: 92px;
+  --pad: 6px;
+  --deck: 22px;
+  --pack-height: clamp(40px, 6.5dvh, 60px);
+  position: relative;
+  grid-template-columns: var(--hero) minmax(0, 1fr) 60px;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0 8px;
+  padding: var(--pad);
+  height: auto;
+  min-height: 124px;
+  align-self: center;
+  align-items: center;
+}
+:where(:root:not(.wide-rows))
   .page:not(.boss)
-    .routes:not(.tag-routes)
-    .opponent
-    > button:not(.primary):not(.reward):not(.encounter-hero) {
-    position: absolute;
-    left: var(--pad);
-    bottom: var(--pad);
-    width: var(--hero) !important;
-    height: var(--deck) !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    font-size: 11px;
-    line-height: 1;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .encounter-pack img {
-    width: auto !important;
-    height: clamp(40px, 6.5dvh, 60px) !important;
-    flex: none;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .encounter-pack small {
-    display: none;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .opponent-curses {
-    grid-column: 2/4;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > button.primary {
-    grid-column: 3 !important;
-    grid-row: 1/3 !important;
-    width: 60px !important;
-    align-self: stretch;
-    display: grid;
-    place-items: center;
-    height: auto !important;
-    min-height: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    background: #7a2b5ccc;
-    border: 2px solid #dd71a4;
-    border-radius: 16px;
-    color: #fff;
-    box-shadow: inset 0 0 0 1px #ffffff14;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > button.primary .ui-icon,
+  .routes:not(.tag-routes)
+  .opponent
+  .encounter-hero {
+  position: absolute;
+  top: var(--pad);
+  left: var(--pad);
+  overflow: hidden;
+  width: var(--hero) !important;
+  height: calc(100% - var(--pad) * 2) !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+:where(:root:not(.wide-rows))
   .page:not(.boss)
-    .routes:not(.tag-routes)
-    .opponent
-    > button.primary
-    .start-label {
-    display: none;
-  }
+  .routes:not(.tag-routes)
+  .opponent.can-peek
+  .encounter-hero {
+  height: calc(100% - var(--pad) * 2 - var(--deck) - 3px) !important;
+}
+:where(:root:not(.wide-rows))
   .page:not(.boss)
-    .routes:not(.tag-routes)
-    .opponent
-    > button.primary
-    .start-swords {
-    display: block;
-    width: 38px;
-    height: 38px;
-    stroke-width: 1.7;
-  }
+  .routes:not(.tag-routes)
+  .opponent
+  .encounter-hero
+  > img {
+  max-height: 100%;
+}
+:where(:root:not(.wide-rows))
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .reward {
+  grid-column: 2;
+  font-size: 12px;
+  line-height: 1.2;
+  min-width: 0;
+}
+:where(:root:not(.wide-rows))
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .reward:not(.encounter-pack) {
+  gap: 8px;
+  padding-left: 4px;
+}
+/* The boost icon stands centred over the pack picture, and both texts start at the same place. */
+:where(:root:not(.wide-rows))
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .reward:not(.encounter-pack)
+  img {
+  width: calc(var(--pack-height) * 0.6) !important;
+  height: 28px !important;
+  flex: none;
+}
+:where(:root:not(.wide-rows))
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .encounter-pack {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: stretch;
+  gap: 8px;
+  min-height: 0;
+  height: auto;
+  margin-top: 4px;
+  padding: 3px 4px;
+}
+:where(:root:not(.wide-rows))
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > button:not(.primary):not(.reward):not(.encounter-hero) {
+  position: absolute;
+  left: var(--pad);
+  bottom: var(--pad);
+  width: var(--hero) !important;
+  height: var(--deck) !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 11px;
+  line-height: 1;
+}
+:where(:root:not(.wide-rows))
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .encounter-pack
+  img {
+  width: auto !important;
+  height: var(--pack-height) !important;
+  flex: none;
+}
+:where(:root:not(.wide-rows))
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .encounter-pack
+  small {
+  display: none;
+}
+:where(:root:not(.wide-rows))
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .opponent-curses {
+  grid-column: 2/4;
+}
+:where(:root:not(.wide-rows))
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > button.primary {
+  grid-column: 3 !important;
+  grid-row: 1/3 !important;
+  width: 60px !important;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: #7a2b5ccc;
+  border: 2px solid #dd71a4;
+  border-radius: 16px;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px #ffffff14;
+}
+:where(:root:not(.wide-rows))
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > button.primary
+  .ui-icon,
+:where(:root:not(.wide-rows))
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > button.primary
+  .start-label {
+  display: none;
+}
+:where(:root:not(.wide-rows))
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > button.primary
+  .start-swords {
+  display: block;
+  width: 38px;
+  height: 38px;
+  stroke-width: 1.7;
 }
 /* Shorter portrait phones: shorter rows, smaller rewards, pack art and start button. */
 @media (orientation: portrait) and (max-width: 639px) and (max-height: 740px) {
@@ -910,6 +939,7 @@ textarea,
   .page:not(.boss) .routes:not(.tag-routes) .opponent {
     --hero: 78px;
     --pad: 4px;
+    --pack-height: 36px;
     min-height: 92px;
     gap: 0 6px;
     grid-template-columns: var(--hero) minmax(0, 1fr) 52px;
@@ -922,11 +952,7 @@ textarea,
     .opponent
     > .reward:not(.encounter-pack)
     img {
-    width: 20px !important;
     height: 20px !important;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .encounter-pack img {
-    height: 36px !important;
   }
   .page:not(.boss) .routes:not(.tag-routes) .opponent > button.primary {
     width: 52px !important;
@@ -952,6 +978,7 @@ textarea,
     --hero: 62px;
     --pad: 3px;
     --deck: 18px;
+    --pack-height: 32px;
     min-height: 74px;
     grid-template-columns: var(--hero) minmax(0, 1fr) 44px;
   }
@@ -962,18 +989,20 @@ textarea,
   .page:not(.boss)
     .routes:not(.tag-routes)
     .opponent
+    > .reward:not(.encounter-pack) {
+    gap: 5px;
+  }
+  .page:not(.boss)
+    .routes:not(.tag-routes)
+    .opponent
     > .reward:not(.encounter-pack)
     img {
-    width: 16px !important;
     height: 16px !important;
   }
   .page:not(.boss) .routes:not(.tag-routes) .opponent > .encounter-pack {
     gap: 5px;
     margin-top: 2px;
     padding: 1px 4px;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .encounter-pack img {
-    height: 32px !important;
   }
   .page:not(.boss)
     .routes:not(.tag-routes)
@@ -995,165 +1024,221 @@ textarea,
   }
 }
 
-/* Landscape, desktop and wide portrait next-opponent rows: the same layout across the full width. */
-@media (orientation: landscape), (min-width: 640px) {
-  .page:not(.boss) .routes:not(.tag-routes) {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: repeat(5, minmax(0, 1fr)) !important;
-    flex: 1;
-    min-height: 0;
-    height: auto !important;
-    overflow: hidden !important;
-    gap: 8px !important;
-    padding: 10px !important;
-    align-items: stretch !important;
-    align-content: stretch !important;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent {
-    display: grid !important;
-    grid-template-columns:
-      clamp(180px, 17vw, 320px) minmax(0, 0.9fr) minmax(0, 1.3fr)
-      clamp(130px, 11vw, 190px) !important;
-    align-self: stretch !important;
-    max-height: none !important;
-    grid-template-rows: minmax(0, 1fr) auto !important;
-    align-items: center !important;
-    gap: 0 22px !important;
-    padding: 6px !important;
-    min-height: 0 !important;
-    height: auto !important;
-    overflow: hidden !important;
-    margin: 0 !important;
-    max-width: none !important;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent .encounter-hero {
-    grid-column: 1 !important;
-    grid-row: 1/3 !important;
-    align-self: stretch;
-    justify-self: stretch;
-    width: 100% !important;
-    height: 100% !important;
-    aspect-ratio: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    margin: 0 !important;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .reward {
-    grid-row: 1;
-    margin: 0 !important;
-    min-height: 0 !important;
-    min-width: 0;
-    font-size: clamp(16px, 1.9dvh, 22px) !important;
-    line-height: 1.2 !important;
-    gap: 12px !important;
-  }
-  .page:not(.boss)
-    .routes:not(.tag-routes)
-    .opponent
-    > .reward:not(.encounter-pack) {
-    grid-column: 2 !important;
-  }
-  .page:not(.boss)
-    .routes:not(.tag-routes)
-    .opponent
-    > .reward:not(.encounter-pack)
-    img {
-    width: clamp(44px, 6dvh, 72px) !important;
-    height: clamp(44px, 6dvh, 72px) !important;
-    flex: none;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .encounter-pack {
-    grid-column: 3 !important;
-    height: auto !important;
-    padding: 4px 12px !important;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .encounter-pack img {
-    height: clamp(36px, 11.5dvh, 136px) !important;
-    width: auto !important;
-    flex: none;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .opponent-curses {
-    grid-column: 2;
-    grid-row: 2;
-    min-width: 0;
-    margin: 0;
-  }
-  /* Challenge LV route rows (Discord 2026-11-28): the relic preview follows the SHOP BOOST text instead of floating at the
-    column's far edge, and the route curses line up under the boost icon. */
-  .page:not(.boss)
-    .routes:not(.tag-routes)
-    .opponent
-    > .reward
-    .route-relic-chip {
-    margin-left: 2px !important;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .opponent-curses {
-    justify-content: flex-start;
-  }
-  .page:not(.boss)
-    .routes:not(.tag-routes)
-    .opponent
-    > button:not(.primary):not(.reward):not(.encounter-hero) {
-    grid-column: 3;
-    grid-row: 1;
-    justify-self: end;
-    margin: 0 10px 0 0;
-    padding: 6px 12px;
-    z-index: 1;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > button.primary {
-    grid-column: 4 !important;
-    grid-row: 1/3 !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    align-self: stretch;
-    display: grid !important;
-    place-items: center;
-    padding: 0 !important;
-    margin: 0 !important;
-    position: static !important;
-    background: #7a2b5ccc !important;
-    border: 2px solid #dd71a4 !important;
-    border-radius: 16px !important;
-    color: #fff;
-    box-shadow: inset 0 0 0 1px #ffffff14 !important;
-  }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > button.primary .ui-icon,
-  .page:not(.boss)
-    .routes:not(.tag-routes)
-    .opponent
-    > button.primary
-    .start-label {
-    display: none !important;
-  }
-  .page:not(.boss)
-    .routes:not(.tag-routes)
-    .opponent
-    > button.primary
-    .start-swords {
-    display: block !important;
-    width: clamp(72px, 9dvh, 104px);
-    height: clamp(72px, 9dvh, 104px);
-    stroke-width: 1.7;
-  }
+/* Landscape, desktop and wide portrait next-opponent rows: the same layout across the full width.
+   UI Scale zooms the page but not vw, dvh or media queries, so sizes come from the row's width and --app-viewport-height
+   and the shorter layouts from html classes (screen-size.js). At 200% the names were cut to single
+   letters (user 2026-12-25). */
+:where(.wide-rows) .page:not(.boss) .routes:not(.tag-routes) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: repeat(5, minmax(0, 1fr)) !important;
+  flex: 1;
+  min-height: 0;
+  height: auto !important;
+  overflow: hidden !important;
+  gap: 8px !important;
+  padding: 10px !important;
+  align-items: stretch !important;
+  align-content: stretch !important;
 }
-@media (orientation: landscape) and (max-height: 650px) {
-  .page:not(.boss) .routes:not(.tag-routes) {
+:where(.wide-rows) .page:not(.boss) .routes:not(.tag-routes) .opponent {
+  display: grid !important;
+  grid-template-columns:
+    clamp(180px, 17.6%, 320px) minmax(0, 0.9fr) minmax(0, 1.3fr)
+    clamp(130px, 11.4%, 190px) !important;
+  align-self: stretch !important;
+  max-height: none !important;
+  grid-template-rows: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 0 22px !important;
+  padding: 6px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  max-width: none !important;
+}
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  .encounter-hero {
+  grid-column: 1 !important;
+  grid-row: 1/3 !important;
+  align-self: stretch;
+  justify-self: stretch;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+}
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .reward {
+  grid-row: 1;
+  margin: 0 !important;
+  min-height: 0 !important;
+  min-width: 0;
+  font-size: clamp(16px, var(--app-viewport-height) * 0.019, 22px) !important;
+  line-height: 1.2 !important;
+  gap: 12px !important;
+}
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .reward:not(.encounter-pack) {
+  grid-column: 2 !important;
+}
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .reward:not(.encounter-pack)
+  img {
+  width: clamp(44px, var(--app-viewport-height) * 0.06, 72px) !important;
+  height: clamp(44px, var(--app-viewport-height) * 0.06, 72px) !important;
+  flex: none;
+}
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .encounter-pack {
+  grid-column: 3 !important;
+  height: auto !important;
+  padding: 4px 12px !important;
+}
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .encounter-pack
+  img {
+  height: clamp(36px, var(--app-viewport-height) * 0.115, 136px) !important;
+  width: auto !important;
+  flex: none;
+}
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .opponent-curses {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  margin: 0;
+}
+/* The relics stand in one column (user, 2026-12-25, UI ideas 19): the SHOP BOOST text has the same width on every row, wide
+   enough for most names, so the relic is still next to the text and not at the column's far edge (Discord 2026-11-28).
+   The route curses line up under the boost icon. */
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .reward.has-relic-chip
+  > span {
+  flex: 0 1 15em;
+  min-width: 0;
+}
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .reward
+  .route-relic-chip {
+  margin-left: 2px !important;
+}
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > .opponent-curses {
+  justify-content: flex-start;
+}
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > button:not(.primary):not(.reward):not(.encounter-hero) {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  margin: 0 10px 0 0;
+  padding: 6px 12px;
+  z-index: 1;
+}
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > button.primary {
+  grid-column: 4 !important;
+  grid-row: 1/3 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  align-self: stretch;
+  display: grid !important;
+  place-items: center;
+  padding: 0 !important;
+  margin: 0 !important;
+  position: static !important;
+  background: #7a2b5ccc !important;
+  border: 2px solid #dd71a4 !important;
+  border-radius: 16px !important;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px #ffffff14 !important;
+}
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > button.primary
+  .ui-icon,
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > button.primary
+  .start-label {
+  display: none !important;
+}
+:where(.wide-rows)
+  .page:not(.boss)
+  .routes:not(.tag-routes)
+  .opponent
+  > button.primary
+  .start-swords {
+  display: block !important;
+  width: clamp(72px, var(--app-viewport-height) * 0.09, 104px);
+  height: clamp(72px, var(--app-viewport-height) * 0.09, 104px);
+  stroke-width: 1.7;
+}
+@media (orientation: landscape) {
+  :where(.short-screen) .page:not(.boss) .routes:not(.tag-routes) {
     gap: 4px !important;
     padding: 4px !important;
   }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent {
+  :where(.short-screen) .page:not(.boss) .routes:not(.tag-routes) .opponent {
     grid-template-columns: 128px minmax(0, 0.9fr) minmax(0, 1.3fr) 84px !important;
     column-gap: 10px !important;
     padding: 3px !important;
   }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .reward {
+  :where(.short-screen)
+    .page:not(.boss)
+    .routes:not(.tag-routes)
+    .opponent
+    > .reward {
     font-size: 12px !important;
     gap: 7px !important;
   }
-  .page:not(.boss)
+  :where(.short-screen)
+    .page:not(.boss)
     .routes:not(.tag-routes)
     .opponent
     > .reward:not(.encounter-pack)
@@ -1161,10 +1246,15 @@ textarea,
     width: 28px !important;
     height: 28px !important;
   }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .encounter-pack {
+  :where(.short-screen)
+    .page:not(.boss)
+    .routes:not(.tag-routes)
+    .opponent
+    > .encounter-pack {
     padding: 1px 6px !important;
   }
-  .page:not(.boss)
+  :where(.short-screen)
+    .page:not(.boss)
     .routes:not(.tag-routes)
     .opponent
     > button:not(.primary):not(.reward):not(.encounter-hero) {
@@ -1172,10 +1262,15 @@ textarea,
     padding: 3px 7px;
     font-size: 11px;
   }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > button.primary {
+  :where(.short-screen)
+    .page:not(.boss)
+    .routes:not(.tag-routes)
+    .opponent
+    > button.primary {
     border-radius: 12px !important;
   }
-  .page:not(.boss)
+  :where(.short-screen)
+    .page:not(.boss)
     .routes:not(.tag-routes)
     .opponent
     > button.primary
@@ -1184,9 +1279,48 @@ textarea,
     height: 40px;
   }
 }
-/* Rows too short to stack: the question mark and reveal price sit side by side. */
-@media (orientation: landscape) and (max-height: 450px) {
-  .page:not(.boss)
+/* Rows too short to stack: the question mark and reveal price sit side by side, and the shop boost gets more room for its
+   words. The list scrolls when five rows do not fit. */
+@media (orientation: landscape) {
+  :where(.very-short-screen) .page:not(.boss) .routes:not(.tag-routes) {
+    grid-template-rows: repeat(5, minmax(49px, 1fr)) !important;
+    overflow-y: auto !important;
+  }
+  :where(.very-short-screen)
+    .page:not(.boss)
+    .routes:not(.tag-routes)
+    .opponent {
+    grid-template-columns: 126px minmax(0, 1fr) minmax(0, 1fr) 60px !important;
+  }
+  :where(.very-short-screen)
+    .page:not(.boss)
+    .routes:not(.tag-routes)
+    .opponent
+    > .reward {
+    font-size: 11px !important;
+    line-height: 1.1 !important;
+  }
+  :where(.very-short-screen)
+    .page:not(.boss)
+    .routes:not(.tag-routes)
+    .opponent
+    > .reward
+    .route-relic-chip
+    img {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  :where(.very-short-screen)
+    .page:not(.boss)
+    .routes:not(.tag-routes)
+    .opponent
+    > button.primary
+    .start-swords {
+    width: 32px;
+    height: 32px;
+  }
+  :where(.very-short-screen)
+    .page:not(.boss)
     .routes:not(.tag-routes)
     .opponent
     .encounter-mystery
@@ -1195,7 +1329,8 @@ textarea,
     padding-left: 12px;
     font-size: 30px;
   }
-  .page:not(.boss)
+  :where(.very-short-screen)
+    .page:not(.boss)
     .routes:not(.tag-routes)
     .opponent
     .encounter-reveal
@@ -1210,39 +1345,80 @@ textarea,
     font-size: 11px;
     letter-spacing: 0;
   }
-  .page:not(.boss)
+  :where(.very-short-screen)
+    .page:not(.boss)
     .routes:not(.tag-routes)
     .opponent
     .encounter-reveal
     .reveal-sep {
     display: none;
   }
+  /* The question needs the place of the shop boost here: text and answers in one line. !important like the tile's own
+     place above. */
+  :where(.short-screen)
+    .page:not(.boss)
+    .routes:not(.tag-routes)
+    .opponent
+    .encounter-hero.reveal-question {
+    grid-column: 1 / 3 !important;
+    flex-direction: row;
+    gap: 14px;
+  }
+  :where(.short-screen)
+    .routes:not(.tag-routes)
+    .reveal-question
+    > .reveal-answers {
+    flex: none;
+    width: 136px;
+  }
+  :where(.short-screen)
+    .page:not(.boss)
+    .routes:not(.tag-routes)
+    .opponent:has(> .reveal-question)
+    > .shop-category {
+    visibility: hidden;
+  }
 }
-@media (orientation: portrait) and (min-width: 640px) {
-  .page:not(.boss) .routes:not(.tag-routes) .opponent {
+@media (orientation: portrait) {
+  :where(.wide-rows) .page:not(.boss) .routes:not(.tag-routes) .opponent {
     grid-template-columns:
-      clamp(150px, 22vw, 260px) minmax(0, 0.9fr) minmax(0, 1.3fr)
-      clamp(100px, 14vw, 170px) !important;
+      clamp(150px, 23%, 260px) minmax(0, 0.9fr) minmax(0, 1.3fr)
+      clamp(100px, 14.7%, 170px) !important;
     column-gap: 14px !important;
   }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .reward {
-    font-size: clamp(14px, 1.9vw, 20px) !important;
+  :where(.wide-rows)
+    .page:not(.boss)
+    .routes:not(.tag-routes)
+    .opponent
+    > .reward {
+    font-size: clamp(14px, 1.9vw / var(--ui-scale, 1), 20px) !important;
   }
-  .page:not(.boss)
+  :where(.wide-rows)
+    .page:not(.boss)
     .routes:not(.tag-routes)
     .opponent
     > .reward:not(.encounter-pack)
     img {
-    width: clamp(36px, 5.6vw, 60px) !important;
-    height: clamp(36px, 5.6vw, 60px) !important;
+    width: clamp(36px, 5.6vw / var(--ui-scale, 1), 60px) !important;
+    height: clamp(36px, 5.6vw / var(--ui-scale, 1), 60px) !important;
   }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .encounter-pack {
+  :where(.wide-rows)
+    .page:not(.boss)
+    .routes:not(.tag-routes)
+    .opponent
+    > .encounter-pack {
     grid-row: 1/3;
   }
-  .page:not(.boss) .routes:not(.tag-routes) .opponent > .encounter-pack img {
-    height: clamp(64px, 9dvh, 120px) !important;
+  :where(.wide-rows)
+    .page:not(.boss)
+    .routes:not(.tag-routes)
+    .opponent
+    > .encounter-pack
+    img {
+    height: clamp(64px, var(--app-viewport-height) * 0.09, 120px) !important;
   }
-  .page:not(.boss)
+  :where(.wide-rows)
+    .page:not(.boss)
     .routes:not(.tag-routes)
     .opponent
     > button:not(.primary):not(.reward):not(.encounter-hero) {
@@ -1256,14 +1432,16 @@ textarea,
     padding: 5px 12px !important;
     font-size: 13px;
   }
-  .page:not(.boss)
+  :where(.wide-rows)
+    .page:not(.boss)
     .routes:not(.tag-routes)
     .opponent
     .encounter-mystery
     > span {
-    font-size: clamp(56px, 8vw, 96px);
+    font-size: clamp(56px, 8vw / var(--ui-scale, 1), 96px);
   }
-  .page:not(.boss)
+  :where(.wide-rows)
+    .page:not(.boss)
     .routes:not(.tag-routes)
     .opponent
     .encounter-reveal
@@ -1273,7 +1451,8 @@ textarea,
     padding: 14px 4px 7px;
     font-size: 13px;
   }
-  .page:not(.boss)
+  :where(.wide-rows)
+    .page:not(.boss)
     .routes:not(.tag-routes)
     .opponent
     .encounter-reveal
@@ -1440,46 +1619,57 @@ textarea,
   font-weight: 700;
   white-space: nowrap;
 }
-/* Tips on the loading screens. */
+/* Tips on the loading screens: a tap shows the next one (public/loading-tips.js). The panel keeps room for a long tip,
+   so nothing around it moves when the text changes. */
 .loading-tip {
-  max-width: min(520px, 86vw);
-  margin: 14px auto 0;
-  font-size: 14px;
-  line-height: 1.4;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: min(560px, 88vw);
+  min-height: 112px;
+  margin: 12px auto;
+  padding: 14px 24px;
+  border: 1px solid #ffffff1f;
+  border-radius: 14px;
+  background: #06151fa6;
+  color: #ffffff;
   text-align: center;
-  color: #ffffff;
 }
-/* Run history: the portrait opens the run card. */
-.run-history-card {
-  position: relative;
-  flex: none;
-  padding: 0;
-  min-height: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  cursor: pointer;
+.loading-tip small {
+  color: var(--ui-accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
-.run-history-card > img {
-  display: block;
-  width: clamp(70px, 12vw, 125px);
-  height: 135px;
-  object-fit: contain;
+.loading-tip b {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
 }
-.run-history-card svg {
-  position: absolute;
-  right: 2px;
-  bottom: 2px;
-  width: 22px;
-  height: 22px;
-  padding: 3px;
-  border-radius: 6px;
-  background: #0c222dd9;
-  color: #ffffff;
+@media (max-width: 480px) {
+  .loading-tip {
+    min-height: 132px;
+    padding: 12px 16px;
+  }
+  .loading-tip b {
+    font-size: 18px;
+  }
 }
-.run-history-card:focus-visible {
-  outline: 2px solid var(--ui-accent);
-  outline-offset: 2px;
+@media (max-height: 480px) {
+  .loading-tip {
+    min-height: 82px;
+    margin: 6px auto;
+    padding: 8px 20px;
+  }
+  .loading-tip small {
+    font-size: 11px;
+  }
+  .loading-tip b {
+    font-size: 16px;
+  }
 }
 #modal.run-card-modal {
   width: min(560px, 94vw);

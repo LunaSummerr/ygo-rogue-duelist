@@ -9,6 +9,7 @@ const CODE_IMAGE_WIDTH = 1000; // the code image saved on Android
 const CODE_IMAGE_HEIGHT = 420;
 const CODE_IMAGE_CENTER = 500; // half of CODE_IMAGE_WIDTH: the text is centred there
 const REVOKE_DELAY_MS = 30000; // keeps the text file's URL alive while the download starts
+const JUST_NOW_MS = 60000; // a backup this young was made "just now"
 const PRIVACY =
   "<p>Cloud save is off unless you turn it on.</p><p>Your save is encrypted on this device with your code before it is uploaded. The server only keeps that encrypted file and when it was last updated: no name, email or account. It cannot read your save or work out your code.</p><p>Only someone with your code can open your save, so keep it private. If you lose it, nobody can recover your cloud save for you, not even the developer.</p><p>A cloud save that has not been updated for a year is deleted. You can delete yours at any time under Reset Progress.</p>";
 
@@ -17,21 +18,51 @@ const moddedLine = (names, esc) =>
   names
     ? `<p class="muted cloud-modded">${esc("Modded save")}: ${esc(names.join(", "))}</p>`
     : "";
-// The Cloud Save row in Settings: on/off switch, the code, the last backup time, and the replaced-save restore button.
+// The box with the last backup and Back up now (user, 2026-12-25, UI ideas 83.2: right before changing phones, without
+// waiting for the next duel). status: deviceBackup.status(); step: "" as it stands, "busy", "done" or "failed" (with the
+// reason) while and after the button works (cloud-backup-now.js). Drawn again in place, so it is its own function.
+export function cloudStatusMarkup(
+  { updatedAt, error },
+  btn,
+  esc,
+  { step = "", reason = "" } = {},
+) {
+  const when = updatedAt ? new Date(updatedAt).toLocaleString() : "";
+  let dot = error ? "bad" : updatedAt ? "good" : "",
+    title = when ? `Last backup: ${when}` : "No backup yet",
+    text = when
+      ? "Press Back up now before you change phones."
+      : "Your progress is backed up after your next duel while online.";
+  if (error) text = "The last upload failed and will be retried.";
+  if (step === "busy") {
+    title = "Backing up…";
+    text = "Keep the game open.";
+  } else if (step === "failed") {
+    dot = "bad";
+    title = "Not backed up";
+    text = reason;
+  } else if (step === "done") {
+    dot = "good";
+    title =
+      Date.now() - updatedAt < JUST_NOW_MS
+        ? "Backed up just now"
+        : "Everything is backed up";
+    text = `${when} · safe to change phones`;
+  }
+  return `<div class="cloud-status" data-cloud-status role="status"><span class="cloud-dot ${dot}" aria-hidden="true"></span><span class="set-text"><b>${esc(title)}</b><small>${esc(text)}</small></span>${btn("Back up now", "cloud-backup-now", step === "busy" ? "disabled" : "", "main-action")}</div>`;
+}
+// The Cloud Save row in Settings: on/off switch, the code, the status box, and the replaced-save restore button.
 export function cloudSettingsMarkup(
   { enabled, code, updatedAt, error, replaced, modded },
   btn,
   esc,
 ) {
-  const last = updatedAt
-    ? `Last backup: ${esc(new Date(updatedAt).toLocaleString())}`
-    : "Your progress is backed up after your next duel while online.";
   const mods = modded
     ? `<p class="muted cloud-modded">${esc("Mods are on: this save backs up to a separate modded cloud save on the same code. Your normal cloud save is not changed.")}</p>${moddedLine(modded, esc)}`
     : "";
   const on =
     enabled && code
-      ? `<p>Cloud save is on. Your code: <span class="secret-code">${secretCodeMarkup(code, { cls: "cloud-code-inline" })}</span></p><p class="muted">${last}${error ? " The last upload failed and will be retried." : ""}</p>${mods}<div class="settings-actions">${btn("Copy code", "cloud-copy-code")}${btn("Show my code", "cloud-code-show")}</div><p class="cloud-code-status muted" role="status"></p>`
+      ? `<p>Cloud save is on. Your code: <span class="secret-code">${secretCodeMarkup(code, { cls: "cloud-code-inline" })}</span></p>${cloudStatusMarkup({ updatedAt, error }, btn, esc)}${mods}<div class="settings-actions">${btn("Copy code", "cloud-copy-code")}${btn("Show my code", "cloud-code-show")}</div><p class="cloud-code-status muted" role="status"></p>`
       : "";
   // The save a "saves are different" choice replaced (2026-12-01) stays on this device until the next such choice, for at
   // most 7 days (device-backup.js pruneReplacedSave, 2026-12-08).
@@ -45,10 +76,12 @@ export function cloudSettingsMarkup(
   return `<label class="set-row"><span class="set-text"><b>Cloud Save</b><small>${desc}</small></span><input type="checkbox" class="switch" id="cloud-saves-enabled" ${enabled ? "checked" : ""}></label>${on}<div class="settings-actions">${btn("Restore from code", "cloud-restore-open")}</div>${kept}<details><summary>How cloud save works</summary>${PRIVACY}</details>`;
 }
 
-// Shows a new cloud code, with copy and save buttons (the save button saves an image in the Android app).
-export function cloudCodeMarkup(code, intro, btn, esc) {
+// Shows the cloud code. Keeping it somewhere safe is what the window is for, so those two buttons stand out (user,
+// 2026-12-25, UI ideas 87.1; the second one saves an image in the Android app). fresh: the code was just made, so Done
+// waits until one of them was pressed (data-cloud-done); Close always works.
+export function cloudCodeMarkup(code, intro, btn, esc, { fresh = false } = {}) {
   const native = !!globalThis.ShadowNative?.saveDeckImage;
-  return `<p>${intro}</p><p class="cloud-code secret-code" aria-label="Your cloud save code">${secretCodeMarkup(code, { tag: "span" })}</p><p><strong>Save this code somewhere on your PC</strong>, like a text file or a note. It is the only way to get your save back: on any device, open Settings, Saved Data, Restore from code and type it in.</p><p class="muted">Nobody else can see your save. It is encrypted with this code before it leaves this device.</p><p class="cloud-code-status muted" role="status"></p><div class="settings-actions cloud-code-actions">${btn("Copy code", "cloud-copy-code")}${btn(native ? "Save as image" : "Save as text file", "cloud-save-code-file")}${btn("Done", "close")}</div>`;
+  return `<p>${intro}</p><p class="cloud-code secret-code" aria-label="Your cloud save code">${secretCodeMarkup(code, { tag: "span" })}</p><p><strong>Save this code somewhere on your PC</strong>, like a text file or a note. It is the only way to get your save back: on any device, open Settings, Saved Data, Restore from code and type it in.</p><p class="muted">Nobody else can see your save. It is encrypted with this code before it leaves this device.</p><div class="cloud-code-actions">${btn("Copy code", "cloud-copy-code", "", "main-action")}${btn(native ? "Save as image" : "Save as text file", "cloud-save-code-file", "", "main-action")}</div><div class="cloud-code-end"><p class="cloud-code-status muted" role="status">${fresh ? "You can close this after saving the code." : ""}</p>${btn("Done", "close", fresh ? "data-cloud-done disabled" : "")}</div>`;
 }
 
 // Form to type a cloud save code and restore it. `message` is an error or status line.
@@ -56,19 +89,11 @@ export function cloudRestoreMarkup(btn, message = "") {
   return `<p>Type your cloud save code to bring your progress to this device.</p><label class="cloud-restore-field">Cloud save code <input id="cloud-restore-code" maxlength="80" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="K7QXM-4TB9R"></label><p class="cloud-restore-status ${message ? "" : "muted"}" role="status">${message}</p><div class="settings-actions">${btn("Find my save", "cloud-restore-find")}</div>`;
 }
 
-// Summary of a save found for the typed code (wins, runs, characters, run in progress), with the confirm button.
-export function cloudFoundMarkup(found, btn, esc) {
-  const summary = found.summary,
-    when = found.savedAt
-      ? new Date(found.savedAt).toLocaleString()
-      : "an unknown time";
-  const facts = [
-    `${summary.wins} ${summary.wins === 1 ? "win" : "wins"}`,
-    `${summary.runs} ${summary.runs === 1 ? "run" : "runs"}`,
-    `${summary.characters} ${summary.characters === 1 ? "character" : "characters"} unlocked`,
-  ];
-  if (summary.inRun) facts.push("a run in progress");
-  return `<p>${found.replaced ? "The replaced save from" : "Found your cloud save from"} <strong>${esc(when)}</strong>: ${esc(facts.join(", "))}.</p>${moddedLine(summary.modded, esc)}<p>${found.replaced ? "Restoring replaces the progress on this device with it, and the next upload sends it to your cloud save." : "Restoring replaces the progress on this device with it, and this device keeps saving to the same code."}</p><div class="settings-actions">${btn("Restore this save", "cloud-restore-confirm", "", "danger")}${btn("Cancel", "close")}</div>`;
+// The save found for the typed code (or the replaced save kept on this device) beside the one on this device, so nobody
+// replaces the better one by mistake (user, 2026-12-25, UI ideas 88.1). device: deviceBackup.deviceSummary, or null.
+export function cloudFoundMarkup(found, device, btn, esc) {
+  const side = { ...found.summary, savedAt: found.savedAt };
+  return `<div class="cloud-sync-sides">${device ? cloudSyncSideMarkup("This device", device, esc) : ""}${cloudSyncSideMarkup(found.replaced ? "Replaced save" : "Save found", side, esc, "found")}</div><p>${found.replaced ? "Restoring replaces the progress on this device with it, and the next upload sends it to your cloud save." : "Restoring replaces the progress on this device with it, and this device keeps saving to the same code."}</p><div class="settings-actions cloud-sync-actions">${btn(found.replaced ? "Restore this save" : "Use the save I found", "cloud-restore-confirm", "", "main-action")}${btn("Cancel", "close")}</div>`;
 }
 
 // Two devices on one code (NickDemon, Discord 2026-12-01): both saves changed since they last matched, so the player
@@ -101,13 +126,14 @@ const coins = (value) => {
     ? (Math.floor(amount * 100) / 100).toLocaleString("en-US") + units[unit]
     : Math.floor(amount).toLocaleString("en-US");
 };
-// One side (this device or the cloud) of the "saves are different" choice, listing what that save has.
-export function cloudSyncSideMarkup(title, side, esc) {
+// One save of a choice between two, listing what it has; cls "found" fills it in the accent colour.
+export function cloudSyncSideMarkup(title, side, esc, cls = "") {
   const when = side.savedAt ? new Date(side.savedAt).toLocaleString() : "";
   const rows = [
     when ? `Last saved: ${when}` : "",
     `Duelists unlocked: ${count(side.characters)}`,
     `Achievements: ${count(side.achievements)}`,
+    `Runs: ${count(side.runs)}`,
     `Wins: ${count(side.wins)}`,
     side.coins !== null && side.coins !== undefined
       ? `Shadow Betting coins: ${coins(side.coins)}`
@@ -115,7 +141,7 @@ export function cloudSyncSideMarkup(title, side, esc) {
     side.inRun ? "A run in progress" : "",
     side.modded ? `Modded save: ${side.modded.join(", ")}` : "",
   ].filter(Boolean);
-  return `<section class="cloud-sync-side"><h3>${esc(title)}</h3>${side.platform && title === "Cloud save" ? `<p class="muted">${esc(`Saved from: ${side.platform}`)}</p>` : ""}<ul>${rows.map((row) => `<li>${esc(row)}</li>`).join("")}</ul></section>`;
+  return `<section class="cloud-sync-side ${cls}"><h3>${esc(title)}</h3>${side.platform && title !== "This device" ? `<p class="muted">${esc(`Saved from: ${side.platform}`)}</p>` : ""}<ul>${rows.map((row) => `<li>${esc(row)}</li>`).join("")}</ul></section>`;
 }
 // The "saves are different" choice (see the comment above): keep the cloud save or the one on this device.
 export function cloudSyncMarkup(found, esc) {
@@ -124,14 +150,18 @@ export function cloudSyncMarkup(found, esc) {
 
 // The first-start offer to turn on cloud save.
 export function cloudFirstBootMarkup(btn) {
-  return `<p>Turn on cloud save to keep a copy of your progress online. You get a code to save on your PC, and that code brings your save back on any device or browser.</p><p class="muted">Your save is encrypted on this device, so nobody without your code can read it. You can change this later in Settings.</p><div class="settings-actions">${btn("Turn on cloud save", "cloud-first-on")}${btn("I have a code", "cloud-restore-open")}${btn("Not now", "cloud-first-later")}</div>`;
+  return `<p>Turn on cloud save to keep a copy of your progress online. You get a code to save on your PC, and that code brings your save back on any device or browser.</p><p class="muted">Your save is encrypted on this device, so nobody without your code can read it. You can change this later in Settings.</p><div class="settings-actions cloud-first-actions">${btn("Turn on cloud save", "cloud-first-on", "", "main-action")}${btn("I have a code", "cloud-restore-open")}${btn("Not now", "cloud-first-later")}</div>`;
 }
 
-// Copies the code to the clipboard; returns the message to show.
+// Copies the code to the clipboard: whether it worked, and the message to show.
 export async function copyCloudCode(code) {
-  return (await copyText(code))
-    ? "Code copied."
-    : "Copy failed. Select the code and copy it yourself.";
+  const copied = await copyText(code);
+  return {
+    copied,
+    text: copied
+      ? "Code copied."
+      : "Copy failed. Select the code and copy it yourself.",
+  };
 }
 
 // A text file on PC, an image on Android (the app can save images, not text files).

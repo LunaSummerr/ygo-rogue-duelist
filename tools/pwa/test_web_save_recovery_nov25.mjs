@@ -143,14 +143,14 @@ sys.stdout.buffer.write(build_pwa.route_saves_through_web_storage(text).encode('
   ],
   { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
 );
-assert.ok(source.includes("localStorage.setItem('shadow-run-mobile'"));
+assert.ok(source.includes('localStorage.setItem("shadow-run-mobile"'));
 assert.ok(
-  !patched.includes("'shadow-run-mobile'"),
+  !patched.includes('"shadow-run-mobile"'),
   "no save access left outside webStorage",
 );
 assert.match(
   patched,
-  /async function persist[^]*?else await webStorage\.saveGame\(data\);lastPersistedData=data/,
+  /async function persist[^]*?else await webStorage\.saveGame\(data\);\s*lastPersistedData = data/,
   "persist() saves through webStorage",
 );
 fs.rmSync(out, { recursive: true, force: true });

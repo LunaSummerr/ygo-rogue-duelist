@@ -1324,16 +1324,24 @@ end"""
                 opening,
                 both(600, trap_monster),
                 shielded,
-                "do local used=false "
+                # The core locks the Spell & Trap Zone a Trap Monster came from only after its Summon event, so the Set
+                # waits for the next adjust; before, it could Set into that locked zone (Nocturne, Discord 2026-12-27).
+                "do local used,summoned=false,nil "
                 + event(
                     "EVENT_SPSUMMON_SUCCESS",
-                    f"""used=true
-local g=Duel.GetMatchingGroup({eligible},0,LOCATION_DECK,0,nil,eg)
-if #g==0 then return end
+                    f"summoned=eg:Filter({summoned},nil) summoned:KeepAlive()",
+                    f"not used and not summoned and eg:IsExists({summoned},1,nil)",
+                )
+                + "\n"
+                + event(
+                    "EVENT_ADJUST",
+                    f"""local eg=summoned summoned=nil
+local g=Duel.GetMatchingGroup({eligible},0,LOCATION_DECK,0,nil,eg) eg:DeleteGroup()
+if #g==0 or Duel.GetLocationCount(0,LOCATION_SZONE)<=0 then return end used=true
 --[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_SET)
 local c=g:Select(0,0,1,nil):GetFirst()
 if c then Duel.SSet(c:GetControler(),c) end""",
-                    f"not used and eg:IsExists({summoned},1,nil)",
+                    "summoned~=nil",
                 )
                 + " end",
             ]

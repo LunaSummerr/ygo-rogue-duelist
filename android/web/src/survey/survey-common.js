@@ -1,5 +1,5 @@
-// Helpers shared by the player surveys (survey-50k.js keeps the closed 50K survey's results, survey-150k.js runs the
-// 150K + Christmas poll): HTML escaping, JSON in localStorage, and the country list with names in the player's language.
+// Helpers for the player surveys (survey-150k.js runs the 150K + Christmas poll): HTML escaping, JSON in
+// localStorage, and the country list with names in the player's language.
 
 // Escapes text for HTML markup and attribute values.
 export const esc = (value) =>

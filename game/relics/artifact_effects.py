@@ -45,6 +45,24 @@ def effect(kind: str, amount, attribute=""):
     result = dec24b_effect(kind)
     if result is not None:
         return result
+    # The 150K poll's wish shadow relics (relics_dec25).
+    from relics_dec25 import effect as dec25_effect
+
+    result = dec25_effect(kind)
+    if result is not None:
+        return result
+    # The wish shadow relics picked on 2026-12-26 (relics_dec26).
+    from relics_dec26 import effect as dec26_effect
+
+    result = dec26_effect(kind)
+    if result is not None:
+        return result
+    # The randomizer relics picked on 2026-12-27 (relics_dec27): no duel scripts.
+    from relics_dec27 import effect as dec27_effect
+
+    result = dec27_effect(kind)
+    if result is not None:
+        return result
     from approved_relic_effects import effect as approved_effect
 
     result = approved_effect(kind)

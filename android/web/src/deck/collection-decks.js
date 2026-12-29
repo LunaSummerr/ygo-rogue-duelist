@@ -11,6 +11,10 @@ import {
   savedDeckVisible,
 } from "./cpu-deck-editor.js";
 import { isRandomId } from "../collector/collector-rules.js";
+import { keyCards } from "./key-cards.js";
+
+// Cards shown on each deck's tile.
+const TILE_CARDS = 4;
 
 const esc = (s) =>
   String(s ?? "").replace(
@@ -67,23 +71,33 @@ export function collectionDeckList(content, cpuDecks, saved = null) {
   return [...custom.sort((a, b) => a.key.localeCompare(b.key)), ...edited];
 }
 
-function picture(content, o) {
-  if (o.sprite) return "assets/" + o.sprite;
-  const cards = new Map((content.cards || []).map((c) => [c.id, c]));
-  const id =
-    o.deck.main.find((i) => !isRandomId(i) && cards.get(i)?.data?.type & 1) ??
-    o.deck.main.find((i) => !isRandomId(i)) ??
-    o.deck.main[0];
-  return id == null ? "" : cardPicture(cards.get(id) || { id });
+// The tile's pictures: the deck's key cards. A randomized card is only shown when the deck has no other.
+function tileCards(deck, cards) {
+  const printed = deck.main.filter((id) => !isRandomId(id));
+  return keyCards(
+    printed.length ? printed : deck.main,
+    (id) => cards.get(id),
+    TILE_CARDS,
+  )
+    .map(
+      (id) =>
+        `<img loading="lazy" src="${esc(cardPicture(cards.get(id)))}" alt="">`,
+    )
+    .join("");
 }
 
+// The page: a New Deck tile, then a tile per deck with its key cards and full name (user, 2026-12-25). A character's
+// edited deck also shows whose it is.
 export function collectionDecksMarkup(content, list) {
+  const cards = new Map((content.cards || []).map((c) => [c.id, c]));
   const add =
     '<button class="collection-deck collection-new-deck" data-do="collection-deck" data-key=""><b aria-hidden="true">+</b><span>New Deck</span></button>';
   return `<div class="scroll collection-decks">${add}${list
     .map((o) => {
-      const src = picture(content, o);
-      return `<div class="collection-deck-wrap"><button class="collection-deck${o.sprite ? " collection-deck-character" : ""}" data-do="collection-deck" data-key="${esc(o.key)}" aria-label="Edit ${esc(o.title)}">${src ? `<img loading="lazy" src="${esc(src)}" alt="">` : ""}<strong>${esc(o.title)}</strong><small>${esc(o.label)}</small><small>${o.deck.main.length + o.deck.extra.length} cards</small></button><button class="collection-deck-delete" data-do="collection-deck-delete" data-key="${esc(o.key)}" aria-label="Delete ${esc(o.title)}" title="Delete">×</button></div>`;
+      const sprite = o.sprite
+        ? `<img class="collection-deck-sprite" loading="lazy" src="${esc("assets/" + o.sprite)}" alt="">`
+        : "";
+      return `<div class="collection-deck-wrap"><button class="collection-deck${o.sprite ? " collection-deck-character" : ""}" data-do="collection-deck" data-key="${esc(o.key)}" aria-label="Edit ${esc(o.title)}"><span class="collection-deck-cards">${tileCards(o.deck, cards)}</span><span class="collection-deck-name">${sprite}<strong>${esc(o.title)}</strong><span class="collection-deck-facts"><small>${esc(o.label)}</small><small>${o.deck.main.length + o.deck.extra.length} cards</small></span></span></button><button class="collection-deck-delete" data-do="collection-deck-delete" data-key="${esc(o.key)}" aria-label="Delete ${esc(o.title)}" title="Delete">×</button></div>`;
     })
     .join(
       "",

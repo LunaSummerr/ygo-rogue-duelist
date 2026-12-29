@@ -1,0 +1,414 @@
+{
+  "about": "When Chain sometimes asks about a card, chosen by hand. Every other card's moments are read from its script by tools/chain_moments.mjs; run it after a change here. activate: playing the card from the hand or face-down. effect: its effect once face-up. The moments are in android/web/src/duel/chain-moments.js; ':mine' and ':theirs' limit one to a player's turn. The groups follow what players did in 12,415 recorded duels (2026-12-27): a moment is left out where they almost never used the card.",
+  "groups": [
+    {
+      "why": "Only the opponent's declared attack matters.",
+      "activate": "attack:theirs",
+      "cards": [
+        "Fairy Box",
+        "Half or Nothing"
+      ]
+    },
+    {
+      "why": "Protect you or your monsters: when the opponent Summons an attacker, when it attacks, or in answer to an effect.",
+      "activate": "summon:theirs attack:theirs reply",
+      "cards": [
+        "Aegis of the Ocean Dragon Lord",
+        "Hallowed Life Barrier",
+        "Waboku"
+      ]
+    },
+    {
+      "why": "Save one of your monsters, or turn it into something else before it is lost.",
+      "activate": "attack reply",
+      "cards": [
+        "Altar for Tribute",
+        "Cybernetic Zone",
+        "Monster Recovery",
+        "Return from the Different Dimension",
+        "Tailor of the Fickle"
+      ]
+    },
+    {
+      "why": "Stop attacks: at a Summon, before the Battle Phase, or after the first attack.",
+      "activate": "summon:theirs before_attacks attack:theirs reply",
+      "cards": [
+        "Absolute End",
+        "Frozen Soul",
+        "Taunt",
+        "Threatening Roar"
+      ]
+    },
+    {
+      "why": "Turn or lock monsters before the opponent's Battle Phase, or in it.",
+      "activate": "before_attacks enemy_summon attack reply",
+      "cards": [
+        "Desert Sunlight",
+        "Windstorm of Etaqua",
+        "Zero Gravity"
+      ]
+    },
+    {
+      "why": "Continuous Traps that stop attacks.",
+      "activate": "before_attacks enemy_summon attack:theirs reply",
+      "cards": [
+        "Gravity Bind",
+        "Shadow Spell",
+        "Wall of Revealing Light"
+      ]
+    },
+    {
+      "why": "Only during the opponent's Battle Phase (user, 2026-11-04).",
+      "activate": "battle_begin:theirs attack:theirs",
+      "cards": [
+        "A Feint Plan"
+      ]
+    },
+    {
+      "why": "Makes your own attacks pierce.",
+      "activate": "summon:mine battle_begin:mine attack:mine",
+      "cards": [
+        "Meteorain"
+      ]
+    },
+    {
+      "why": "ATK and DEF cards that work before the Damage Step too.",
+      "activate": "attack damage_start reply",
+      "cards": [
+        "Blast with Chain",
+        "Limiter Removal",
+        "Plant Food Chain"
+      ]
+    },
+    {
+      "why": "An equip Trap for a new monster, or one that the attack flips.",
+      "activate": "summon damage_start reply",
+      "cards": [
+        "Metalmorph"
+      ]
+    },
+    {
+      "why": "Answer a Summon, an attack or an effect.",
+      "activate": "enemy_summon attack reply",
+      "cards": [
+        "De-Fusion",
+        "Kunai with Chain"
+      ]
+    },
+    {
+      "why": "Cards, Life Points or damage at any time: players use them at the first chance.",
+      "activate": "summon attack:theirs reply end_phase:theirs",
+      "cards": [
+        "Arsenal Robber",
+        "Assault on GHQ",
+        "Backup Soldier",
+        "Beckoning Light",
+        "Blasting the Ruins",
+        "Cemetary Bomb",
+        "D.D. Dynamite",
+        "Disappear",
+        "DNA Checkup",
+        "Dora of Fate",
+        "Exchange of the Spirit",
+        "Fiend Comedian",
+        "Fire Darts",
+        "Fruits of Kozaky's Studies",
+        "Graverobber",
+        "Jar of Greed",
+        "Legacy of Yata-Garasu",
+        "Level Conversion Lab",
+        "Mind Haxorz",
+        "Ojama Trio",
+        "Penalty Game!",
+        "Pharaoh's Treasure",
+        "Pyro Clock of Destiny",
+        "Ray of Hope",
+        "Reckless Greed",
+        "Secret Barrel",
+        "Solomon's Lawbook",
+        "Soul Reversal",
+        "Spellbook Organization",
+        "The Paths of Destiny",
+        "Time Seal"
+      ]
+    },
+    {
+      "why": "New monsters: as blockers when attacked, or at the end of the opponent's turn to use on yours.",
+      "activate": "summon:theirs attack:theirs reply end_phase:theirs",
+      "cards": [
+        "Archfiend's Roar",
+        "Metal Reflect Slime",
+        "Miracle Restoring",
+        "Multiply",
+        "Scapegoat",
+        "Tiki Curse",
+        "Tiki Soul",
+        "Tricky Spell 4"
+      ]
+    },
+    {
+      "why": "New monsters that also have an effect to use later in the turn.",
+      "activate": "summon:theirs attack:theirs reply end_phase:theirs",
+      "effect": "enemy_summon attack reply",
+      "cards": [
+        "Tiki Peace"
+      ]
+    },
+    {
+      "why": "The opponent's hand: at the start of their turn, or while they play it.",
+      "activate": "standby:theirs enemy_summon reply",
+      "cards": [
+        "Disturbance Strategy",
+        "Gamble",
+        "Heavy Slump",
+        "Mind Wipe",
+        "Trap Dustshoot"
+      ]
+    },
+    {
+      "why": "Names a card the opponent just added to their hand.",
+      "activate": "search:theirs reply",
+      "cards": [
+        "Mind Crush"
+      ]
+    },
+    {
+      "why": "Draws during the End Phase of the turn it is played in.",
+      "activate": "end_phase reply",
+      "cards": [
+        "Super Rejuvenation"
+      ]
+    },
+    {
+      "why": "Part of your own turn's plays (click them on the field), or an answer to an effect.",
+      "activate": "reply",
+      "cards": [
+        "Combination Attack",
+        "Cybernetic Fusion Support",
+        "Dice Re-Roll",
+        "Exhausting Spell",
+        "Hidden Spellbook",
+        "Huge Revolution",
+        "Pikeru's Circle of Enchantment"
+      ]
+    },
+    {
+      "why": "Activated in your own Standby Phase only.",
+      "activate": "standby:mine",
+      "cards": [
+        "Non Aggression Area"
+      ]
+    },
+    {
+      "why": "Activated in the opponent's Standby Phase only.",
+      "activate": "standby:theirs",
+      "cards": [
+        "Thunder of Ruler"
+      ]
+    },
+    {
+      "why": "Their phase cost or phase effect is no reason to turn them face-up in that phase.",
+      "activate": "enemy_summon attack reply end_phase:theirs",
+      "cards": [
+        "Greed",
+        "Imperial Order",
+        "Infinite Dismissal"
+      ]
+    },
+    {
+      "why": "Pay to Summon again: after your own Summon, or blockers in the opponent's turn.",
+      "activate": "summon attack:theirs reply end_phase:theirs",
+      "effect": "summon attack:theirs reply",
+      "cards": [
+        "Ultimate Offering"
+      ]
+    },
+    {
+      "why": "Once per turn, in answer to something or before the turn ends.",
+      "activate": "attack:theirs reply end_phase:theirs",
+      "effect": "attack reply end_phase:theirs",
+      "cards": [
+        "Forgotten Temple of the Deep"
+      ]
+    },
+    {
+      "why": "Discards for damage at any time: before the opponent's turn ends, or in answer to an effect.",
+      "activate": "reply end_phase:theirs",
+      "effect": "reply end_phase:theirs",
+      "cards": [
+        "Type Zero Magic Crusher"
+      ]
+    },
+    {
+      "why": "Monster effects for a battle.",
+      "effect": "attack",
+      "cards": [
+        "Exarion Universe",
+        "Spirit Ryu"
+      ]
+    },
+    {
+      "why": "Summoned from the hand, or Tributed for ATK, in a battle.",
+      "effect": "attack damage_start reply",
+      "cards": [
+        "Juragedo"
+      ]
+    },
+    {
+      "why": "Monster effects that protect in a battle or from an effect.",
+      "effect": "attack:theirs reply",
+      "cards": [
+        "Amazoness Scouts",
+        "Charm of Shabti",
+        "Strike Ninja"
+      ]
+    },
+    {
+      "why": "Protects in the opponent's Battle Phase, from its start.",
+      "activate": "battle_begin:theirs attack:theirs reply",
+      "cards": [
+        "Magical Hats"
+      ]
+    },
+    {
+      "why": "Sends your own Spells and Traps for Life Points: with your own effects too, before they leave the field anyway.",
+      "activate": "attack chain",
+      "cards": [
+        "Emergency Provisions"
+      ]
+    },
+    {
+      "why": "A Trap Monster for the Main Phase only.",
+      "activate": "summon before_attacks chain",
+      "cards": [
+        "Embodiment of Apophis"
+      ]
+    },
+    {
+      "why": "Lower or lock an attacker; no use on your own turn.",
+      "activate": "enemy_summon attack:theirs reply",
+      "cards": [
+        "Book of Moon",
+        "Burst Breath",
+        "Interdimensional Matter Transporter",
+        "Mirror Wall",
+        "Spellbinding Circle"
+      ]
+    },
+    {
+      "why": "Pays off with your own Summons or at the end of the opponent's turn as well.",
+      "activate": "summon attack:theirs reply end_phase:theirs",
+      "cards": [
+        "Compulsory Evacuation Device",
+        "Dragon's Rage",
+        "Nightmare Wheel",
+        "Rite of Spirit",
+        "Solemn Wishes",
+        "Stronghold the Moving Fortress",
+        "Swamp Mirrorer",
+        "The Dragon's Bead",
+        "Zoma the Spirit"
+      ]
+    },
+    {
+      "why": "Used at any moment, on your own attacks too.",
+      "activate": "summon attack reply end_phase:theirs",
+      "cards": [
+        "Call of the Haunted",
+        "Dust Tornado",
+        "Good Goblin Housekeeping",
+        "Just Desserts",
+        "Proton Blast",
+        "Robbin' Goblin",
+        "Sixth Sense",
+        "Solar Ray",
+        "Virus Cannon"
+      ]
+    },
+    {
+      "why": "Used at any moment, and together with your own effects.",
+      "activate": "summon attack chain end_phase:theirs",
+      "cards": [
+        "Gift of The Mystical Elf",
+        "Lightforce Sword"
+      ]
+    },
+    {
+      "why": "Damage or Life Points on your own turn.",
+      "activate": "summon:mine attack:mine chain",
+      "cards": [
+        "Poison of the Old Man"
+      ]
+    },
+    {
+      "why": "Clear the field or the hand in either player's turn.",
+      "activate": "summon attack reply",
+      "cards": [
+        "Ceasefire",
+        "Deck Devastation Virus"
+      ]
+    },
+    {
+      "why": "Trade or strengthen your own monsters around your Summons, battles and effects.",
+      "activate": "summon:mine attack chain",
+      "cards": [
+        "Dedication through Light and Darkness",
+        "Mystik Wok",
+        "Pyramid Energy",
+        "Unity"
+      ]
+    },
+    {
+      "why": "Halves a monster in a battle.",
+      "activate": "attack reply",
+      "cards": [
+        "Shrink"
+      ]
+    },
+    {
+      "why": "Used in the opponent's turn as soon as it can be, at the latest in their End Phase.",
+      "activate": "draw:theirs enemy_summon battle_begin:theirs attack:theirs reply end_phase:theirs",
+      "cards": [
+        "Ring of Destruction"
+      ]
+    },
+    {
+      "why": "Part of your own turn's plays, or an answer to an effect.",
+      "activate": "summon:mine reply",
+      "cards": [
+        "Reload"
+      ]
+    },
+    {
+      "why": "Stops Traps: in the opponent's turn, or as an answer.",
+      "activate": "summon:theirs reply",
+      "cards": [
+        "Forced Ceasefire"
+      ]
+    },
+    {
+      "why": "Its counters add Spell Counters to your own plays.",
+      "effect": "summon attack:theirs chain end_phase:theirs",
+      "cards": [
+        "Pitch-Black Power Stone"
+      ]
+    },
+    {
+      "why": "Usable again once an effect of your own turn has finished.",
+      "effect": "summon:mine chain_end:mine",
+      "cards": [
+        "Dark Master - Zorc",
+        "Gray Wing",
+        "Relinquished",
+        "Thousand-Eyes Restrict"
+      ]
+    },
+    {
+      "why": "Levels up in the End Phase; its other effect is usable again once an effect has finished.",
+      "effect": "summon:mine chain_end:mine end_phase",
+      "cards": [
+        "Armed Dragon LV5"
+      ]
+    }
+  ]
+}

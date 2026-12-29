@@ -266,8 +266,14 @@
 }
 /* Free Duels / Watch CPU duel: portraits only on the Characters tab; the name shows on hover and in the seat panel.
    Ultimate Collector players and My decks keep their names (user, 2026-11-25). */
-.cpu-setup .roster.cpu-roster-regular .portrait > span {
+.cpu-setup .roster.cpu-roster-regular .portrait:not(.named) > span {
   display: none;
+}
+/* Upright phones: the search field's row comes out of the duelists' share, so the panel below keeps its height. */
+@media (max-width: 650px) and (orientation: portrait) {
+  .character-select-page.cpu-setup:not(.draft-character-select) .roster {
+    flex-basis: clamp(170px, calc(100dvh - 640px), 34dvh);
+  }
 }
 /* Bigger portraits in a scrolling list instead of squeezing every duelist into the screen height (user, 2026-11-25). */
 .cpu-setup .roster:not(.cpu-own-roster) {
@@ -773,71 +779,71 @@ button.draft-slot {
 /* Saved decks (deck-slots.js, user 2026-11-27): the floppy icon's window on the deck screen. */
 .deck-slots {
   display: grid;
-  gap: 6px;
-  width: min(360px, 100%);
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 12px;
+  width: 820px;
+  max-width: 100%;
 }
 .deck-slots-help {
-  margin: 0 0 2px;
+  grid-column: 1 / -1;
+  margin: 0;
   font-size: 0.85em;
   opacity: 0.8;
 }
 .deck-slot {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 9px;
-  padding: 6px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
   border: 1px solid #2f5260;
-  border-radius: 7px;
+  border-radius: 10px;
   background: #102f3c;
 }
 .deck-slot.current {
   border-color: var(--ui-accent);
   background: #1d3540;
 }
-.deck-slot-thumb {
-  width: 38px;
-  aspect-ratio: 59/86;
-  flex: none;
-  border-radius: 3px;
-  overflow: hidden;
+/* The deck's best five cards; an empty slot keeps the same height with a dashed frame. */
+.deck-slot-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
 }
-.deck-slot.empty .deck-slot-thumb {
-  border: 1px dashed #537e8b;
-}
-.deck-slot-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.deck-slot-cards img {
   display: block;
+  width: 100%;
+  aspect-ratio: 59/86;
+  border-radius: 3px;
+  object-fit: cover;
 }
-.deck-slot-text {
-  flex: 1 1 110px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 0.9em;
-  line-height: 1.25;
+.deck-slot.empty .deck-slot-cards {
+  flex: 1;
+  grid-template-columns: 1fr;
+  place-items: center;
+  min-height: 64px;
+  border: 1px dashed #537e8b;
+  border-radius: 6px;
 }
+
 .deck-slot-counts {
+  font-size: 0.85em;
   white-space: nowrap;
 }
 .deck-slot-tag {
-  align-self: flex-start;
-  font-size: 0.8em;
-  color: #ffffff;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  padding: 0 6px;
+  margin: auto;
+  color: var(--ui-accent);
+  font-size: 0.9em;
+  font-weight: 700;
 }
 .deck-slot-buttons {
   display: flex;
-  gap: 5px;
-  flex: none;
-  margin-left: auto;
+  gap: 8px;
+  min-height: 40px;
+  margin-top: auto;
 }
 .deck-slot-buttons button {
+  flex: 1;
   min-width: 0;
   margin: 0;
 }
@@ -855,19 +861,24 @@ button.draft-slot {
     text-overflow: clip;
   }
 }
-/* Landscape phones: smaller covers so the 3 slots fit without scrolling. */
+/* Landscape phones: tighter tiles so the 3 slots fit side by side without scrolling. */
 @media (max-height: 460px) {
   .deck-slots {
-    gap: 4px;
+    gap: 8px;
   }
   .deck-slot {
-    padding: 4px 6px;
+    gap: 6px;
+    padding: 8px;
   }
-  .deck-slot-thumb {
-    width: 28px;
+}
+/* Upright phones: the slots stand one above the other; smaller cards keep all three in view. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .deck-slot {
+    gap: 6px;
+    padding: 9px;
   }
-  .deck-slots-help {
-    margin: 0;
+  .deck-slot-cards {
+    grid-template-columns: repeat(5, minmax(0, 54px));
   }
 }
 
@@ -914,12 +925,100 @@ button.fusion-hint:focus-visible b {
   max-width: min(100%, 260px);
 }
 
-/* Duel music menus (2026-11-27): a scrollable roster of every opponent, then a track list with preview buttons. */
+/* Music per Screen and per Opponent (audio/music-picker.js; UI ideas 86.2): the screens or opponents left, the tracks
+   right. On a narrow screen the two sides are two steps, and Back sits where Close is. */
+#modal:has(.music-panes) {
+  width: min(900px, 94vw);
+}
+.music-panes {
+  --music-list-height: min(56dvh, 520px);
+}
+.music-side .music-menu-actions,
+.music-tracks-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 8px 0;
+}
+.music-side .music-menu-actions button,
+.music-tracks-head button {
+  min-height: 40px;
+}
+.music-tracks-head button {
+  flex: none;
+}
+.music-panes :is(.music-roster, .screen-music-list, .music-list) {
+  max-height: var(--music-list-height);
+}
+@media (min-width: 760px) {
+  .music-panes [aria-current="true"] {
+    background: var(--ui-accent);
+    color: #0b2230;
+  }
+  .music-panes {
+    display: grid;
+    grid-template-columns: minmax(230px, 30%) minmax(0, 1fr);
+    gap: 20px;
+  }
+  .music-side .music-menu-actions button {
+    flex: 1;
+  }
+  .music-panes .music-roster {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .music-panes .music-opponent {
+    flex-direction: row;
+    gap: 10px;
+    padding: 4px 30px 4px 6px;
+    font-size: 14px;
+    text-align: left;
+  }
+  .music-panes .music-opponent.has-pick {
+    outline: 0;
+  }
+  .music-panes .music-opponent img {
+    width: 40px;
+    height: 40px;
+  }
+  .music-panes .music-pick-mark {
+    top: 50%;
+    right: 12px;
+    translate: 0 -50%;
+  }
+  .music-panes [aria-current="true"] .music-pick-mark {
+    color: inherit;
+  }
+  .modal-head .music-back {
+    display: none;
+  }
+}
+@media (max-width: 759px) {
+  .music-panes {
+    --music-list-height: min(60dvh, 620px);
+  }
+  .music-intro:has(+ .music-panes.picking),
+  .music-panes.picking .music-side,
+  .music-panes:not(.picking) .music-tracks,
+  .modal-head:has(+ .music-intro + .music-panes.picking) [data-do="close"],
+  .modal-head:has(+ .music-intro + .music-panes:not(.picking)) .music-back {
+    display: none;
+  }
+}
+/* A phone on its side: the lists get the height of the line above them. */
+@media (max-height: 480px) {
+  .music-panes {
+    --music-list-height: 52dvh;
+  }
+  .music-intro {
+    display: none;
+  }
+}
 .music-roster {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: 8px;
-  max-height: min(62dvh, 560px);
   overflow: auto;
   padding: 2px;
 }
@@ -952,32 +1051,38 @@ button.fusion-hint:focus-visible b {
   outline: 2px solid var(--ui-accent);
   outline-offset: -2px;
 }
-/* Music per Screen (mobile.js screenMusicRoster): one button per screen, its picks below the name. */
+/* Music per Screen: one row per screen, its tracks at the right end. */
 .screen-music-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 8px;
-  max-height: min(62dvh, 560px);
+  gap: 6px;
   overflow: auto;
   padding: 2px;
 }
 .screen-music {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  padding: 8px 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
   text-align: left;
   line-height: 1.2;
-  min-width: 0;
 }
 .screen-music small {
-  opacity: 0.75;
-  overflow-wrap: anywhere;
+  flex: none;
+  max-width: 48%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.screen-music.has-pick {
-  outline: 2px solid var(--ui-accent);
-  outline-offset: -2px;
+.screen-music.has-pick small {
+  color: var(--ui-accent);
+}
+@media (min-width: 760px) {
+  .screen-music[aria-current="true"] small {
+    color: inherit;
+  }
 }
 .music-pick-mark {
   position: absolute;
@@ -1005,7 +1110,7 @@ button.fusion-hint:focus-visible b {
 }
 .music-row.chosen {
   border-color: var(--ui-accent);
-  background: #2a2412;
+  background: #18404f;
 }
 .music-row-text {
   flex: 1;
@@ -1025,19 +1130,19 @@ button.fusion-hint:focus-visible b {
 }
 .music-row button {
   flex: none;
-  min-height: 32px;
+  min-height: 40px;
   padding: 4px 10px;
   font-size: 13px;
 }
 .music-play,
 .music-play-gap {
-  width: 36px;
-  min-width: 36px;
+  width: 40px;
+  min-width: 40px;
   flex: none;
 }
 .music-play.playing {
-  background: #efca79;
-  color: #111;
+  background: var(--ui-accent);
+  color: #0b2230;
 }
 .music-menu-actions {
   display: flex;
@@ -1385,10 +1490,10 @@ button.fusion-hint:focus-visible b {
 /* Collection › My decks (Dec 23, collection-decks.js): saved decks as tiles, "+ New Deck" first, × deletes. */
 .collection-decks {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+  gap: 12px;
   align-content: start;
-  padding: 8px;
+  padding: 4px 14px 14px;
 }
 .collection-deck-wrap {
   position: relative;
@@ -1397,44 +1502,67 @@ button.fusion-hint:focus-visible b {
 .collection-deck {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 3px;
+  gap: 10px;
   width: 100%;
   height: 100%;
-  min-height: 150px;
-  padding: 8px 6px;
+  min-height: 96px;
+  padding: 12px;
   border-radius: 8px;
   border: 1px solid #bcdff680;
   background: #0b202bd9;
   color: #ffffff;
-  text-align: center;
+  text-align: start;
 }
 .collection-deck:hover,
 .collection-deck:focus-visible {
   border-color: #bcdff6;
 }
-.collection-deck img {
-  width: 72px;
+/* The deck's four key cards (key-cards.js). */
+.collection-deck-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.collection-deck-cards img {
+  display: block;
+  width: 100%;
   aspect-ratio: 59/86;
   object-fit: cover;
   border-radius: 3px;
 }
-.collection-deck-character img {
+/* Name and facts; the space on the right is the delete button's. A character's deck shows the character beside them. */
+.collection-deck-name {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  min-height: 44px;
+  padding-inline-end: 48px;
+}
+.collection-deck-name > :not(.collection-deck-sprite) {
+  grid-column: 2;
+}
+.collection-deck-sprite {
+  grid-row: 1 / span 2;
+  width: 44px;
+  height: 44px;
+  margin-inline-end: 10px;
   object-fit: contain;
   object-position: bottom;
 }
 .collection-deck strong {
-  max-width: calc(100% - 40px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.2;
 }
 .collection-deck small {
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.8;
 }
+.collection-deck-facts small + small::before {
+  content: " · ";
+}
 .collection-new-deck {
+  align-items: center;
   justify-content: center;
   border-style: dashed;
 }
@@ -1444,14 +1572,15 @@ button.fusion-hint:focus-visible b {
 }
 .collection-deck-delete {
   position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 24px;
-  height: 24px;
+  inset-inline-end: 12px;
+  bottom: 14px;
+  width: 40px;
+  height: 40px;
   min-width: 0;
   min-height: 0;
   padding: 0;
   border-radius: 50%;
+  font-size: 18px;
   line-height: 1;
 }
 .collection-decks .collection-empty {
@@ -1471,6 +1600,8 @@ button.fusion-hint:focus-visible b {
   font-size: 14px;
   line-height: 1.35;
   pointer-events: none;
+  /* A card taller than the window is scaled down from its top left corner (place() in route-relic-hover.js). */
+  transform-origin: 0 0;
 }
 .route-relic-hover[hidden] {
   display: none;

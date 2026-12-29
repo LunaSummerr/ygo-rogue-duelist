@@ -10,6 +10,24 @@ const BABEL_READY_COUNTERS = 3; // a Spell then puts the 4th counter on Tower of
 const CURSE_OF_DARKNESS_BURN = 1000;
 const TOWER_OF_BABEL_BURN = 3000;
 const PLAY_VALUE = 60;
+// The ids of randomized cards (isRandomId in random-cards.js); their text says all they do.
+const FIRST_RANDOMIZED_ID = 196000000;
+const LAST_RANDOMIZED_ID = 198999999;
+// Texts that cost something or help the opponent: not a plain draw.
+const DRAW_DRAWBACK =
+  /discard|pay |tribute|banish|each player|your opponent draws|both players|skip|lose/i;
+// Score of activating a card that only draws.
+export const PLAIN_DRAW_VALUE = 88;
+// How many cards a randomized card's text draws for us with nothing to pay, or null when it is not such a card. `held` is
+// our hand without the card itself.
+export function plainDraws(code, text, held) {
+  if (code < FIRST_RANDOMIZED_ID || code > LAST_RANDOMIZED_ID) return null;
+  if (DRAW_DRAWBACK.test(text)) return null;
+  const until = /\bdraw until you have (\d+) cards in your hand/i.exec(text);
+  if (until) return Number(until[1]) - held;
+  const cards = /(?:^|[:;.] )draw (\d+) cards?\b/i.exec(text);
+  return cards ? Number(cards[1]) : null;
+}
 // How much the CPU wants to play Ancient Treasure: -1 = do not, 60 = play it. `engine` is the policy's engine view, `seat`
 // the CPU's seat, `L` the LOCATION_* constants. It plays only when one of its face-up cards pays off for a Spell activation
 // (Spell Counter users, burn on Spell, Spell Absorption) and nothing negates Spells or kills it.

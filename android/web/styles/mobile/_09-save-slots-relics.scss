@@ -51,13 +51,6 @@
   margin: 3px 0;
   line-height: 1.4;
 }
-.cursed-options article {
-  overflow: auto;
-}
-.cursed-options article > button {
-  position: sticky;
-  bottom: 0;
-}
 /* Basket summary, collection nav, active relic strip, run timeline. */
 .basket-summary {
   border: 1px solid transparent;
@@ -66,18 +59,6 @@
   padding: 9px 12px;
   color: #ffffff;
   line-height: 1.5;
-}
-.collection-nav {
-  flex-wrap: wrap;
-}
-.collection-nav label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-.collection-nav select {
-  max-width: 155px;
 }
 .active-relic-strip {
   display: flex;
@@ -120,16 +101,7 @@
 .run-timeline .lost {
   border-color: #ff838a;
 }
-/* Tutorial video; encounter information on route cards; opponent curse list. */
-.tutorial-video {
-  display: inline-block;
-  background: #8f3045;
-  border: 1px solid #db8393;
-  border-radius: 8px;
-  padding: 12px 18px;
-  color: white;
-  text-decoration: none;
-}
+/* Encounter information on route cards; opponent curse list. */
 .opponent .encounter-information {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -165,12 +137,6 @@
   }
   .active-relic-strip {
     max-width: 150px;
-  }
-  .collection-nav select {
-    max-width: 120px;
-  }
-  .cursed-options article {
-    padding: 10px;
   }
   .relic-benefit,
   .relic-drawback {
@@ -309,36 +275,177 @@
   white-space: nowrap;
 }
 
-/* Run history list; relic ledger dialog and grid. */
+/* Run history list (src/campaign/run-history.js): result, duelist, name, numbers, date and Details in fixed columns, the
+   relics under them. Upright phones put the numbers in a second line. */
 .run-history {
   padding: 12px;
 }
 .run-history-row {
-  display: flex;
-  align-items: start;
-  gap: 16px;
-  margin-bottom: 12px;
-}
-.run-history-row > img {
-  width: clamp(70px, 12vw, 125px);
-  height: 135px;
-  object-fit: contain;
-}
-.run-history-row > div {
-  flex: 1;
-  min-width: 0;
+  display: grid;
+  grid-template-columns: 74px 64px minmax(0, 1fr) auto 124px 104px;
+  grid-template-areas:
+    "result card name numbers date details"
+    "result card relics relics relics details"
+    "more more more more more more";
+  align-items: center;
+  gap: 4px 14px;
+  margin-bottom: 8px;
+  padding: 8px 14px;
+  /* Hundreds of runs: rows out of view are not laid out or painted. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 104px;
 }
 .run-history-row h2 {
   margin: 0;
-  color: var(--ui-accent);
+  font-size: 17px;
+  color: #fff;
 }
-.run-history-row p {
-  line-height: 1.45;
+.run-history-row .run-name {
+  grid-area: name;
 }
-.run-history-row summary {
-  cursor: pointer;
-  color: #b2e6df;
+.run-name p {
+  margin: 1px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #cfe2e6;
 }
+.run-result {
+  grid-area: result;
+  padding: 7px 4px;
+  border-radius: 8px;
+  text-align: center;
+  background: #5b1f2e;
+  color: #fff;
+}
+.run-won .run-result {
+  background: var(--ui-accent);
+  color: #0b2230;
+}
+.run-history-card {
+  grid-area: card;
+  position: relative;
+  width: 64px;
+  height: 80px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.run-history-card > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.run-history-card svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 6px;
+  background: #0c222dd9;
+  color: #fff;
+}
+.run-numbers {
+  grid-area: numbers;
+  display: grid;
+  grid-template-columns: 78px 100px 84px;
+}
+.run-numbers small {
+  display: block;
+  font-size: 12px;
+  color: #cfe2e6;
+}
+.run-numbers b {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.run-history-row > time {
+  grid-area: date;
+  font-size: 14px;
+  color: #cfe2e6;
+}
+.run-details-button {
+  grid-area: details;
+  min-height: 40px;
+}
+.run-details-button[aria-expanded="true"] {
+  border-color: var(--ui-accent);
+}
+.run-relics {
+  grid-area: relics;
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -4px;
+}
+.run-relic {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 3px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.run-relic > img {
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  border-radius: 7px;
+  background: #0000004d;
+  object-fit: contain;
+}
+.run-relic > span {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #0c222de6;
+  font-size: 11px;
+}
+.run-details {
+  grid-area: more;
+}
+.run-details .run-timeline {
+  margin: 8px 0 4px;
+}
+@media (max-width: 700px) {
+  .run-history {
+    padding: 8px;
+  }
+  .run-history-row {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "card name result"
+      "card date date"
+      "numbers numbers details"
+      "relics relics relics"
+      "more more more";
+    gap: 4px 10px;
+    padding: 8px 10px;
+    contain-intrinsic-size: auto 172px;
+  }
+  .run-result {
+    align-self: start;
+    min-width: 64px;
+    padding: 5px 8px;
+  }
+  .run-history-card {
+    width: 56px;
+    height: 70px;
+  }
+  .run-history-row > time {
+    font-size: 13px;
+  }
+  .run-numbers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* Relic ledger dialog and grid. */
 
 .tag-lock-in > .tag-edit-deck {
   background: var(--ui-accent);

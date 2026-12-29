@@ -74,7 +74,8 @@ button.deck-bar-box.on {
   object-fit: contain;
   pointer-events: none;
 }
-.deck-bar-icon.off {
+.deck-bar-icon.off,
+.frame-face.off {
   filter: grayscale(1);
   opacity: 0.5;
 }
@@ -170,6 +171,9 @@ button.deck-bar-box.on {
 }
 .frame-face.f-monster {
   background: linear-gradient(135deg, #d9b96c 50%, #d27a3a 50%);
+}
+.frame-face.f-spell-trap {
+  background: linear-gradient(135deg, #2fa86a 50%, #cc3f93 50%);
 }
 .frame-face.with-symbol::after {
   display: none;
@@ -571,6 +575,28 @@ button.deck-bar-box.on {
   grid-template-columns: auto minmax(90px, 1fr) auto;
   grid-template-areas: "clear search tools" "clear count arrow";
 }
+/* One line, one height (user, Dec 28): every control is as tall as the filter boxes, 4px apart, with a wider gap between
+   the groups: marks, status and card types, filter boxes, Reset filters. */
+#app .deck-rework.deck-bar-in-row {
+  --deck-row: 38px;
+  --deck-group-gap: 12px;
+}
+/* Less space between the groups in a narrow window, so the row breaks as late as it can. */
+@media (max-width: 1200px) {
+  #app .deck-rework.deck-bar-in-row {
+    --deck-group-gap: 3px;
+  }
+}
+#app .deck-rework.deck-bar-in-row .deck-sort-row {
+  column-gap: 4px;
+}
+#app .deck-bar-in-row .deck-sort-row > .mark-all {
+  margin: 0;
+  margin-inline-end: var(--deck-group-gap);
+}
+#app .deck-bar-in-row .deck-sort-row > .deck-quick-types {
+  margin-inline-end: var(--deck-group-gap);
+}
 #app .deck-rework.deck-bar-in-row > header .draft-count {
   grid-area: 2/2/3/4;
 }
@@ -579,7 +605,6 @@ button.deck-bar-box.on {
   flex: none;
   align-items: center;
   gap: 4px;
-  margin-left: 6px;
   --deck-box: 38px;
   --deck-box-gap: 4px;
 }
@@ -596,7 +621,7 @@ button.deck-bar-box.on {
   width: auto;
   display: flex;
   gap: 5px;
-  margin-left: 6px;
+  margin-inline-start: var(--deck-group-gap);
   padding: 0 10px;
   font-size: 13px;
   white-space: nowrap;

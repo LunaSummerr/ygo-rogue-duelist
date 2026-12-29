@@ -85,3 +85,23 @@ def test_profile_repairs_damaged_parts_and_keeps_good_ones(save_dir):
     assert profile["unlocked"] == [0, 1]
     assert profile["run_history"] == []
     assert profile["victories"] == 7
+
+
+def test_slot_summary_has_what_the_save_slot_rows_show(save_dir):
+    run = {"character": 2, "round": 5, "loop": 1, "stage": "shop", "lp": 6200}
+    storage.write(storage.run_path(2), {**run, "gold": 186, "challenge_level": 3})
+    first, second, third = storage.run_slots()
+    assert first["run"] is None and third["run"] is None
+    assert second["occupied"]
+    assert {key: second["run"][key] for key in run} == run
+    assert second["run"]["gold"] == 186
+    assert "journey" not in second["run"]
+
+
+def test_slot_summary_of_a_mod_timeline_keeps_its_bosses_only(save_dir):
+    duels = [{"boss": False, "curses": 2}, {"boss": True, "curses": 1}]
+    run = {"character": 0, "round": 1, "stage": "shop", "journey": {"duels": duels}}
+    storage.write(storage.run_path(1), run)
+    summary = storage.run_slots()[0]["run"]
+    assert summary["length"] == 2
+    assert summary["journey"] == {"duels": [{"boss": False}, {"boss": True}]}

@@ -8,12 +8,21 @@
 // helpers). tools/deck-sim/cpu-review/coverage.mjs reads this file to see which cards have a rule. Hot code (runs for
 // every CPU decision): comments only, no code changes.
 import { ritualMatches } from "./cpu-card-plans.js";
+import { fusionGain } from "./fusion-gain.js";
 // EDOPro card type bits (TYPE_* in constant.lua).
 const TYPE_FUSION = 0x40;
 const TYPE_RITUAL_SPELL = 0x82; // TYPE_SPELL | TYPE_RITUAL
 const TYPE_TOKEN = 0x4000;
 const TYPE_FLIP = 0x200000;
 const TYPE_SPSUMMON = 0x2000000; // cannot be Normal Summoned
+const TYPE_RITUAL_MONSTER = 0x81; // TYPE_MONSTER | TYPE_RITUAL
+const STATUS_BATTLE_DESTROYED = 0x4000; // EDOPro card status bit
+// Burn damage not worth a discard and a card to stop (Divine Wrath).
+const SMALL_BURN = 1000;
+// Mask of Restrict stays down while the hand and Deck hold this many cards that need a Tribute of ours.
+const MASK_OWN_TRIBUTE_CARDS = 5;
+// Armed Dragon LV5 sends the Armed Dragon LV7 it levels up into only to destroy a monster worth this much.
+const ARMED_LV5_SENDS_LV7 = 2000;
 // EDOPro phases (e.phase): Battle Phase start, Battle Step, End Phase.
 const PHASE_BATTLE_START_STEP = 0x8;
 const PHASE_BATTLE_STEP = 0x10;
@@ -23,6 +32,7 @@ const TIKI_PEACE_STAT = 1800;
 const TIKI_PEACE_COST = 800;
 // targetScore: never pick this card.
 const NEVER_TARGET = -100000;
+const MAGICAL_DIMENSION = 28553439; // its card code
 // The three Gadgets Stronghold the Moving Fortress counts (cpu-decks forum review Dec 24, g10).
 export const GADGETS = ["Green Gadget", "Red Gadget", "Yellow Gadget"];
 export function deckPolicy(x) {
@@ -62,6 +72,7 @@ export function deckPolicy(x) {
     planLethal = () => false,
     freeSummon = () => [],
     reservedForRemoval = () => false,
+    grantedBattleProof = () => false,
     battleProof = (c) =>
       /cannot be destroyed by battle/i.test(e.cards.get(c.code)?.desc || ""),
   } = x;
@@ -83,15 +94,33 @@ export function deckPolicy(x) {
     free = 5 - own.length;
   // Cards that survive attacks or removal: a few named cards, or anything with "cannot be destroyed by battle".
   const resilient = (card) =>
-    !card.is_disabled &&
-    effectsEnabled(card.controller ?? 1 - p) &&
-    ([
-      "Marshmallon",
-      "Spirit Reaper",
-      "Relinquished",
-      "Thousand-Eyes Restrict",
-    ].includes(name(card)) ||
-      battleProof(card));
+    grantedBattleProof(card) ||
+    (!card.is_disabled &&
+      effectsEnabled(card.controller ?? 1 - p) &&
+      ([
+        "Marshmallon",
+        "Spirit Reaper",
+        "Relinquished",
+        "Thousand-Eyes Restrict",
+      ].includes(name(card)) ||
+        battleProof(card)));
+  // cpu-decks forum review Dec 25 (w1, Bob McGuire): Mask of Restrict stops every Tribute, ours too (Ritual Summons, Tribute
+  // Summons, Share the Pain). It went up beside a Ritual Spell in hand and stayed for the rest of the duel (trace0 games 06,
+  // 30, 40). True while a Ritual Spell is in hand, or the hand and Deck still hold MASK_OWN_TRIBUTE_CARDS Ritual cards or
+  // Level 5+ monsters that can be Normal Summoned.
+  const ownTributePlan = () => {
+    const ritualSpell = (c) =>
+      (data(c).type & TYPE_RITUAL_SPELL) === TYPE_RITUAL_SPELL;
+    if (hand.some(ritualSpell)) return true;
+    const needsTribute = (c) =>
+      ritualSpell(c) ||
+      (data(c).type & TYPE_RITUAL_MONSTER) === TYPE_RITUAL_MONSTER ||
+      (monster(c) && lvl(c) > 4 && !(data(c).type & TYPE_SPSUMMON));
+    return (
+      [...hand, ...q(p, L.DECK)].filter(needsTribute).length >=
+      MASK_OWN_TRIBUTE_CARDS
+    );
+  };
   // True when the hand still holds n other cards that may be discarded (Exodia pieces are never offered).
   const handCost = (source, n, filter = () => true) =>
     hand.filter(
@@ -289,6 +318,17 @@ export function deckPolicy(x) {
       );
     });
   const faceMonsters = (a) => a.filter((c) => monster(c) && face(c));
+  // True when Magical Dimension's destroy effect (no target) works on this monster.
+  const dimensionDestroys = (c) =>
+    removalAffects(
+      { code: MAGICAL_DIMENSION, controller: p },
+      c,
+      "Magical Dimension",
+      {
+        destroy: true,
+        targeting: false,
+      },
+    );
   const diceRollers = new Set([
     "Blind Destruction",
     "Needle Wall",
@@ -305,12 +345,28 @@ export function deckPolicy(x) {
   // flag Dec 20 (4dd108ce, 5d1d7083): Dice Re-Roll only lasts this turn, so a die roll must really be coming: a dice
   // effect on the chain now, or our own turn (up to Main Phase 1) with a dice card we can use. It went off in the player's
   // Draw Phase and on their summon, while Needle Wall rolls only in our Standby Phase and Roulette Barrel only on our turn.
+  // Dec 25 (a1254361): it was also chained to Needle Wall's own activation in Main Phase 1. These cards roll only in our Standby
+  // Phase, so their activation or their place on the field promises no roll after it.
+  const standbyRollers = new Set([
+    "Blind Destruction",
+    "Needle Wall",
+    "Dangerous Machine Type-6",
+  ]);
+  const rollsThisPhase = (cardName) =>
+    diceRollers.has(cardName) &&
+    cardName !== "Dice Re-Roll" &&
+    (!standbyRollers.has(cardName) || (e.player === p && e.phase <= 2));
+  // cpu-decks forum review Dec 25 (w3, Mr. Karita): their attack on our Set Dice Jar flips it, and both players roll. The Set
+  // Dice Re-Roll waited and the Jar's roll of a 6 for them cost us 6000 LP (trace0 game 02, turn 6).
+  const attackFlipsDiceJar = () =>
+    e.attackCard?.controller === 1 - p &&
+    own.some(
+      (c) => !face(c) && name(c) === "Dice Jar" && same(c, e.attackTarget),
+    );
   const diceRollComing = (source) =>
+    attackFlipsDiceJar() ||
     (e.activeChain || []).some(
-      (l) =>
-        !l.inactive &&
-        diceRollers.has(e.name(l.code)) &&
-        e.name(l.code) !== "Dice Re-Roll",
+      (l) => !l.inactive && rollsThisPhase(e.name(l.code)),
     ) ||
     (e.player === p &&
       e.phase <= 4 &&
@@ -320,12 +376,7 @@ export function deckPolicy(x) {
         ...back,
         ...(e.pending?.activates || []),
         ...(e.pending?.chains || []),
-      ].some(
-        (c) =>
-          !same(c, source) &&
-          diceRollers.has(name(c)) &&
-          name(c) !== "Dice Re-Roll",
-      ));
+      ].some((c) => !same(c, source) && rollsThisPhase(name(c))));
   const dangerousMachineValue = (source) => {
     const remainingOwn = hand.filter(
       (c) => !same(c, source) && !exodiaPieces.has(c.code),
@@ -777,6 +828,16 @@ export function deckPolicy(x) {
     name(f) === (roboDirect() ? "Super Robolady" : "Super Roboyarou")
       ? ROBO_BATTLE_BOOST
       : 0;
+  // The ATK a Fusion gives itself from the Dragons in play (Dark Paladin, Dragon Master Knight).
+  const dragonGain = (f) =>
+    effectsEnabled(p)
+      ? fusionGain(name(f), {
+          own: own.filter(face),
+          enemy: enemy.filter(face),
+          graves: [...grave, ...q(1 - p, L.GRAVE)],
+          isDragon: (x) => race(x) === "Dragon",
+        })
+      : 0;
   // cpu-decks forum review 2026-12-14 (user: Black Luster Soldier's Mystical Sheep #1 is there for the Fusions): King Dragun
   // is made even under a stronger monster, since it Special Summons a Dragon from the hand and shields our Dragons from
   // their targeting (Polymerization with Mystical Sheep #1 and Divine Dragon Ragnarok waited under a 3000 ATK monster).
@@ -790,7 +851,8 @@ export function deckPolicy(x) {
         (a) =>
           a.plan &&
           a.plan.score >= 0 &&
-          (atk(a.c) + weaponBoost(a.c) + roboBoost(a.c) > threat ||
+          (atk(a.c) + weaponBoost(a.c) + roboBoost(a.c) + dragonGain(a.c) >
+            threat ||
             (name(a.c) === "Gatling Dragon" && enemy.length >= 2) ||
             (name(a.c) === "Reaper on the Nightmare" &&
               enemy.length > 0 &&
@@ -1229,8 +1291,15 @@ export function deckPolicy(x) {
       return attackValue > 0 ? 130 + Math.min(20, attackValue / 150) : -1;
     }
     if (cardName === "King of the Swamp") {
+      // cpu-decks forum review Dec 25 (w6, Roboyarou & Robolady, Xaddgx: "AI should not use this card's effect if Fusion Sage
+      // is in the AI's hand or on its side of the field"): Fusion Sage fetches the same Polymerization for no card, and King
+      // of the Swamp then stays a Fusion Substitute material.
+      const sageReady = [...hand, ...back].some(
+        (x) => name(x) === "Fusion Sage",
+      );
       const canSearch =
         card.location === L.HAND &&
+        !sageReady &&
         !has(hand, "Polymerization") &&
         q(p, L.DECK).some((x) => name(x) === "Polymerization");
       // cpu-decks forum review 2026-12-14 (Wattkid deck, Xaddgx: "always activate this card's effect if Polymerization isn't in
@@ -2234,7 +2303,8 @@ export function deckPolicy(x) {
       return chain &&
         e.player !== p &&
         !hand.some((t) => monster(t) && lvl(t) > 4) &&
-        !has(own, "Insect Queen")
+        !has(own, "Insect Queen") &&
+        !ownTributePlan()
         ? 60
         : -1;
     if (cardName === "Light of Intervention")
@@ -2252,7 +2322,10 @@ export function deckPolicy(x) {
         ? 65
         : -1;
     if (cardName === "Spiritual Energy Settle Machine")
+      // Dec 25 (b4e4ef69): not while a Spirit we gave them with Creature Swap returns to our hand at the End Phase. The Machine
+      // stopped that, so they kept our Great Long Nose.
       return handCost(card, 1) &&
+        !enemy.some((t) => t.owner === p && e.spiritReturns?.(t)) &&
         live(own).some((t) => spirit(t) && atk(t) >= 1700)
         ? 55
         : -1;
@@ -2609,14 +2682,26 @@ export function deckPolicy(x) {
         return -1;
       return disappearPick() || threatened(card) ? 90 : -1;
     }
-    if (cardName === "Forgotten Temple of the Deep")
-      return card.location !== L.SZONE
-        ? has(own, "The Legendary Fisherman") || has(back, "Tornado Wall")
-          ? 60
-          : -1
-        : live(own).some((t) => sea(t) && lvl(t) <= 4 && threatened(t))
+    // T1 recheck Dec 26 (Rare Fish): from the hand or Set it was only played with The Legendary Fisherman or Tornado Wall, so
+    // it stayed Set (54 times in 55 duels) and never banished a Fish out of harm's way. A face-down Temple is not "Umi" and
+    // has no banish. It now goes face-up in our Main Phase while a Level 4 or lower Fish, Sea Serpent or Aqua monster is on
+    // our field or in our hand, with no face-up Field Spell of ours yet.
+    if (cardName === "Forgotten Temple of the Deep") {
+      // The board copy: an idle-command card carries no position.
+      if (back.some((x) => same(x, card) && face(x)))
+        return live(own).some((t) => sea(t) && lvl(t) <= 4 && threatened(t))
           ? 100
           : -1;
+      if (has(own, "The Legendary Fisherman") || has(back, "Tornado Wall"))
+        return 60;
+      const ownMain =
+        !chain && e.player === p && (e.phase === 4 || e.phase === 256);
+      return ownMain &&
+        !back.some((x) => x.sequence === 5 && face(x)) &&
+        [...live(own), ...hand].some((t) => monster(t) && sea(t) && lvl(t) <= 4)
+        ? 60
+        : -1;
+    }
     if (cardName === "Aegis of the Ocean Dragon Lord")
       return chain &&
         live(own).some((t) => water(t) && lvl(t) <= 3 && threatened(t))
@@ -2866,7 +2951,15 @@ export function deckPolicy(x) {
       : [];
   };
   const contactEffectTarget = {
-    "XY-Dragon Cannon": () => theirBack.some(face),
+    "XY-Dragon Cannon": () =>
+      theirBack.some(
+        (x) =>
+          face(x) &&
+          removalAffects(null, x, "XY-Dragon Cannon", {
+            destroy: true,
+            targeting: true,
+          }),
+      ),
     "XZ-Tank Cannon": () => theirBack.some((x) => !face(x)),
     "YZ-Tank Dragon": () => enemy.some((x) => !face(x)),
     "XYZ-Dragon Cannon": () => enemyCards.length > 0,
@@ -2935,6 +3028,15 @@ export function deckPolicy(x) {
     if (cardName === "Divine Wrath") {
       if (!chain || e.effect?.player !== 1 - p) return -1;
       const source = enemy.find((x) => face(x) && x.code === e.effect.code);
+      // Flag 720fe1e9 (Dec 27): a discard and the Trap went on Poison Mummy's 500 burn, already destroyed by our attack.
+      const burn = /inflict (\d+) (?:points of )?damage/i.exec(
+        e.cards.get(e.effect.code)?.desc || "",
+      );
+      const beaten =
+        !!((source?.status ?? 0) & STATUS_BATTLE_DESTROYED) &&
+        !!burn &&
+        Number(burn[1]) <= SMALL_BURN &&
+        e.lp[p] > SMALL_BURN;
       // cpu-decks forum review 2026-12-14 (Xaddgx's Van'Dalgyon deck): with Van'Dalgyon in hand and a free zone, negating any
       // monster effect of theirs also Special Summons it (and revives a monster from our GY): worth a discard other than
       // Van'Dalgyon. It passed on Lady Ninja Yae, Mask of Darkness, Masked Dragon and Newdoria with it in hand.
@@ -2945,7 +3047,7 @@ export function deckPolicy(x) {
         handCost(card, 1, (x) => name(x) !== van)
       )
         return 96;
-      return source && value(source) >= 1000 ? 98 : -1;
+      return source && value(source) >= 1000 && !beaten ? 98 : -1;
     }
     // Second Goblin, equipped: turn its Giant Orc back to Attack Position, which the Orc cannot do itself for two turns
     // after attacking. In Main Phase 1 when the Orc can then attack (it goes back to Defense after the Battle Phase), in
@@ -3131,7 +3233,9 @@ export function deckPolicy(x) {
       // Dark Magician Girl with nothing worth destroying (deck trace, 2026-11-06). Breaking even is enough, so the
       // card stays a removal spell (user, 2026-11-06).
       // With nothing to destroy the summon itself must be an upgrade: Dark Magician Girl for Dark Magician Girl only spends cards.
-      const removal = best(enemy) >= 1000 ? best(enemy) : 0;
+      // Dec 25 (86c52125): only a monster it can destroy (Tenacity of the Weak kept their Dragon Zombie).
+      const prey = best(enemy.filter((x) => dimensionDestroys(x))),
+        removal = prey >= 1000 ? prey : 0;
       // flag Dec 20 (0abc407f, 73ea5452): with nothing to destroy, only for a caster that needs a Tribute to come out (Level 5+);
       // a Level 4 Skilled Dark Magician can just be Normal Summoned another turn, so the card is kept for a target.
       return (
@@ -3149,13 +3253,18 @@ export function deckPolicy(x) {
     if (cardName === "Armed Dragon LV5" && !chain) {
       const fodder = hand
         .filter((x) => monster(x) && !exodiaPieces.has(x.code))
-        .sort((a, b) => atk(b) - atk(a))[0];
-      const target =
-        fodder &&
-        live(enemy)
-          .filter((x) => monster(x) && atk(x) <= atk(fodder))
-          .sort((a, b) => value(b) - value(a))[0];
-      return target && value(target) >= 1000 ? 85 : -1;
+        .sort((a, b) => atk(b) - atk(a));
+      const reaches = (x, cost) => cost && monster(x) && atk(x) <= atk(cost);
+      const target = live(enemy)
+        .filter((x) => reaches(x, fodder[0]))
+        .sort((a, b) => value(b) - value(a))[0];
+      if (!target || value(target) < 1000) return -1;
+      // cpu-decks forum review Dec 25 (w1, Johnny Gale, trace0 game 33): with only the Armed Dragon LV7 it levels up into to
+      // send, LV5 destroyed a 1000 ATK Giant Germ. LV7 pays only for a monster worth ARMED_LV5_SENDS_LV7.
+      const onlyLv7 = fodder
+        .filter((x) => reaches(target, x))
+        .every((x) => name(x) === "Armed Dragon LV7");
+      return onlyLv7 && value(target) < ARMED_LV5_SENDS_LV7 ? -1 : 85;
     }
     if (cardName === "Twin-Headed Behemoth")
       return chain && card.location === L.GRAVE && free > 0 ? 90 : -1;
@@ -3376,7 +3485,12 @@ export function deckPolicy(x) {
       const placed =
         card.location === L.SZONE && back.find((x) => same(x, card));
       if (card.location !== L.SZONE || !face(placed || card))
-        return mainPhase && e.lp[p] > 2000 && hand.some(monster) ? 60 : -1;
+        // flag Dec 27b (08481a37): turned face-up with only Level 6 monsters in hand and nothing to Tribute.
+        return mainPhase &&
+          e.lp[p] > 2000 &&
+          hand.some((x) => monster(x) && (lvl(x) <= 4 || own.length > 0))
+          ? 60
+          : -1;
       const summonable = hand.some((x) => monster(x) && lvl(x) <= 4);
       if (chain && incoming && !own.length && summonable && e.lp[p] > 1000)
         return 85;
@@ -3444,8 +3558,15 @@ export function deckPolicy(x) {
           : mainPhase && live(own).some(battleReady))
         ? 72
         : -1;
+    // cpu-decks forum review Dec 25 (w5, Shotaro Akaboshi): one Time Seal a turn; a second skips the same Draw Phase (two
+    // were chained in one End Phase in 3 of 41 losses).
     if (cardName === "Time Seal")
-      return chain && e.player === 1 - p && e.phase === 512 ? 70 : -1;
+      return chain &&
+        e.player === 1 - p &&
+        e.phase === 512 &&
+        !e.activationCounts?.get(`${e.turn}:${p}:${card.code}`)
+        ? 70
+        : -1;
     if (cardName === "Curse of Anubis") {
       if (!ourTurn || e.phase !== 4) return -1;
       const effectMonster = (x) => monster(x) && face(x) && data(x).type & 0x20,
@@ -4632,7 +4753,7 @@ export function deckPolicy(x) {
           : NEVER_TARGET
         : ownCard
           ? NEVER_TARGET
-          : 30000 + value(card);
+          : (dimensionDestroys(card) ? 30000 : 0) + value(card);
     }
     if (effectName === "The Agent of Creation - Venus")
       return ownCard &&

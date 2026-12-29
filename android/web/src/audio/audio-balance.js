@@ -80,6 +80,12 @@ const fetchedInUse = (url) => {
   }
   return false;
 };
+// Notes that `element` plays fetched media, for fetchedInUse.
+function useFetched(element) {
+  if (fetchTracked.has(element)) return;
+  fetchTracked.add(element);
+  fetchedUsers.add(new WeakRef(element));
+}
 // Resolves on canplaythrough, or after LOAD_WAIT_MS (then play() starts as it used to).
 function canPlayThrough(element) {
   return new Promise((resolve, reject) => {
@@ -108,10 +114,7 @@ async function playWhenLoaded(element, entry, start) {
         fetchedInUse,
       );
       if (!current()) return;
-      if (!fetchTracked.has(element)) {
-        fetchTracked.add(element);
-        fetchedUsers.add(new WeakRef(element));
-      }
+      useFetched(element);
       entry.url = url;
       element.src = url;
       element.load();
@@ -124,6 +127,27 @@ async function playWhenLoaded(element, entry, start) {
   if (!current()) return;
   waiting.delete(element);
   return start();
+}
+// Jumps to `seconds` of the loaded song. The Android app sends songs without byte ranges, so the player there can only
+// go back to the start (its seekable part ends at 0); such a song is read into memory once and goes on from there.
+export async function seekMedia(element, seconds) {
+  const { seekable, src } = element;
+  if (seekable.length && seekable.end(seekable.length - 1) >= seconds) {
+    element.currentTime = seconds;
+    return;
+  }
+  const url = await fetchedMediaURL(
+    src,
+    originalPathsKey(new URL(src).pathname),
+    fetchedInUse,
+  );
+  if (element.src !== src) return; // another song has started since
+  const playing = !element.paused;
+  useFetched(element);
+  element.src = url;
+  // Before the song has loaded, currentTime is where it will start.
+  element.currentTime = seconds;
+  if (playing) await element.play();
 }
 // Sound elements set to 0 (by their slider or Master Volume) never start; videos are muted and unaffected.
 if (globalThis.HTMLMediaElement) {

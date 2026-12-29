@@ -66,6 +66,13 @@ NOT_IN_DUEL = frozenset(
         "deal_with_the_devil",  # shop relics (relics_dec24b)
         "take_it_steady",  # victory coins (relics_dec24b)
         "gun",  # an instant win has no place in a PvP Draft (relics_dec24b)
+        "cursed_spin_to_win",  # victory coins (relics_dec25)
+        "cursed_deck_master",  # a card chosen in the campaign (relics_dec26)
+        "cursed_millennium_puzzlebox",  # card pool copies, and the CPU would play a human's match (relics_dec26)
+        "cursed_disposable_cards",  # shop prices and the card pool (relics_dec26)
+        "reprint_order",  # the card pool's randomized cards (relics_dec27)
+        "chimera_cards",  # shop packs (relics_dec27)
+        "cursed_corrupted_ink",  # shop prices and packs (relics_dec27)
     }
 )
 
@@ -81,8 +88,9 @@ def shadow(key: str) -> bool:
     return key in ar.CURSED_IDS or key.startswith("cursed_")
 
 
-def eligible():
+def eligible(online=True):
     """Every relic that changes a duel: no shop/coin relics, removed relics or relics that ask for a campaign choice.
+    `online` False is for Free Duels against the CPU (sandbox.py), which also offer the relics kept out of online matches.
     Shadow relics were included from 2026-11-13 and are left out since 2026-12-23 (shadow); fused relics are not
     offered (user, 2026-11-15: they made matches unfair too fast)."""
     import re
@@ -97,8 +105,7 @@ def eligible():
             or key in ar.CHOICE_RELICS
             or key in relic_fusions.KEYS
             or key in NOT_IN_DUEL
-            or key in PVP_BANNED
-            or shadow(key)
+            or (online and (key in PVP_BANNED or shadow(key)))
             or info.get("tag") == "economy"
         ):
             continue

@@ -1,4 +1,4 @@
-/* Watch CPU duel tournaments (cpu-tournament.js, user Dec 10): size choice, a two-sided portrait bracket with lines on the
+/* Watch CPU duel tournaments (cpu-tournament.js, user Dec 10): the setup page, a two-sided portrait bracket with lines on the
    fire background (embers, vector-backgrounds.js), the duelist picker, the VS intro, win animations and the champion
    screen. Animations move only transform and opacity. */
 .cpu-tournament {
@@ -32,7 +32,7 @@
   color: #ffd35a;
   font-weight: 800;
 }
-/* Tournament buttons and the bracket size choice (4, 8, 16 or 32 duelists). */
+/* Tournament buttons. */
 .t-actions {
   display: flex;
   gap: 8px;
@@ -42,27 +42,169 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
-.t-sizes {
-  margin: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 18px 26px;
+/* The setup page (tournament-setup.js): settings and Start on the left, the first round's duelists on the right; one
+   column on upright phones, where Start stays at the bottom while the line-up scrolls. */
+.t-setup {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 620px);
+  grid-template-rows: 1fr auto auto 1fr;
+  justify-content: center;
+  gap: 0 14px;
+}
+.t-setup-rows,
+.t-lineup {
+  padding: 16px 22px;
   border-radius: 14px;
   background: #08121bcc;
 }
-.t-sizes p {
+.t-setup-rows {
+  grid-area: 2 / 1;
+}
+.t-setup > .t-setup-start {
+  grid-area: 3 / 1;
+  align-self: start;
+  min-height: 52px;
+  margin-top: 12px;
+  font-size: 18px;
+}
+.t-lineup {
+  --face: 88px;
+  grid-area: 2 / 2 / span 2;
+  align-self: start;
+}
+.t-setup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 9px 0;
+}
+.t-setup-row > b {
+  flex: none;
+  font-size: 16px;
+}
+.t-setup-row > span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.t-setup-row button {
+  min-width: 42px;
+  min-height: 40px;
+  padding: 4px 13px;
+  font-size: 15px;
+}
+.t-setup-row button.active {
+  background: var(--ui-accent);
+  border-color: transparent;
+  color: #0b2230;
+  font-weight: 700;
+}
+.t-lineup > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.t-lineup > header > p {
   margin: 0;
-  font-size: 18px;
+  font-size: 13px;
+  color: #bcdff6;
 }
-.t-sizes button {
-  min-width: 220px;
-  font-size: 18px;
-  padding: 12px 18px;
+.t-lineup > header > button {
+  flex: none;
+  min-height: 40px;
 }
-.t-sizes small {
-  opacity: 0.75;
+.t-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.t-lineup[data-size="16"] {
+  --face: 66px;
+}
+.t-lineup[data-size="32"] {
+  --face: 46px;
+}
+.t-lineup[data-size="32"] .t-pairs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.t-pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  background: #ffffff0d;
+}
+.t-pair > b {
+  font-size: 12px;
+  color: #bcdff6;
+}
+@media (max-height: 500px) {
+  .t-setup-rows,
+  .t-lineup {
+    padding: 8px 14px;
+  }
+  .t-setup-row {
+    padding: 4px 0;
+  }
+  .t-setup-row button {
+    padding: 4px 9px;
+    font-size: 13px;
+  }
+  .t-lineup:not([data-size="32"]) {
+    --face: 52px;
+  }
+}
+@media (orientation: portrait) {
+  .t-setup {
+    grid-template-columns: minmax(0, 620px);
+    grid-template-rows: auto auto 1fr;
+    gap: 10px;
+  }
+  .t-setup-rows,
+  .t-lineup {
+    padding: 8px 12px;
+  }
+  .t-setup-rows {
+    grid-area: 1 / 1;
+  }
+  .t-lineup {
+    grid-area: 2 / 1;
+  }
+  .t-lineup[data-size] {
+    --face: clamp(46px, 15.5vw, 88px);
+  }
+  .t-lineup[data-size="32"] .t-pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .t-setup-row {
+    gap: 6px;
+    padding: 6px 0;
+  }
+  .t-setup-row > span {
+    gap: 5px;
+  }
+  .t-setup-row button {
+    min-width: 40px;
+    padding: 4px 7px;
+    font-size: 13px;
+  }
+  .t-setup > .t-setup-start {
+    grid-area: 3 / 1;
+    position: sticky;
+    bottom: 0;
+    align-self: end;
+    z-index: 2;
+    margin: 0;
+  }
 }
 /* The bracket: an SVG of lines (.lit for decided paths, .fresh draws in) under columns of matches per round. */
 .t-bracket {
@@ -681,11 +823,6 @@ button.t-face:hover {
   font-style: normal;
   white-space: nowrap;
 }
-.t-sizes .t-rules {
-  text-align: center;
-  max-width: 260px;
-  font-size: 13px;
-}
 .t-status-score {
   margin-left: 6px;
   padding: 0 6px;
@@ -695,7 +832,7 @@ button.t-face:hover {
   font-variant-numeric: tabular-nums;
 }
 /* Free Duels tournaments (sandbox-setup.js, user Dec 13): the player's own face has a pastel blue ring and a small "You"
-   tag; the note under the size buttons; "You are out" in the status line. */
+   tag; "You are out" in the status line. */
 .t-face.t-you {
   border-color: #bcdff6;
   box-shadow: 0 0 0 2px #bcdff655;
@@ -737,26 +874,11 @@ button.t-face:hover {
 .t-face.lost .t-you-tag {
   opacity: 0.6;
 }
-.t-sizes .t-player-note {
-  max-width: 260px;
-  font-size: 13px;
-  text-align: center;
-  color: #bcdff6;
-  opacity: 0.9;
-}
 .t-status .t-out {
   font-weight: 700;
   color: #fff;
 }
-/* Tag tournaments (Dec 14): the size screen's Tag Duel switch, a team's two portraits side by side, the picker's seat switch. */
-.t-sizes .t-tag-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  font-size: 16px;
-  padding: 8px 16px;
-}
+/* Tag tournaments (Dec 14): a team's two portraits side by side, the picker's seat switch. */
 .t-team {
   display: flex;
   width: 100%;
@@ -1114,7 +1236,8 @@ button.t-face:hover {
     right: 5px;
     z-index: 1;
   }
-  .selection-dialog > .prompt:not(:has(> .prompt-card, > .prompt-relic)) > h3 {
+  .selection-dialog > .prompt:not(:has(> .prompt-card, > .prompt-relic)) > h3,
+  .selection-dialog > .prompt:not(:has(> .prompt-relic)) > .pick-heading {
     padding-right: 80px;
   }
   :is(.prompt, .field-selection-panel) .prompt-relic {

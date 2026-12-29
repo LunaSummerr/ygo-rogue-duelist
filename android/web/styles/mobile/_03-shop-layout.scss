@@ -59,6 +59,20 @@
 .choices button:has(.choice-art) {
   min-width: 100px;
 }
+/* The relic that gives a way to Special Summon, beside its name on the button. */
+.choices button img[data-relic-icon] {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+/* A pile card's own buttons (Special Summon, Activate) in its card window. */
+.inspect-pile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
 .chain-control {
   position: relative;
   touch-action: manipulation;
@@ -138,10 +152,6 @@ footer {
   gap: 8px;
   align-items: center;
   justify-content: center;
-}
-.collection-nav input {
-  min-width: 100px;
-  max-width: 30%;
 }
 .collection-nav {
   flex-wrap: wrap;

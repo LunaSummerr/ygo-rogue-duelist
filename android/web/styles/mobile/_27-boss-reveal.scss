@@ -286,11 +286,32 @@
   padding: 0;
 }
 .fusion-material li {
+  font-size: 14px;
+  color: #eef3f0;
+}
+/* A piece opens to its effect (fusionMaterialMarkup, user 2026-12-28). */
+.fusion-material summary {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
-  color: #eef3f0;
+  cursor: pointer;
+  list-style: none;
+}
+.fusion-material summary::-webkit-details-marker {
+  display: none;
+}
+.fusion-material summary::after {
+  content: "\25be";
+  margin-inline-start: auto;
+  color: #bcdff6;
+}
+.fusion-material [open] > summary::after {
+  content: "\25b4";
+}
+.fusion-material details p {
+  margin: 4px 0 2px;
+  font-size: 13px;
+  line-height: 1.35;
 }
 .fusion-material li img {
   width: 34px;

@@ -406,7 +406,7 @@
  },
  {
   "term": "coin toss / heads / tails",
-  "translation": "yazı tura / yazı / tura",
+  "translation": "yazı tura / tura / yazı",
   "evidence": ""
  },
  {
@@ -560,7 +560,7 @@
   "evidence": ""
  },
  {
-  "term": "Flag behaviour",
+  "term": "Send a Flag",
   "translation": "Sorun bildir",
   "evidence": ""
  },

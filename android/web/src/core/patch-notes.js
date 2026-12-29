@@ -5,7 +5,6 @@
 // first one added to the game (v0.2.36). Fragments are already in the player's language, so i18n.js skips them.
 import { currentLanguage } from "./i18n.js";
 import { replayVersion } from "../generated/replay-version.js";
-import { surveyBanner50k } from "../survey/survey-50k.js";
 import {
   surveyBanner150k,
   maybeShowSurvey150k,
@@ -66,8 +65,9 @@ async function show(dialog, entries, title, onClosed = null) {
   const notes = (html) => `<div class="patch-notes" data-no-i18n>${html}</div>`;
   // The 150K Christmas poll card (survey-150k.js) sits at the very top, above the newest notes, until it is sent (user,
   // 2026-12-10, for the 50K survey: "put the survey at the top of the patchnotes thing, not under the latest patchnotes
-  // image"); the 50K survey's results card follows it. Both are translated, so Arabic gets them too.
-  const top = surveyBanner150k() + surveyBanner50k();
+  // image"). It is translated, so Arabic gets it too. The 50K survey's results card (Higher or Lower) was removed on
+  // 2026-12-25 (user: "remove the 50K players minigame and results thing from the popup").
+  const top = surveyBanner150k();
   dialog(
     title,
     parts.length

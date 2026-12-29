@@ -1,5 +1,5 @@
 {
-  "note": "House rules: cards always treated as an archetype's card, like Summoned Skull and \"Archfiend\" (user, 2026-11-19: Dark Sage is a \"Dark Magician\" card). campaign_expansion.install adds the setcodes and the English line after the card's text, tools/build_android.py adds the setcodes to engine-data.json, and tools/i18n/build_bundles.py adds the translated line. The card's script is unchanged. User, 2026-12-25: Nin-Ken Dog, D.D. Assailant, Dark Assailant, Night Assailant and Ansatsu are \"Ninja\" cards.",
+  "note": "House rules: cards always treated as an archetype's card, like Summoned Skull and \"Archfiend\" (user, 2026-11-19: Dark Sage is a \"Dark Magician\" card). campaign_expansion.install adds the setcodes and the English line after the card's text, tools/build_android.py adds the setcodes to engine-data.json, and tools/i18n/build_bundles.py adds the translated line. The card's script is unchanged. User, 2026-12-25: Nin-Ken Dog, D.D. Assailant, Dark Assailant, Night Assailant and Ansatsu are \"Ninja\" cards. User, 2026-12-28: Sky Scout (first printed as Harpie's Brother) is a \"Harpie\" card.",
   "cards": {
     "92377303": {
       "name": "Dark Sage",
@@ -108,6 +108,24 @@
       "zh-tw": "（這張卡也當作「忍者」卡使用。）",
       "tr": "(Bu kart her zaman \"Ninja\" kartı olarak sayılır.)",
       "id": "(Kartu ini selalu diperlakukan sebagai kartu \"Ninja\".)"
+    },
+    "30532390": {
+      "name": "Sky Scout",
+      "setcodes": [
+        "0x64"
+      ],
+      "en": "(This card is always treated as a \"Harpie\" card.)",
+      "de": "(Diese Karte wird immer als „Harpyie“-Karte behandelt.)",
+      "es": "(Esta carta se trata siempre como una carta \"Arpía\".)",
+      "fr": "(Cette carte est toujours traitée comme carte \"Harpie\".)",
+      "it": "(Questa carta è sempre considerata come una carta \"Arpia\".)",
+      "pt": "(Este card é sempre tratado como um card \"Harpia\".)",
+      "ja": "（このカードは「ハーピィ」カードとしても扱う。）",
+      "ko": "(이 카드는 \"해피\" 카드로도 취급한다.)",
+      "zh": "（这张卡也当作「鹰身」卡使用。）",
+      "zh-tw": "（這張卡也當作「鷹身」卡使用。）",
+      "tr": "(Bu kart her zaman \"Harpy\" kartı olarak sayılır.)",
+      "id": "(Kartu ini selalu diperlakukan sebagai kartu \"Harpie\".)"
     }
   }
 }

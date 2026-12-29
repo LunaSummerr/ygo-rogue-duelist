@@ -28,6 +28,7 @@ import { QUEUE_MODES } from "./queue.mjs";
 // wrangler.jsonc switch it; without them overCap is always false.
 export { RequestMeter } from "./meter.mjs";
 import { overCap } from "./meter.mjs";
+import { backupRoute } from "./backup.mjs";
 import { Registry, placeOf } from "./registry.mjs";
 import { adminRoute } from "./admin.mjs";
 import {
@@ -164,7 +165,7 @@ async function route(request, env) {
     return adminRoute(request, env);
   // Backups and progress codes carry their own auth inside the object (backup.mjs / progress.mjs).
   if (path.startsWith("/backup/") && request.method === "POST")
-    return env.BACKUP.get(env.BACKUP.idFromName("backups-v1")).fetch(request);
+    return backupRoute(request, env);
   if (path.startsWith("/progress/") && request.method === "POST")
     return env.PROGRESS.get(env.PROGRESS.idFromName("progress-v1")).fetch(
       request,

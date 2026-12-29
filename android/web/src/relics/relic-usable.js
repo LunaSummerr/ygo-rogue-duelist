@@ -16,9 +16,13 @@
 // checks them against the Python and runs them in the real core.
 // Imported by mobile.js (the duel relic bar).
 
+// Tainted Goddess Blessing's own effect description, "Activate: Tainted Goddess Blessing" (relics_dec9b.TAINTED_GODDESS_DESC,
+// a system string of data/randomizer/prompt-strings.json).
+export const TAINTED_GODDESS_DESC = 1960009001;
 // Effect description -> the relics that register an activated effect with it.
 export const RELIC_EFFECT_DESCRIPTIONS = {
-  1150: ["maelstrom", "tainted_goddess_blessing"], // relics_dec9.maelstrom: 3 WATER monsters return an opponent's card; relics_dec9b Tainted Goddess Blessing
+  1150: ["maelstrom"], // relics_dec9.maelstrom: 3 WATER monsters return an opponent's card
+  [TAINTED_GODDESS_DESC]: ["tainted_goddess_blessing"], // relics_dec9b Tainted Goddess Blessing
   1110: ["mimicry", "perfect_adaptation"], // variant_relics.gy_copy_ignition: Reptile copies a GY monster
   1117: ["jin_trio", "ultimate_gate_combination"], // approved_relic_effects.jin_trio: the Quick Effect negate
   1120: ["jin_trio", "ultimate_gate_combination"], // approved_relic_effects.jin_trio: Special Summon Gate Guardian

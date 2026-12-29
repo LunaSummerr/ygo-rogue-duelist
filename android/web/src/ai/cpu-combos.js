@@ -393,18 +393,28 @@ export function comboPlanner(x) {
       }
       if (!steps || power(top) <= power(monster) + 300) continue;
       const onField = monster.location === L.MZONE,
-        start = onField
-          ? face(monster)
-            ? useStep("Level Up!")
-            : flipStep(monster)
-          : summonStep(name(monster));
+        paid = onField ? [] : cheapest().slice(0, tributes(monster));
+      // cpu-decks forum review Dec 25 (w1, Bob McGuire, trace0 game 18 turn 7): a Ritual-Summoned Black Luster Soldier (3000)
+      // was Tributed for Horus LV6 to reach a 3000 LV8, because the Black Pendant in hand counted on the LV8 only. The top
+      // level must beat the Tributes without the Equip Spells in hand, which could go on the Tribute just as well.
+      if (
+        paid.length &&
+        projectedAttack(asSummoned(top), { equips: false }) <=
+          paid.reduce((sum, c) => sum + Math.max(0, atk(c)), 0)
+      )
+        continue;
+      const start = onField
+        ? face(monster)
+          ? useStep("Level Up!")
+          : flipStep(monster)
+        : summonStep(name(monster));
       if (start)
         lines.push({
           id: "level-up",
           start,
           payoff: [top],
           normal: start.kind === "summon",
-          lost: onField ? [monster] : cheapest().slice(0, tributes(monster)),
+          lost: onField ? [monster] : paid,
         });
     }
     return lines;
@@ -628,13 +638,11 @@ export function comboPlanner(x) {
         // The bodies are out: Tribute them now, unless better ones would be paid.
         const paid = cheapest().slice(0, need),
           start = summonStep(name(card));
-        if (
-          start &&
-          paid.every(
-            (y) =>
-              name(y) === "Gilasaurus" || (race(y) === "Beast" && lvl(y) <= 3),
-          )
-        )
+        const fodderPaid = paid.every(
+          (y) =>
+            name(y) === "Gilasaurus" || (race(y) === "Beast" && lvl(y) <= 3),
+        );
+        if (start && fodderPaid)
           lines.push({
             id: "fodder",
             start,
@@ -643,7 +651,9 @@ export function comboPlanner(x) {
             tribute: true,
             lost: paid,
           });
-        continue;
+        // cpu-decks forum review Dec 25 (w2, Old Man Dentures): when real monsters would be paid, a face-up Rescue Cat's
+        // two Beasts pay instead (the line below). Before, a flipped Cat beside Mad Dog of Darkness found no line at all.
+        if (fodderPaid || !catBodies) continue;
       }
       if (
         need > own.length + gilaBody + catBodies ||

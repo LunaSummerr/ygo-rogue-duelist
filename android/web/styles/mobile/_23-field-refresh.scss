@@ -116,6 +116,10 @@
 .run-card-share .run-card-status {
   flex-basis: 100%;
 }
+/* Copy image and Download: one item of the box, so the end screen can move them together. */
+.run-card-actions {
+  display: contents;
+}
 .run-card-copy {
   display: inline-flex;
   align-items: center;

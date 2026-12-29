@@ -3,7 +3,13 @@
 // first: the client needs the synced data in android/web/public.
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 5173;
+const DEV_PORT = 5173;
+// YGO_WEB_DIR: a built web game (tools/build_pwa.py --output) to test instead of the dev server, served as plain files
+// like players get it (tools/mod_compat_check.py: mods find the game's modules in the built chunks). Its own port, so a
+// dev server already running is never reused for it.
+const BUILT = process.env.YGO_WEB_DIR;
+const BUILT_PORT = 5174;
+const PORT = BUILT ? BUILT_PORT : DEV_PORT;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -21,11 +27,26 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}/`,
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: `npx vite --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}/`,
-    reuseExistingServer: true,
-    timeout: 60_000,
-  },
+  // The installed Edge, like tools/patch_notes.py: no separate Playwright browser download is needed.
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"], channel: "msedge" },
+    },
+  ],
+  webServer: BUILT
+    ? {
+        // Vite's preview server: correct types for .mjs (Pyodide), which a plain file server sends as text.
+        command: `"${process.execPath}" node_modules/vite/bin/vite.js preview --outDir "${BUILT}" --port ${PORT} --strictPort`,
+        url: `http://localhost:${PORT}/`,
+        reuseExistingServer: false,
+        timeout: 60_000,
+      }
+    : {
+        // The Node that runs Playwright also runs Vite: `npx` would pick whatever node is first on PATH, which can be too old.
+        command: `"${process.execPath}" node_modules/vite/bin/vite.js --port ${PORT} --strictPort`,
+        url: `http://localhost:${PORT}/`,
+        reuseExistingServer: true,
+        timeout: 180_000, // a cold Vite start on a busy disk
+      },
 });

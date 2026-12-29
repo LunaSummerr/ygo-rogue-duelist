@@ -13,8 +13,10 @@ import {
 } from "./lib/mod-format.js";
 import { refreshTokens } from "./tokens.js";
 import {
+  addedToCard,
+  allChanges,
   cardArchetypes,
-  ownArchetypes,
+  customArchetypes,
   nearArchetypes,
   parseArchetypeCode,
   archetypeCodeProblem,
@@ -69,6 +71,8 @@ export const LANGUAGES = [
   "zh",
   "tr",
   "id",
+  "zh-tw",
+  "ar",
 ];
 // The game's languages plus the ones this mod adds (i18n/<code>.json with "language": {"name", "locale", "flag"}).
 export const modLanguages = () =>
@@ -763,11 +767,14 @@ export function check(game) {
   }
   // Two of the mod's own archetypes with one set code would be one archetype in the game.
   {
-    const own = ownArchetypes(),
-      twice = own.filter((x, i) => own.findIndex((y) => y[0] === x[0]) !== i);
-    for (const [code, name] of twice)
+    const all = customArchetypes(),
+      twice = all.filter((x, i) => {
+        const first = all.findIndex((y) => y.code === x.code);
+        return first !== i && !all[first].mod; // two required mods' clash is not this mod's to fix
+      });
+    for (const { code, name, mod } of twice)
       err(
-        `The archetypes "${own.find((y) => y[0] === code)[1]}" and "${name}" get the same set code (0x${code.toString(16)}): give one of them a set code of its own (Archetypes → New archetype… with its name), or rename it.`,
+        `The archetypes "${all.find((y) => y.code === code).name}" and "${name}"${mod ? ` (of "${mod}")` : ""} get the same set code (0x${code.toString(16)}): give one of them a set code of its own (Archetypes → New archetype… with its name), or rename it.`,
       );
     // Set codes the mod gives its archetypes (user, Dec 14): the game refuses these and uses the name-made code instead.
     for (const entry of Array.isArray(
@@ -791,6 +798,11 @@ export function check(game) {
         );
     }
   }
+  for (const [id, change] of allChanges())
+    for (const { name } of addedToCard(id, change).left)
+      warn(
+        `Game card ${id} (${game.cards.find((c) => c[0] === Number(id))?.[1] || "?"}) is in 4 archetypes already, the most a card can have: "${name}" is left out.`,
+      );
   const packs = project.files["packs.json"] || {},
     packIds = new Set(game.packs.map((p) => p.id));
   for (const p of packs.add || []) {
@@ -990,10 +1002,14 @@ export function check(game) {
   // Block keys that cannot be used in an always-active effect.
   const LIMITS = ["once_per_turn", "once_per_duel", "chance"];
   // Errors for an always-active block effect that uses an action or a limit it cannot have.
+  const blockWords = (key) =>
+    String(
+      (game.relicBlocks.do || []).find((x) => x.key === key)?.text || key,
+    ).replace(/\{(\w+)\}/g, "…");
   const alwaysCheck = (who, e) => {
     for (const b of alwaysOnAfterMoment([e], game.relicBlocks.continuousOnly))
       err(
-        `${who}: "${String((game.relicBlocks.do || []).find((x) => x.key === b.k)?.text || b.k).replace(/\{(\w+)\}/g, "…")}" is always active, so it cannot follow a "when" block: take the "when" block away (the effect then applies while you own it), or write this effect in Lua.`,
+        `${who}: "${blockWords(b.k)}" is always active, so it cannot follow a "when" block: take the "when" block away (the effect then applies while you own it), or write this effect in Lua.`,
       );
     if (e.when?.k && e.when.k !== "always") return;
     const bad = (e.do || []).find(
@@ -1095,8 +1111,23 @@ export function check(game) {
       if (!e.do?.length && !procedure)
         err(`Relic ${r.key}: a block effect has no action.`);
       // Summon procedures (mod_relic_blocks.check): costs go with them only, "it" blocks need a summoned monster, card names exist.
-      if (!procedure && (e.if || []).some((b) => b.k?.startsWith("cost_")))
-        err(`Relic ${r.key}: costs only go with "You can Special Summon".`);
+      const isCost = (b) =>
+        b.k?.startsWith("cost_") ||
+        (game.relicBlocks.cardCosts || []).includes(
+          String(b.k).replace(/^c:/, ""),
+        );
+      if (
+        !procedure &&
+        (e.if || []).some(isCost) &&
+        !e.if.some((b) => b.k === "you_choose")
+      )
+        err(
+          `Relic ${r.key}: costs go with "You can Special Summon", or with "if you choose to".`,
+        );
+      if (procedure && (e.if || []).some((b) => isCost(b) && /^c:/.test(b.k)))
+        err(
+          `Relic ${r.key}: "You can Special Summon" takes only the relic costs, not a card's.`,
+        );
       // "It" is the monster of the moment: summoned, attacking or attacked, in a battle, or one that left the field (Dec 12).
       const itWhens = game.relicBlocks.itWhens || [
         "summon",
@@ -1136,12 +1167,12 @@ export function check(game) {
       for (const b of [e.when, ...(e.if || [])])
         if (b && "card" in b && !names.has(b.card))
           err(`Relic ${r.key}: no card is named "${b.card}".`);
-      // Card blocks in a relic ("c:<key>", mod_relic_blocks.card_blocks) are in cardActs / cardConds, and never a moment.
+      // Card blocks in a relic ("c:<key>", mod_relic_blocks.card_blocks) are in cardActs / cardConds, or cardWhens.
       const cardOk = (part, k) =>
         String(k || "").startsWith("c:") &&
         (
           game.relicBlocks[
-            part === "do" ? "cardActs" : part === "if" ? "cardConds" : "none"
+            { do: "cardActs", if: "cardConds", when: "cardWhens" }[part]
           ] || []
         ).includes(k.slice(2));
       for (const [part, list] of [
@@ -1156,6 +1187,17 @@ export function check(game) {
           )
             err(`Relic ${r.key}: "${b.k}" is not a relic ${part} block.`);
       alwaysCheck(`Relic ${r.key}`, e);
+      // Coins, run LP and shop blocks after a duel moment: the game refuses the mod (mod_relic_blocks.normalize).
+      if (
+        e.when?.k &&
+        e.when.k !== "always" &&
+        !game.relicBlocks.campaignWhens.includes(e.when.k)
+      )
+        for (const b of e.do || [])
+          if (game.relicBlocks.campaignActions.includes(b.k))
+            err(
+              `Relic ${r.key}: "${blockWords(b.k)}" only works outside the duel. Use a "when" block such as "After you win a duel", "When you get this relic" or "When a shop opens".`,
+            );
     }
   }
   for (const c of (project.files["characters.json"] || {}).add || []) {

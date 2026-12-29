@@ -372,6 +372,9 @@
       "Gil Garth",
       "Legendary Fiend",
       "Viser Des"
+    ],
+    "rare": [
+      "Obelisk the Tormentor"
     ]
   },
   "Tea Gardner": {
@@ -457,7 +460,13 @@
       "Mystic Tomato",
       "Giant Germ",
       "Nimble Momonga",
-      "Mausoleum of the Emperor"
+      "Mausoleum of the Emperor",
+      "Labyrinth Tank"
+    ]
+  },
+  "Dartz": {
+    "rare": [
+      "Dark Ruler Ha Des"
     ]
   }
 }

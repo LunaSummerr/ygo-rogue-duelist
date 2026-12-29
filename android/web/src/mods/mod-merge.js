@@ -318,6 +318,15 @@ export function modArchetypes(mods, problems = []) {
           !ARCHETYPE_CODES.has(String(archetype).trim().toLowerCase())
         )
           add(archetype, mod);
+    for (const change of Object.values(file.change || {}))
+      for (const archetype of Array.isArray(change?.archetypes)
+        ? change.archetypes
+        : [])
+        if (
+          !isCode(archetype) &&
+          !ARCHETYPE_CODES.has(String(archetype).trim().toLowerCase())
+        )
+          add(archetype, mod);
     // a mod's own subtype is an archetype of its name (cardSubtype above)
     for (const card of file.add || []) {
       const s = customSubtype(card);
@@ -344,6 +353,76 @@ export function ownArchetypeCode(name, own = []) {
     own.find(([, n]) => n.toLowerCase() === key)?.[0] ?? archetypeCode(name)
   );
 }
+// Archetypes added to cards that exist already, real cards of the game above all (user, Dec 26: "also allow real cards
+// from the game to be given a custom archetype code on top of their existing one"; a mod's "The Wicked" with the game's
+// The Wicked Worm Beast): cards/cards.json "change": {"6285791": {"archetypes": ["The Wicked"]}}, names or set codes.
+// Map(card ID -> [{mod, code, name}]) over all mods, in load order: several mods can add to one card.
+export function addedArchetypes(
+  mods,
+  problems = [],
+  own = modArchetypes(mods),
+) {
+  const out = new Map(),
+    names = new Map([...own, ...EDOPRO_NAMES].reverse());
+  for (const mod of mods)
+    for (const [id, change] of Object.entries(
+      readJSON(mod.files, "cards/cards.json")?.change || {},
+    ))
+      for (const picked of Array.isArray(change?.archetypes)
+        ? change.archetypes
+        : []) {
+        const code = isCode(picked)
+          ? parseArchetypeCode(picked)
+          : String(picked ?? "").trim() && ownArchetypeCode(picked, own);
+        if (!code) {
+          problems.push(
+            `${mod.manifest?.name || mod.id}: card ${id}: ${JSON.stringify(picked)} is not an archetype.`,
+          );
+          continue;
+        }
+        const list = out.get(Number(id)) || [];
+        list.push({ mod, code, name: names.get(code) || hex(code) });
+        out.set(Number(id), list);
+      }
+  return out;
+}
+// A card's set codes with the added archetypes after its own: {codes, joined, left}. One the card is in already (a
+// "HERO" for an "Elemental HERO") takes no place; `left` did not fit in the 4 a card keeps.
+export function joinArchetypes(setcodes, added) {
+  const codes = [...(setcodes || [])].map(Number),
+    joined = [],
+    left = [];
+  for (const entry of added) {
+    if (codes.some((code) => inSet(entry.code, code))) continue;
+    if (codes.length < MAX_SETCODES) {
+      codes.push(entry.code);
+      joined.push(entry);
+    } else left.push(entry);
+  }
+  return { codes, joined, left };
+}
+// A card (content.json, data/*-cards.json) in its added archetypes. "added_archetypes" holds their names, for the line
+// the inspect window shows (card-inspection.js addedArchetypeLines).
+function withAddedArchetypes(card, added) {
+  const { codes, joined } = joinArchetypes(card.data?.setcodes, added);
+  return joined.length
+    ? {
+        ...card,
+        data: { ...card.data, setcodes: codes },
+        added_archetypes: joined.map((entry) => entry.name),
+      }
+    : card;
+}
+// A list of cards with every added archetype in it.
+const joinAll = (cards, added) =>
+  added.size
+    ? cards.map((card) => {
+        const list = added.get(Number(card.id));
+        return list ? withAddedArchetypes(card, list) : card;
+      })
+    : cards;
+// What a changed card's own fields become: its "archetypes" are added, not written over (addedArchetypes above).
+const changedFields = ({ archetypes, ...fields }) => fields;
 // True when `code` is `base` or one of its sub-archetypes.
 const inSet = (base, code) =>
   (code & SETCODE_BASE_MASK) === (base & SETCODE_BASE_MASK) &&
@@ -353,16 +432,18 @@ const BY_NAME = ARCHETYPES.filter((entry) => entry[2]).map(([code, name]) => [
   code,
   name,
 ]);
+// The set codes of the archetypes a card lists.
+const pickedCodes = (card, own) =>
+  (Array.isArray(card?.archetypes) ? card.archetypes : []).map((archetype) =>
+    isCode(archetype) ? Number(archetype) : ownArchetypeCode(archetype, own),
+  );
 // A card's set codes: its engine data's, the archetypes it lists, then those its name says (longest name first). A base
 // archetype goes when one of its sub-archetypes is there ("Elemental HERO" is a "HERO"). At most 4, as EDOPro keeps.
 export function cardSetcodes(card, own = []) {
   const codes = (card.data?.setcodes || []).map(Number),
     sub = customSubtype(card);
   if (sub) codes.unshift(ownArchetypeCode(sub, own));
-  for (const archetype of Array.isArray(card.archetypes) ? card.archetypes : [])
-    codes.push(
-      isCode(archetype) ? Number(archetype) : ownArchetypeCode(archetype, own),
-    );
+  codes.push(...pickedCodes(card, own));
   if (card.archetypes_by_name !== false)
     codes.push(
       ...[...BY_NAME, ...own]
@@ -464,16 +545,29 @@ export function normalizeCard(input, own = []) {
 }
 
 // Every card the mods add or change, in load order: {added: [{mod, raw, card, placement}], changed: [{mod, id, change}]}.
+// Two mods adding the same card ID both load: the card of the mod later in the load order wins, where the earlier one's
+// stood, and the packs and decks both name keep it (user, 2026-12-27, item 24; "Anime level god cards" + "Rogue
+// Duelist Expanded" used to refuse the later mod).
 export function modCards(mods, problems = []) {
   const added = [],
     changed = [],
-    own = modArchetypes(mods, problems);
+    own = modArchetypes(mods, problems),
+    addedAt = new Map();
   for (const mod of mods) {
     const file = readJSON(mod.files, "cards/cards.json");
     if (!file) continue;
     for (const raw of file.add || []) {
       try {
-        added.push({ mod, raw, ...normalizeCard(raw, own) });
+        const entry = { mod, raw, ...normalizeCard(raw, own) },
+          at = addedAt.get(entry.card.id);
+        if (at === undefined) {
+          addedAt.set(entry.card.id, added.length);
+          added.push(entry);
+        } else
+          added[at] = {
+            ...entry,
+            placement: joinPlacements(added[at].placement, entry.placement),
+          };
       } catch (error) {
         problems.push(`${mod.manifest.name}: ${error.message}`);
       }
@@ -482,6 +576,19 @@ export function modCards(mods, problems = []) {
       changed.push({ mod, id: Number(id), change });
   }
   return { added, changed };
+}
+// Both mods' packs and opponent decks for a card two mods add: the earlier mod's first, each entry once.
+function joinPlacements(earlier, later) {
+  const joined = { ...earlier, ...later };
+  for (const key of PLACEMENT)
+    if (Array.isArray(earlier[key]) && Array.isArray(later[key])) {
+      const seen = new Set(later[key].map((entry) => JSON.stringify(entry)));
+      joined[key] = [
+        ...earlier[key].filter((entry) => !seen.has(JSON.stringify(entry))),
+        ...later[key],
+      ];
+    }
+  return joined;
 }
 // The cards made from effect blocks (code-free): Python writes their script and text at start (mod_hooks.py).
 // Also Fusion Monsters with Fusion Materials, Ritual Spells that name their monster and Ritual Monsters (mod_hooks.card_frame),
@@ -720,13 +827,19 @@ export function patchCampaign(
     edit("data/custom-cards.json", (cards) =>
       applyPatch(cards, { add: pooled.map((entry) => entry.card) }),
     );
-  for (const { id, change } of changed) {
-    const { data, ...fields } = change;
+  // All of a file's changes in one go: a mod can put an archetype on hundreds of cards.
+  if (changed.length) {
+    const joining = addedArchetypes(mods);
     for (const name of ["data/era-cards.json", "data/custom-cards.json"])
       edit(name, (cards) =>
-        applyPatch(cards, {
-          change: { [id]: { ...fields, ...(data ? { data } : {}) } },
-        }),
+        joinAll(
+          changed.reduce(
+            (list, { id, change }) =>
+              applyPatch(list, { change: { [id]: changedFields(change) } }),
+            cards,
+          ),
+          joining,
+        ),
       );
   }
   // Card placement: packs and opponent decks named on the card.
@@ -1021,6 +1134,8 @@ export function withModArchetypes(list, mods) {
         code,
         (monsters.get(code) || 0) + (card.data.type & TYPE_MONSTER ? 1 : 0),
       );
+  for (const list of addedArchetypes(mods, [], own).values())
+    for (const { code } of list) if (!monsters.has(code)) monsters.set(code, 0);
   const codes = [
     ...new Set([...own.map((entry) => entry[0]), ...monsters.keys()]),
   ].filter((code) => !have.has(code) && names.has(code));
@@ -1166,6 +1281,20 @@ export function mergeShopLooks(list) {
   looks.hide = [...new Set(looks.hide)];
   return looks;
 }
+// The Mods window's lines for added archetypes that do nothing: the card has no room left, or the game has no such card.
+function noteLeftOut(cards, joining, problems) {
+  const byId = new Map(cards.map((card) => [Number(card.id), card]));
+  for (const [id, added] of joining) {
+    const card = byId.get(id);
+    const lost = card ? joinArchetypes(card.data?.setcodes, added).left : added;
+    for (const { mod, name } of lost)
+      problems.push(
+        card
+          ? `${mod.manifest?.name || mod.id}: "${card.name}" is in ${MAX_SETCODES} archetypes already (EDOPro's limit), so "${name}" is left out.`
+          : `${mod.manifest?.name || mod.id}: card ${id} is not in the game, so it is not in "${name}".`,
+      );
+  }
+}
 // Applies mod cards, tokens, starter decks, shop looks, sleeves and music to content.json; `cardArt` = ids of cards with a picture in the mod.
 export function patchContent(
   content,
@@ -1198,8 +1327,23 @@ export function patchContent(
   const tokens = fresh.filter(isToken);
   if (tokens.length)
     content.tokenCards = [...(content.tokenCards || []), ...tokens];
-  for (const { id, change } of changed)
-    content.cards = applyPatch(content.cards, { change: { [id]: change } });
+  // "mod_changed" marks a game card with a new text: its own Chain sometimes moments no longer fit (chain-moments.js).
+  for (const { id, change } of changed) {
+    const fields = changedFields(change);
+    if ("desc" in fields) fields.mod_changed = true;
+    content.cards = applyPatch(content.cards, { change: { [id]: fields } });
+  }
+  const joining = addedArchetypes(mods, problems);
+  if (joining.size) {
+    noteLeftOut(
+      [...content.cards, ...(content.tokenCards || [])],
+      joining,
+      problems,
+    );
+    content.cards = joinAll(content.cards, joining);
+    if (content.tokenCards)
+      content.tokenCards = joinAll(content.tokenCards, joining);
+  }
   if (content.preconstructedDecks)
     content.preconstructedDecks = starterDecks(
       content.preconstructedDecks,
@@ -1274,7 +1418,8 @@ export async function officialCardExtras(ids, loadIndex, loadBucket) {
 const OFFICIAL_KEYS = ["type", "setcodes", "alias"];
 // Adds the mods' card data to the engine data (data[id]), plus CPU hints.
 export function patchEngineData(data, mods) {
-  const { added, changed } = modCards(mods);
+  const { added, changed } = modCards(mods),
+    own = modArchetypes(mods);
   for (const { card, raw } of added) {
     const official = data[String(card.id)];
     // The Type bits only when the card stays a Monster, Spell or Trap as the mod wrote it.
@@ -1290,11 +1435,26 @@ export function patchEngineData(data, mods) {
         ? {
             ...card.data,
             ...Object.fromEntries(keys.map((key) => [key, official[key]])),
+            // the archetypes the mod picks for it come after the official ones
+            ...("setcodes" in official
+              ? {
+                  setcodes: joinArchetypes(
+                    official.setcodes,
+                    pickedCodes(raw, own).map((code) => ({ code })),
+                  ).codes,
+                }
+              : {}),
           }
         : card.data;
   }
   for (const { id, change } of changed)
     if (change.data && data[id]) data[id] = { ...data[id], ...change.data };
+  for (const [id, list] of addedArchetypes(mods, [], own))
+    if (data[id])
+      data[id] = {
+        ...data[id],
+        setcodes: joinArchetypes(data[id].setcodes, list).codes,
+      };
   // CPU hints (cpu.json, mod-cpu.js): on each card's duel data as data[id].cpu.
   attachCpuHints(data, mods);
   return data;
@@ -1352,4 +1512,20 @@ export function patchLanguage(bundle, lang, mods) {
     if (add.cards) bundle.cards = { ...(bundle.cards || {}), ...add.cards };
   }
   return bundle;
+}
+// The mods' relic translations (i18n/<lang>.json "relics": {"<key>": [name, text]}) as {English: translation}. artifacts:
+// the campaign's relics, {key: [name, price, text]}, whose texts it may have written from blocks.
+export function relicTranslations(mods, lang, artifacts) {
+  const out = {};
+  for (const mod of mods) {
+    const relics = readJSON(mod.files, `i18n/${lang}.json`)?.relics;
+    for (const [key, row] of Object.entries(relics || {})) {
+      const relic = artifacts?.[key];
+      if (!relic || !Array.isArray(row)) continue;
+      const [name, , text] = relic;
+      if (name && row[0]) out[name] = String(row[0]);
+      if (text && row[1]) out[text] = String(row[1]);
+    }
+  }
+  return out;
 }

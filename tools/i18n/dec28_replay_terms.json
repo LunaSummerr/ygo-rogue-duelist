@@ -1,0 +1,122 @@
+{
+ "ar": {
+  "Share replay": "مشاركة الإعادة",
+  "Open a replay file": "فتح ملف إعادة",
+  "The last 100 duels on this device.": "آخر 100 مبارزة على هذا الجهاز.",
+  "No replays yet": "لا توجد إعادات بعد",
+  "Replay download started.": "بدأ تنزيل الإعادة.",
+  "This file is not a replay from this game.": "هذا الملف ليس إعادة من هذه اللعبة.",
+  "Could not share the replay. Try again.": "تعذرت مشاركة الإعادة. حاول مرة أخرى.",
+  "This replay was made with mods. Without them it may stop early.": "سُجلت هذه الإعادة مع تعديلات. قد تتوقف مبكرًا من دونها."
+ },
+ "de": {
+  "Share replay": "Wiederholung teilen",
+  "Open a replay file": "Wiederholungsdatei öffnen",
+  "The last 100 duels on this device.": "Die letzten 100 Duelle auf diesem Gerät.",
+  "No replays yet": "Noch keine Wiederholungen",
+  "Replay download started.": "Download der Wiederholung gestartet.",
+  "This file is not a replay from this game.": "Diese Datei ist keine Wiederholung aus diesem Spiel.",
+  "Could not share the replay. Try again.": "Die Wiederholung konnte nicht geteilt werden. Versuche es erneut.",
+  "This replay was made with mods. Without them it may stop early.": "Diese Wiederholung wurde mit Mods aufgenommen. Ohne sie kann sie vorzeitig stoppen."
+ },
+ "es": {
+  "Share replay": "Compartir repetición",
+  "Open a replay file": "Abrir un archivo de repetición",
+  "The last 100 duels on this device.": "Los últimos 100 duelos en este dispositivo.",
+  "No replays yet": "Aún no hay repeticiones",
+  "Replay download started.": "Descarga de la repetición iniciada.",
+  "This file is not a replay from this game.": "Este archivo no es una repetición de este juego.",
+  "Could not share the replay. Try again.": "No se pudo compartir la repetición. Inténtalo de nuevo.",
+  "This replay was made with mods. Without them it may stop early.": "Esta repetición se grabó con mods. Sin ellos puede detenerse antes de tiempo."
+ },
+ "fr": {
+  "Share replay": "Partager le replay",
+  "Open a replay file": "Ouvrir un fichier de replay",
+  "The last 100 duels on this device.": "Les 100 derniers duels sur cet appareil.",
+  "No replays yet": "Aucun replay pour l'instant",
+  "Replay download started.": "Téléchargement du replay lancé.",
+  "This file is not a replay from this game.": "Ce fichier n'est pas un replay de ce jeu.",
+  "Could not share the replay. Try again.": "Impossible de partager le replay. Réessaie.",
+  "This replay was made with mods. Without them it may stop early.": "Ce replay a été enregistré avec des mods. Sans eux, il peut s'arrêter avant la fin."
+ },
+ "id": {
+  "Share replay": "Bagikan replay",
+  "Open a replay file": "Buka file replay",
+  "The last 100 duels on this device.": "100 duel terakhir di perangkat ini.",
+  "No replays yet": "Belum ada replay",
+  "Replay download started.": "Unduhan replay dimulai.",
+  "This file is not a replay from this game.": "File ini bukan replay dari game ini.",
+  "Could not share the replay. Try again.": "Replay tidak dapat dibagikan. Coba lagi.",
+  "This replay was made with mods. Without them it may stop early.": "Replay ini direkam dengan mod. Tanpa mod itu, replay bisa berhenti lebih awal."
+ },
+ "it": {
+  "Share replay": "Condividi replay",
+  "Open a replay file": "Apri un file di replay",
+  "The last 100 duels on this device.": "Gli ultimi 100 duelli su questo dispositivo.",
+  "No replays yet": "Ancora nessun replay",
+  "Replay download started.": "Download del replay avviato.",
+  "This file is not a replay from this game.": "Questo file non è un replay di questo gioco.",
+  "Could not share the replay. Try again.": "Impossibile condividere il replay. Riprova.",
+  "This replay was made with mods. Without them it may stop early.": "Questo replay è stato registrato con delle mod. Senza di esse potrebbe fermarsi prima."
+ },
+ "ja": {
+  "Share replay": "リプレイを共有",
+  "Open a replay file": "リプレイファイルを開く",
+  "The last 100 duels on this device.": "この端末の直近100回のデュエルです。",
+  "No replays yet": "リプレイはまだありません",
+  "Replay download started.": "リプレイのダウンロードを開始しました。",
+  "This file is not a replay from this game.": "このファイルはこのゲームのリプレイではありません。",
+  "Could not share the replay. Try again.": "リプレイを共有できませんでした。もう一度お試しください。",
+  "This replay was made with mods. Without them it may stop early.": "このリプレイはMODを使って記録されました。MODがないと途中で止まることがあります。"
+ },
+ "ko": {
+  "Share replay": "리플레이 공유",
+  "Open a replay file": "리플레이 파일 열기",
+  "The last 100 duels on this device.": "이 기기의 최근 듀얼 100개입니다.",
+  "No replays yet": "아직 리플레이가 없습니다",
+  "Replay download started.": "리플레이 다운로드를 시작했습니다.",
+  "This file is not a replay from this game.": "이 파일은 이 게임의 리플레이가 아닙니다.",
+  "Could not share the replay. Try again.": "리플레이를 공유할 수 없습니다. 다시 시도해 주세요.",
+  "This replay was made with mods. Without them it may stop early.": "이 리플레이는 모드를 사용해 기록되었습니다. 모드가 없으면 도중에 멈출 수 있습니다."
+ },
+ "pt": {
+  "Share replay": "Compartilhar replay",
+  "Open a replay file": "Abrir um arquivo de replay",
+  "The last 100 duels on this device.": "Os últimos 100 duelos neste dispositivo.",
+  "No replays yet": "Ainda não há replays",
+  "Replay download started.": "Download do replay iniciado.",
+  "This file is not a replay from this game.": "Este arquivo não é um replay deste jogo.",
+  "Could not share the replay. Try again.": "Não foi possível compartilhar o replay. Tente novamente.",
+  "This replay was made with mods. Without them it may stop early.": "Este replay foi gravado com mods. Sem eles, pode parar antes do fim."
+ },
+ "tr": {
+  "Share replay": "Tekrarı paylaş",
+  "Open a replay file": "Tekrar dosyası aç",
+  "The last 100 duels on this device.": "Bu cihazdaki son 100 düello.",
+  "No replays yet": "Henüz tekrar yok",
+  "Replay download started.": "Tekrar indirmesi başladı.",
+  "This file is not a replay from this game.": "Bu dosya bu oyuna ait bir tekrar değil.",
+  "Could not share the replay. Try again.": "Tekrar paylaşılamadı. Yeniden dene.",
+  "This replay was made with mods. Without them it may stop early.": "Bu tekrar modlarla kaydedildi. Modlar olmadan erken durabilir."
+ },
+ "zh": {
+  "Share replay": "分享录像",
+  "Open a replay file": "打开录像文件",
+  "The last 100 duels on this device.": "此设备上最近的100场决斗。",
+  "No replays yet": "还没有录像",
+  "Replay download started.": "录像已开始下载。",
+  "This file is not a replay from this game.": "此文件不是本游戏的录像。",
+  "Could not share the replay. Try again.": "无法分享录像。请重试。",
+  "This replay was made with mods. Without them it may stop early.": "此录像是在使用模组时录制的。没有这些模组，播放可能会提前停止。"
+ },
+ "zh-tw": {
+  "Share replay": "分享錄像",
+  "Open a replay file": "開啟錄像檔案",
+  "The last 100 duels on this device.": "此裝置上最近的100場決鬥。",
+  "No replays yet": "還沒有錄像",
+  "Replay download started.": "錄像已開始下載。",
+  "This file is not a replay from this game.": "此檔案不是本遊戲的錄像。",
+  "Could not share the replay. Try again.": "無法分享錄像。請再試一次。",
+  "This replay was made with mods. Without them it may stop early.": "此錄像是在使用模組時錄製的。沒有這些模組，播放可能會提前停止。"
+ }
+}

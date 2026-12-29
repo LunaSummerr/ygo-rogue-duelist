@@ -14,9 +14,11 @@
 // how many duelists the tournament will have"): the Tag Duel switch on the size screen (settings.tag) makes every slot a
 // team of two decks, {id, tier, mate:{id, tier}}, that share their LP in a Tag Duel (tag-duel.js). In Free Duels the
 // player's team is the player's deck and a CPU partner; in Watch CPU duel both are CPUs.
+// Since Dec 26 everything before the start is one page (tournament-setup.js): size, Tag Duel, line-up and deck tier are
+// settings too, and this file draws the bracket of a started tournament.
 export const TOURNAMENT_SIZES = [4, 8, 16, 32];
 // Deck labels of the normal CPU tiers, in tab order; decks with no label use these by tier index.
-const DEFAULT_TIERS = ["Tier 1", "Tier 2", "Tier 3", "Endless"];
+export const DECK_TIERS = ["Tier 1", "Tier 2", "Tier 3", "Endless"];
 const UC_TAB = "Ultimate Collector";
 const esc = (s) =>
   String(s ?? "").replace(
@@ -34,6 +36,7 @@ const esc = (s) =>
 // 8000 LP, no turn limit.
 // The extras are ones the engine already takes: the opening hand size (engine.start's draw counts), the duel speed the
 // tournament's duels start at, shuffling the bracket at the start, and whether the next duel starts by itself.
+// size, tag, lineup ("random" or "choose") and deckTier (a deck label, "" for any deck) are the setup page's rows.
 export const TOURNAMENT_DEFAULTS = Object.freeze({
   format: "single",
   bestOf: 1,
@@ -44,6 +47,9 @@ export const TOURNAMENT_DEFAULTS = Object.freeze({
   shuffle: false,
   autoNext: true,
   tag: false,
+  size: 8,
+  lineup: "random",
+  deckTier: "",
 });
 export const BEST_OF = [1, 3, 5],
   LP_STEPS = [1000, 2000, 4000, 6000, 8000, 10000, 16000, 20000, 32000],
@@ -79,6 +85,10 @@ export function cleanSettings(raw) {
   settings.shuffle = raw.shuffle === true || raw.shuffle === "true";
   settings.autoNext = !(raw.autoNext === false || raw.autoNext === "false");
   settings.tag = raw.tag === true || raw.tag === "true";
+  if (TOURNAMENT_SIZES.includes(Number(raw.size)))
+    settings.size = Number(raw.size);
+  if (raw.lineup === "choose") settings.lineup = "choose";
+  if (DECK_TIERS.includes(raw.deckTier)) settings.deckTier = raw.deckTier;
   return settings;
 }
 export const settingsOf = (tournament) =>
@@ -106,12 +116,12 @@ export function saveSettings(
     store?.setItem(key, JSON.stringify(cleanSettings(settings)));
   } catch {}
 }
-// The settings window's controls ({name: value}); Starting LP "custom" takes the number box. tag is not in that window
-// (the size screen's switch sets it), so it is carried over from the settings it replaces.
-export function readSettingsForm(values, tag = false) {
+// The settings window's controls ({name: value}); Starting LP "custom" takes the number box. The setup page's own rows
+// are not in that window, so they are carried over from the settings it replaces.
+export function readSettingsForm(values, previous) {
   return cleanSettings({
+    ...previous,
     ...values,
-    tag,
     lp: values.lp === "custom" ? values.lpCustom : values.lp,
   });
 }
@@ -129,7 +139,7 @@ export function newTournament(size, settings) {
     picking: null,
     tab: null,
     draws: 0,
-    settings: cleanSettings(settings),
+    settings: cleanSettings({ ...settings, size }),
   };
 }
 // Number of rounds: log2 of the size (4 -> 2, 32 -> 5).
@@ -297,8 +307,6 @@ export function nextEmptySlot(tournament, after = -1) {
   }
   return null;
 }
-const emptyCount = (tournament) =>
-  tournament.slots.filter((slot) => !slot).length;
 // The note a result leaves on the bracket: a coin toss after too many draws, a draw played again, a turn-limit win.
 // r: recordDuel's answer; f: the duel's result; n: the match; name: a duelist's name (the player is "you").
 export function resultNote(r, side, f, n, name) {
@@ -540,7 +548,7 @@ export function loadTournament(valid, store = globalThis.localStorage) {
 // The picker's tabs: deck labels in tier order (Tier 1, Tier 2, Tier 3, Endless, then any other label), and the
 // Ultimate Collector duelists last as their own tier.
 export const deckLabel = (record, tier) =>
-  record?.label || DEFAULT_TIERS[tier] || "Deck " + (tier + 1);
+  record?.label || DECK_TIERS[tier] || "Deck " + (tier + 1);
 // -> [{label, entries: [{id, tier}]}]; decks without any cards are left out.
 export function tierTabs(content, ids) {
   const tabs = new Map(),
@@ -561,10 +569,10 @@ export function tierTabs(content, ids) {
       tabs.get(label).push({ id, tier });
     });
   }
-  // Tabs follow DEFAULT_TIERS; any other label goes last.
+  // Tabs follow DECK_TIERS; any other label goes last.
   const tabOrder = (label) => {
-    const index = DEFAULT_TIERS.indexOf(label);
-    return index < 0 ? DEFAULT_TIERS.length : index;
+    const index = DECK_TIERS.indexOf(label);
+    return index < 0 ? DECK_TIERS.length : index;
   };
   const sortedTabs = [...tabs.entries()]
     .sort((a, b) => tabOrder(a[0]) - tabOrder(b[0]) || a[0].localeCompare(b[0]))
@@ -573,10 +581,13 @@ export function tierTabs(content, ids) {
     sortedTabs.push({ label: UC_TAB, entries: collectorEntries });
   return sortedTabs;
 }
-// Fills the empty slots with random decks from every tab (no deck twice while enough remain).
+// Fills the empty slots with random decks of the setup page's tier, or of every tab (no deck twice while enough remain).
 // A Tag tournament fills both members of every team (and the partner of a team whose first duelist was picked by hand).
 export function fillRandom(tournament, content, ids, random = Math.random) {
-  const allEntries = tierTabs(content, ids).flatMap((tab) => tab.entries),
+  const { deckTier } = settingsOf(tournament),
+    tabs = tierTabs(content, ids),
+    chosen = tabs.filter((tab) => tab.label === deckTier),
+    allEntries = (chosen.length ? chosen : tabs).flatMap((tab) => tab.entries),
     usedKeys = new Set(
       tournament.slots
         .filter(Boolean)
@@ -602,9 +613,8 @@ export function fillRandom(tournament, content, ids, random = Math.random) {
 // of that tier. The tier is the deck's name (Tier 1, Tier 2, Tier 3, Endless), not its place in the duelist's list,
 // since many duelists start at Tier 2 or with an Opening Duel deck. Opening Duel, World Championship and Ultimate
 // Collector decks are no tier, so they are left out. No deck twice while that tier has another.
-export const RANDOM_TIERS = DEFAULT_TIERS;
 export function fillRandomTiers(t, content, ids, random = Math.random) {
-  const byTier = RANDOM_TIERS.map((label) =>
+  const byTier = DECK_TIERS.map((label) =>
     ids
       .filter((id) => !content.characters[id]?.ultimate_collector)
       .flatMap((id) =>
@@ -618,7 +628,7 @@ export function fillRandomTiers(t, content, ids, random = Math.random) {
       ),
   );
   const draw = (used) => {
-    let tier = Math.floor(random() * RANDOM_TIERS.length);
+    let tier = Math.floor(random() * DECK_TIERS.length);
     if (!byTier[tier]?.length) tier = byTier.findIndex((l) => l.length);
     if (tier < 0) return null;
     const all = byTier[tier],
@@ -682,7 +692,12 @@ function portraits(content, entry, attrs = 'loading="lazy" decoding="async" ') {
 // An Ultimate Collector (a fallen collector: a player's deck) carries the run's purple "UC" tag. Every one of them wears a
 // regular duelist's portrait, so without it "Solomon Muto" in the bracket turned out to be "MarlonX Exodia" once the duel
 // started (itch, dariken, Dec 14: "sometimes when I watch a CPU match one of the CPUs is replaced by MaronX").
-function faceMarkup(tournament, content, entry, { slot = null, fx = "" } = {}) {
+export function faceMarkup(
+  tournament,
+  content,
+  entry,
+  { slot = null, fx = "" } = {},
+) {
   const character = entry && content.characters[entry.id],
     label = entry ? deckName(content, entry) : "";
   const name = entry
@@ -705,7 +720,7 @@ function faceMarkup(tournament, content, entry, { slot = null, fx = "" } = {}) {
 // The gear (mobile.js navigationIcons.settings, copied so this file keeps its imports) opens the settings window.
 const GEAR =
   '<path d="m9 3 .6-2h4.8l.6 2 1.6.9 2-.5 2.4 4.2-1.4 1.5v1.8l1.4 1.5-2.4 4.2-2-.5-1.6.9-.6 2H9l-.6-2-1.6-.9-2 .5-2.4-4.2 1.4-1.5V9.1L2.4 7.6l2.4-4.2 2 .5Z" transform="translate(0 2)"/><circle cx="12" cy="12" r="3.3"/>';
-const gearButton = `<button type="button" class="navigation-icon-button t-gear" data-cpu="t-settings" aria-label="Tournament settings" title="Tournament settings"><svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${GEAR}</svg></button>`;
+export const gearButton = `<button type="button" class="navigation-icon-button t-gear" data-cpu="t-settings" aria-label="Tournament settings" title="Tournament settings"><svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${GEAR}</svg></button>`;
 // The rules line under the header; each part is its own element so the screen translation finds it.
 // Player mode adds "No relics" (user, Dec 13: "relics shouldn't be a thing at all in this mode").
 export function rulesMarkup(settings, player = false) {
@@ -814,25 +829,17 @@ export function settingsMarkup(settings, locked = false, player = false) {
 // player: player mode (Free Duels): the player's matches are played with "Play my duel", the CPU matches are watched or
 // played out at once ("Skip to my duel" plays every CPU match before the player's next one; "Finish the tournament"
 // all of them once the player is out).
-// The size screen is the heading, the Tag Duel switch and the sizes only (user, Dec 14: "remove all of this text" about
-// its notes and rules line); the rules line shows on the bracket.
+// Before the start the setup page (tournament-setup.js) is shown instead. It has no rules line (user, Dec 14: "remove
+// all of this text"); that line shows here.
 export function tournamentMarkup(
   tournament,
   content,
-  {
-    busy = "",
-    advancing = false,
-    intro = null,
-    settings = null,
-    player = false,
-  } = {},
+  { busy = "", advancing = false, intro = null, player = false } = {},
 ) {
-  if (!tournament)
-    return `<section class="page cpu-tournament${player ? " t-player-mode" : ""}"><header><button data-cpu="t-close">Back</button><h2>Tournament</h2>${gearButton}</header><div class="t-sizes"><p>Choose the bracket size</p><button type="button" class="sandbox-tag-toggle t-tag-toggle" data-cpu="t-tag" role="switch" aria-checked="${!!settings?.tag}"><span class="sandbox-switch" aria-hidden="true"></span><span>Tag Duel</span></button>${(player ? playerSizes : TOURNAMENT_SIZES).map((n) => `<button type="button" data-cpu="t-size" data-size="${n}">${settings?.tag ? `${n} teams` : `${n} duelists`}</button>`).join("")}</div></section>`;
   const rules = settingsOf(tournament),
     rounds = roundCount(tournament),
     losersRoundCount = losersRounds(tournament),
-    next = tournament.started && !intro ? nextMatch(tournament) : null,
+    next = intro ? null : nextMatch(tournament),
     winner = champion(tournament),
     fresh = tournament.fresh;
   const [freshRound, freshMatch] = fresh
@@ -861,18 +868,13 @@ export function tournamentMarkup(
       ? `<i class="t-score">${duelScore[0]}–${duelScore[1]}</i>`
       : "";
   };
-  // One match box of round r; place 'l' or 'r' is the bracket half, 'c' the Final in the middle. Round 0 faces are the
-  // slots.
+  // One match box of round r; place 'l' or 'r' is the bracket half, 'c' the Final in the middle.
   const match = (round, matchIndex, place) => {
     const entries = roundEntries(tournament, round),
       key = round + ":" + matchIndex,
       current = next?.key === key;
     const faces = [0, 1].map((side) =>
       faceMarkup(tournament, content, entries[2 * matchIndex + side], {
-        slot:
-          round === 0 && (!player || isYou(entries[2 * matchIndex + side]))
-            ? 2 * matchIndex + side
-            : null,
         fx: faceEffects(
           round,
           matchIndex,
@@ -932,18 +934,14 @@ export function tournamentMarkup(
         },
       ).join("")}</div></div>`
     : "";
-  const actions = !tournament.started
-    ? player
-      ? `<button type="button" data-cpu="t-random">New opponents</button><button type="button" class="primary" data-cpu="t-start" ${filled(tournament) ? "" : "disabled"}>Start tournament</button>`
-      : `<button type="button" data-cpu="t-random" ${filled(tournament) ? "disabled" : ""}>Fill empty slots</button><button type="button" class="primary" data-cpu="t-start" ${filled(tournament) ? "" : "disabled"}>Start tournament</button>`
-    : winner
-      ? `<button type="button" data-cpu="t-celebrate">Champion</button><button type="button" class="primary" data-cpu="t-new">New tournament</button>`
-      : player
-        ? playerActions(tournament, next, busy || intro)
-        : `${advancing ? '<button type="button" data-cpu="t-stay">Stay on the bracket</button>' : ""}<button type="button" data-cpu="t-skip" ${busy || intro ? "disabled" : ""}>${rules.bestOf > 1 ? "Skip match" : "Skip duel"}</button><button type="button" class="primary" data-cpu="t-next" ${busy || intro ? "disabled" : ""}>Watch next duel</button>`;
+  const actions = winner
+    ? `<button type="button" data-cpu="t-celebrate">Champion</button><button type="button" class="primary" data-cpu="t-new">New tournament</button>`
+    : player
+      ? playerActions(tournament, next, busy || intro)
+      : `${advancing ? '<button type="button" data-cpu="t-stay">Stay on the bracket</button>' : ""}<button type="button" data-cpu="t-skip" ${busy || intro ? "disabled" : ""}>${rules.bestOf > 1 ? "Skip match" : "Skip duel"}</button><button type="button" class="primary" data-cpu="t-next" ${busy || intro ? "disabled" : ""}>Watch next duel</button>`;
   const name = (entry) => entryName(content, entry);
   const out =
-    player && tournament.started && !winner && playerOut(tournament)
+    player && !winner && playerOut(tournament)
       ? '<span class="t-out">You are out of the tournament.</span> '
       : "";
   const status =
@@ -954,24 +952,14 @@ export function tournamentMarkup(
       ? isYou(winner)
         ? "You win the tournament!"
         : `${name(winner)} wins the tournament!`
-      : tournament.started
-        ? next
-          ? `${matchName(tournament, next)}: ${name(next.a)} vs ${name(next.b)}`
-          : ""
-        : player
-          ? isTag(tournament)
-            ? "Tap your own slot to change your deck or your partner."
-            : "Tap your own slot to change your deck, saved decks from My decks included."
-          : filled(tournament)
-            ? "Every slot is filled."
-            : emptyCount(tournament) < tournament.size
-              ? `${emptyCount(tournament)} of ${tournament.size} slots still empty. Tap one to choose a duelist.`
-              : "Tap a slot to choose a duelist.");
+      : next
+        ? `${matchName(tournament, next)}: ${name(next.a)} vs ${name(next.b)}`
+        : "");
   const nextScore =
     next && rules.bestOf > 1 && !busy && !tournament.note && !advancing
       ? ` <b class="t-status-score">${(tournament.score?.[next.key] || [0, 0]).join("–")}</b>`
       : "";
-  return `<section class="page cpu-tournament${player ? " t-player-mode" : ""}"><header><button data-cpu="t-close">Back</button><h2>${isTag(tournament) ? `Tournament · ${tournament.size} teams` : `Tournament · ${tournament.size} duelists`}</h2>${tournament.started ? (player && !winner ? '<button data-cpu="t-quit">Quit tournament</button>' : "") : '<button data-cpu="t-new">Change size</button>'}${gearButton}</header>${rulesMarkup(rules, player)}<p class="t-status${winner ? " t-winner-text" : ""}" role="status">${out}${esc(status)}${nextScore}</p><div class="t-actions">${actions}</div><div class="t-bracket t-size-${tournament.size}${losersRoundCount ? " t-double" : ""}"><div class="t-tree"><svg class="t-lines" aria-hidden="true"></svg>${left}${center}${right}</div>${losers}</div>${tournament.picking != null ? pickerMarkup(tournament, content) : ""}${intro ? introMarkup(tournament, content, intro) : ""}${winner && tournament.celebrate ? championMarkup(tournament, content, winner) : ""}</section>`;
+  return `<section class="page cpu-tournament${player ? " t-player-mode" : ""}"><header><button data-cpu="t-close">Back</button><h2>${isTag(tournament) ? `Tournament · ${tournament.size} teams` : `Tournament · ${tournament.size} duelists`}</h2>${player && !winner ? '<button data-cpu="t-quit">Quit tournament</button>' : ""}${gearButton}</header>${rulesMarkup(rules, player)}<p class="t-status${winner ? " t-winner-text" : ""}" role="status">${out}${esc(status)}${nextScore}</p><div class="t-actions">${actions}</div><div class="t-bracket t-size-${tournament.size}${losersRoundCount ? " t-double" : ""}"><div class="t-tree"><svg class="t-lines" aria-hidden="true"></svg>${left}${center}${right}</div>${losers}</div>${intro ? introMarkup(tournament, content, intro) : ""}${winner && tournament.celebrate ? championMarkup(tournament, content, winner) : ""}</section>`;
 }
 // Player mode's buttons once the tournament has started.
 function playerActions(t, next, wait) {
@@ -1100,7 +1088,7 @@ export function drawBracketLines(tree, tournament) {
 // editor's saved decks (content.ownDecks, from sandbox-setup.js), custom decks included.
 const MY_DECKS = "My decks";
 // The duelist grid window for the slot being chosen (tournament.picking).
-function pickerMarkup(tournament, content) {
+export function pickerMarkup(tournament, content) {
   if (isYou(tournament.slots[tournament.picking]))
     return yourPickerMarkup(tournament, content);
   const tabs = tierTabs(content, content.watchIds || []);

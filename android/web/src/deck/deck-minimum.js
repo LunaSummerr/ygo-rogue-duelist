@@ -2,6 +2,8 @@
 // and tag-ui.js. Python makes the same decisions on its side (approved_relics, campaign.limit_identity), so changes here
 // must match it.
 // Keep the campaign display in step with approved_relics.minimum.
+import { isExtraDeckCard } from "../engine/extra-deck.js";
+
 const BASE_MINIMUM = 20; // smallest Main Deck at the start of a run, and the floor
 const FULL_MINIMUM = 40; // the minimum once grown, and from the second loop on
 const MINIMUM_STEP = 10; // cards per minimum step and per relic copy
@@ -11,17 +13,39 @@ const IMPOSSIBLE_SHUFFLE_MAX = 500; // Impossible Shuffle's Main Deck maximum (r
 const DEFAULT_EXTRA_MAX = 15;
 const DEFAULT_COPY_LIMIT = 3;
 // How many copies of relic `key` the run holds (a Mirror copy counts as one more; none in Challenge LVL -1).
+// A relic whose effect a mod replaced counts for nothing here, as in Python (approved_relics.REPLACED).
 const copies = (run, key) =>
-  run.challenge_level === -1
+  run.challenge_level === -1 || modRules(run).replaced?.includes(key)
     ? 0
     : (run.artifacts || []).filter((artifact) => artifact === key).length +
       (run.mirror_copy === key ? 1 : 0);
+// Copycat's second loadout builds its own deck from randomized cards (content.randomized_run). `character` may be the
+// base record, which still says copycat, so the minimum stayed 20 while Python asked for 30 or 40 (Discord, Dec 25).
+const randomizedRun = (run, character) =>
+  run?.variant === 1 && !!character.alternate?.randomized;
 // Keep in step with content.fixed_deck: the Deck Assembler variant edits his own deck.
 export function fixedDeck(run, character = {}) {
-  return !!(character.copycat || (character.engine_deck && !run?.variant));
+  if (character.copycat) return !randomizedRun(run, character);
+  return !!character.engine_deck && !run?.variant;
 }
+const TYPE_MONSTER = 0x1;
+const TYPE_RITUAL = 0x80;
+// Thousand-Hand Rite (relics_dec10_c) puts the Deck's Ritual Monsters in its Extra Deck for the Duel, so they do not count
+// toward the Main Deck minimum (user, 2026-12-27: an all-Ritual Deck with the five Exodia pieces drew Exodia at once).
+// Keep in step with campaign.ritual_set_aside.
+export const ritualSetAside = (run, card) =>
+  copies(run, "thousand_hand_rite") > 0 &&
+  (Number(card?.data?.type) & (TYPE_MONSTER | TYPE_RITUAL)) ===
+    (TYPE_MONSTER | TYPE_RITUAL);
+// The run's deck cards that count as its Main Deck: not Extra Deck cards, nor Ritual Monsters set aside as above.
+export const mainDeckCount = (run, cardOf) =>
+  (run.selected || []).filter((index) => {
+    const card = cardOf(run.pool[index]);
+    return !isExtraDeckCard(card) && !ritualSetAside(run, card);
+  }).length;
 // Mods' deck rules (mod_deck_rules.py, deck-rules.json): Python puts the rules in force into run.deck_rules
-// ({min, max, extra, copies (null = no limit), banlist, cards: {id: copies allowed}, listed}); only the keys a mod sets.
+// ({min, max, extra, copies (null = no limit), banlist, cards: {id: copies allowed}, listed, replaced: [relic keys]}); only
+// the keys a mod sets.
 const modRules = (run) => run?.deck_rules || {};
 // Smallest legal Main Deck size: 20, plus 10 for every 3 rounds played (up to 40, or 40 after the first loop). A mod's
 // min replaces that. Collector's Burden adds 10 per copy, Deck Thinning takes 10 per copy, and Singleton Pact drops

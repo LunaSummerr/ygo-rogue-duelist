@@ -3,6 +3,9 @@
 // Settings > Hotkeys (user, 2026-11-24): every action of the keymap (hotkeys.js) with its two keys. Click a key, then
 // press the new one: Esc cancels, Delete clears it, and a key another action already uses swaps over to it.
 import * as hk from "./hotkeys.js";
+import { jumpBar } from "./jump-bar.js";
+import { settingsPaneHead } from "./settings-panes.js";
+import { RESET_ICON } from "./settings-reset.js";
 const esc = (text) =>
   String(text).replace(
     /[&<>"']/g,
@@ -11,7 +14,7 @@ const esc = (text) =>
         character
       ],
   );
-// DEFAULTS: the built-in map, to tell which actions were changed (and enable "Reset All").
+// DEFAULTS: the built-in map, to tell which actions were changed.
 const DEFAULTS = hk.resolve(null);
 // True when action `id` still has its default keys.
 const isDefault = (map, id) =>
@@ -36,25 +39,28 @@ export function hotkeysPane() {
       .map((clash) => hk.action(clash.a === id ? clash.b : clash.a).label);
   const row = (action) => {
     const keys = map[action.id],
+      changed = !isDefault(map, action.id),
       others = clashWith(action.id),
       hint = hk.HINTS[action.id];
     const slot = (i) => {
       const fixed = action.fixed && i === 0;
       return `<button type="button" class="hotkey-key${keys[i] ? "" : " empty"}" data-do="hotkey-bind" data-action="${action.id}" data-slot="${i}" ${fixed ? 'disabled title="Always Back"' : 'title="Click, then press a key"'}>${keyText(keys[i])}</button>`;
     };
-    return `<div class="set-row hotkey-row${others.length ? " hotkey-clash" : ""}" data-hotkey="${action.id}"><span class="set-text"><b>${esc(action.label)}</b>${hint ? `<small>${esc(hint)}</small>` : ""}${others.map((other) => `<small class="hotkey-clash-note">Same key as: ${esc(other)}</small>`).join("")}</span><span class="hotkey-keys">${slot(0)}${slot(1)}<button type="button" class="hotkey-reset" data-do="hotkey-reset" data-action="${action.id}" title="Reset to default" aria-label="Reset to default" ${isDefault(map, action.id) ? "disabled" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button></span></div>`;
+    return `<div class="set-row hotkey-row${changed ? " setting-changed" : ""}${others.length ? " hotkey-clash" : ""}" data-hotkey="${action.id}"><span class="set-text"><b>${esc(action.label)}</b>${hint ? `<small>${esc(hint)}</small>` : ""}${others.map((other) => `<small class="hotkey-clash-note">Same key as: ${esc(other)}</small>`).join("")}</span><span class="hotkey-keys">${slot(0)}${slot(1)}<button type="button" class="hotkey-reset" data-do="hotkey-reset" data-action="${action.id}" title="Reset to default" aria-label="Reset to default" ${changed ? "" : "disabled"}>${RESET_ICON}</button></span></div>`;
   };
-  const changed = hk.ACTIONS.some((action) => !isDefault(map, action.id));
-  return `<h2>Hotkeys</h2><p class="muted">Click a key, then press the new one. Esc cancels and Delete clears it. If another action already uses that key, the two swap.</p>${hk.GROUPS.map(
+  // The groups are several screens long, so a bar of buttons jumps between them (user, 2026-12-25, UI ideas 82.1).
+  const groups = jumpBar(
+    hk.GROUPS.map((group) => ({ id: group, label: esc(group) })),
+    "Hotkey groups",
+  );
+  return `${settingsPaneHead("Hotkeys", "hotkeys")}${groups}<p class="muted">Click a key, then press the new one. Esc cancels and Delete clears it. If another action already uses that key, the two swap.</p>${hk.GROUPS.map(
     (group) =>
-      `<section class="set-group hotkey-group"><h3>${esc(group)}</h3>${hk.ACTIONS.filter(
+      `<section class="set-group hotkey-group"><h3 data-jump-target="${esc(group)}">${esc(group)}</h3>${hk.ACTIONS.filter(
         (action) => action.group === group,
       )
         .map(row)
         .join("")}</section>`,
-  ).join(
-    "",
-  )}<div class="settings-actions hotkey-actions"><button type="button" data-do="hotkey-reset-all" ${changed ? "" : "disabled"}>Reset All Hotkeys</button></div>`;
+  ).join("")}`;
 }
 
 // Settings actions. deps: settings (the live settings object), save(), render(), toast(text).

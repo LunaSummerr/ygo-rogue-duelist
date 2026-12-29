@@ -11,7 +11,7 @@
     {
       "character": 39,
       "name": "Roland",
-      "tier": 1,
+      "tier": 2,
       "deck": "wct2004-roland",
       "source": "https://yugioh.fandom.com/wiki/Yu-Gi-Oh!_World_Championship_Tournament_2004_Opponents",
       "original": "Ryou Bakura",
@@ -28,12 +28,15 @@
         "DARK",
         "summon"
       ],
-      "reward_pack": "WC4-24"
+      "reward_pack": "WC4-24",
+      "tier_decks": {
+        "2": "wct2004-roland"
+      }
     },
     {
       "character": 40,
       "name": "Arthur Hawkins",
-      "tier": 1,
+      "tier": 2,
       "deck": "wct2004-arthur-hawkins",
       "source": "https://yugioh.fandom.com/wiki/Yu-Gi-Oh!_World_Championship_Tournament_2004_Opponents",
       "original": "Trusdale",
@@ -50,7 +53,10 @@
         "Spellcaster",
         "stall"
       ],
-      "reward_pack": "WC4-24"
+      "reward_pack": "WC4-24",
+      "tier_decks": {
+        "2": "wct2004-arthur-hawkins"
+      }
     },
     {
       "character": 41,
@@ -425,8 +431,7 @@
       "theme": "Sanctuary in the Sky and LIGHT Fairies, supported by Agent monsters and recovery cards.",
       "background": "character-backgrounds/14.jpg",
       "tier_decks": {
-        "1": "opponent-55-tier-1",
-        "2": "opponent-55-tier-2",
+        "1": "opponent-55-tier-2",
         "3": "wct2004-princess-adena"
       },
       "reward_themes": [
@@ -470,7 +475,7 @@
       "character": 57,
       "name": "Aknadin",
       "tier": 3,
-      "deck": "wct2004-aknadin",
+      "deck": "wct2004-aknadin-tier2",
       "source": "https://yugioh.fandom.com/wiki/Yu-Gi-Oh!_World_Championship_Tournament_2004_Opponents",
       "original": "Shadi",
       "source_id": 23,
@@ -479,8 +484,7 @@
       "theme": "An oppressive ancient sorcerer encounter, replacing a video-game-only character.",
       "background": "character-backgrounds/32.jpg",
       "tier_decks": {
-        "2": "wct2004-aknadin-tier2",
-        "3": "wct2004-aknadin"
+        "3": "wct2004-aknadin-tier2"
       },
       "reward_themes": [
         "burn",
@@ -621,7 +625,7 @@
     {
       "character": 74,
       "name": "Seeker",
-      "tier": 3,
+      "tier": 2,
       "deck": "seeker-magnet-rock-tier3",
       "source": "User-provided Magnet Warrior/Rock decklist",
       "fixed": true,
@@ -629,9 +633,8 @@
       "theme": "A Magnet Warrior and Rock strategy built around filling the Graveyard and powering up Megarock Dragon.",
       "background": "character-backgrounds/10.jpg",
       "tier_decks": {
-        "3": "seeker-magnet-rock-tier3",
         "1": "seeker-magnet-rock-tier1",
-        "2": "seeker-magnet-rock-tier2"
+        "2": "seeker-magnet-rock-tier3"
       },
       "reward_themes": [
         "Rock",
@@ -654,8 +657,7 @@
       "theme": "A stall and draw strategy built around the Egyptian God Cards and Life Point recovery.",
       "background": "character-backgrounds/0.jpg",
       "tier_decks": {
-        "1": "opponent-75-tier-1",
-        "2": "opponent-75-tier-2",
+        "2": "opponent-75-tier-1",
         "4": "opponent-75-tier-4"
       },
       "reward_themes": [
@@ -698,8 +700,7 @@
       "tier": 3,
       "deck": "opponent-77-tier-3",
       "tier_decks": {
-        "1": "opponent-77-tier-1",
-        "2": "archfiends-darkbishop-tier-2",
+        "1": "archfiends-darkbishop-tier-2",
         "3": "opponent-77-tier-3"
       },
       "sprite": "opponents/darkbishop-archfiend.png",
@@ -720,11 +721,10 @@
     {
       "character": 78,
       "name": "Kisara",
-      "tier": 1,
+      "tier": 2,
       "deck": "opponent-78-tier-1",
       "tier_decks": {
-        "1": "opponent-78-tier-1",
-        "2": "blue-eyes-kisara-tier-2"
+        "2": "opponent-78-tier-1"
       },
       "sprite": "opponents/kisara.png",
       "background": "character-backgrounds/1.jpg",
@@ -842,11 +842,10 @@
       "character": 83,
       "name": "Mokuba Kaiba",
       "tier": 2,
-      "deck": "opponent-83-tier-2",
+      "deck": "opponent-83-tier-3",
       "tier_decks": {
         "1": "opponent-83-tier-1",
-        "2": "opponent-83-tier-2",
-        "3": "opponent-83-tier-3"
+        "2": "opponent-83-tier-3"
       },
       "sprite": "dm17.png",
       "background": "character-backgrounds/17.jpg",
@@ -1059,8 +1058,8 @@
       "tier": 4,
       "deck": "opponent-123-tier-2",
       "tier_decks": {
-        "2": "opponent-123-tier-2",
-        "3": "opponent-123-tier-3",
+        "1": "opponent-123-tier-2",
+        "2": "opponent-123-tier-3",
         "4": "opponent-123-tier-4"
       },
       "sprite": "opponents/sergei-ivanoff.png",
@@ -1130,8 +1129,7 @@
       "tier": 4,
       "deck": "opponent-134-tier-1",
       "tier_decks": {
-        "1": "opponent-134-tier-1",
-        "2": "opponent-134-tier-2",
+        "1": "opponent-134-tier-2",
         "4": "opponent-134-tier-4"
       },
       "sprite": "opponents/the-vagabond.png",
@@ -1580,10 +1578,10 @@
     {
       "character": 213,
       "name": "Ryou Bakura",
-      "tier": 1,
+      "tier": 2,
       "deck": "opponent-213-tier-1",
       "tier_decks": {
-        "1": "opponent-213-tier-1",
+        "2": "opponent-213-tier-1",
         "3": "opponent-213-tier-3"
       },
       "sprite": "dsod15.png",
@@ -1835,10 +1833,10 @@
     {
       "character": 224,
       "name": "Orichalcos Soldier",
-      "tier": 3,
+      "tier": 2,
       "deck": "opponent-224-tier-3",
       "tier_decks": {
-        "3": "opponent-224-tier-3"
+        "2": "opponent-224-tier-3"
       },
       "sprite": "opponents/orichalcos-soldier.png",
       "background": "character-backgrounds/71.jpg",
@@ -1950,10 +1948,10 @@
     {
       "character": 229,
       "name": "Bone Tower",
-      "tier": 2,
+      "tier": 3,
       "deck": "opponent-229-tier-2",
       "tier_decks": {
-        "2": "opponent-229-tier-2"
+        "3": "opponent-229-tier-2"
       },
       "sprite": "opponents/bone-tower.png",
       "background": "character-backgrounds/76.jpg",
@@ -2065,10 +2063,10 @@
     {
       "character": 333,
       "name": "A Peculiar Trio",
-      "tier": 1,
-      "deck": "opponent-333-tier-1",
+      "tier": 2,
+      "deck": "opponent-333-tier-2",
       "tier_decks": {
-        "1": "opponent-333-tier-1"
+        "2": "opponent-333-tier-2"
       },
       "sprite": "opponents/a-peculiar-trio.png",
       "background": "character-backgrounds/81.jpg",
@@ -2081,7 +2079,7 @@
         "summon",
         "Beast"
       ],
-      "source": "Player decklist (Xaddgx, Discord cpu-decks forum \"A Peculiar Trio\"; CPU deck review 2026-12-24); Tier 1: a-peculiar-trio (40+0, list as posted), deck sim 45.0% T1; placed (user, 2026-12-25: \"add these to the following tiers and into the main game for the next update\"); portrait: Xaddgx's cutout (the pyramid of three figures)",
+      "source": "Player decklist (Xaddgx, Discord cpu-decks forum \"A Peculiar Trio\"; CPU deck review 2026-12-24); Tier 1: a-peculiar-trio (40+0, list as posted), deck sim 45.0% T1; placed (user, 2026-12-25: \"add these to the following tiers and into the main game for the next update\"); portrait: Xaddgx's cutout (the pyramid of three figures); moved from Tier 1 to Tier 2: the CPU won 33.0% of 663 duels against players in Tier 1 (global stats since 0.2.68) (user, 2026-12-25: \"move the decks that have an over 30% winrate (vs players from global stats) from the newest batch to the next highest tier, and the ones with a lower than 10% winrate to the next lower tier\")",
       "fixed": true,
       "reward_pack": "WC4-24"
     },
@@ -2157,10 +2155,10 @@
     {
       "character": 337,
       "name": "Darknite",
-      "tier": 2,
-      "deck": "opponent-337-tier-2",
+      "tier": 3,
+      "deck": "opponent-337-tier-3",
       "tier_decks": {
-        "2": "opponent-337-tier-2"
+        "3": "opponent-337-tier-3"
       },
       "sprite": "opponents/darknite.png",
       "background": "character-backgrounds/85.jpg",
@@ -2173,7 +2171,7 @@
         "fusion",
         "destruction"
       ],
-      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Darknite (T1-3)\"; CPU deck review 2026-12-24); Tier 2: darknite (40+15: list as posted minus Skelgon, its weakest Fusion, for the 15-card Extra Deck limit, user 2026-12-25), deck sim 48.3% T2; placed (user, 2026-12-25: \"add these to the following tiers and into the main game for the next update\"); portrait: UberTrainer3000's cutout",
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Darknite (T1-3)\"; CPU deck review 2026-12-24); Tier 2: darknite (40+15: list as posted minus Skelgon, its weakest Fusion, for the 15-card Extra Deck limit, user 2026-12-25), deck sim 48.3% T2; placed (user, 2026-12-25: \"add these to the following tiers and into the main game for the next update\"); portrait: UberTrainer3000's cutout; moved from Tier 2 to Tier 3: the CPU won 33.6% of 535 duels against players in Tier 2 (global stats since 0.2.68) (user, 2026-12-25: \"move the decks that have an over 30% winrate (vs players from global stats) from the newest batch to the next highest tier, and the ones with a lower than 10% winrate to the next lower tier\")",
       "fixed": true,
       "reward_pack": "WC4-24"
     },
@@ -2203,10 +2201,10 @@
     {
       "character": 339,
       "name": "Dinosaur Extinction Event",
-      "tier": 3,
+      "tier": 2,
       "deck": "opponent-339-tier-3",
       "tier_decks": {
-        "3": "opponent-339-tier-3"
+        "2": "opponent-339-tier-3"
       },
       "sprite": "opponents/dinosaur-extinction-event.png",
       "background": "character-backgrounds/87.jpg",
@@ -2433,10 +2431,10 @@
     {
       "character": 349,
       "name": "Knights of Jackal",
-      "tier": 2,
-      "deck": "opponent-349-tier-2",
+      "tier": 1,
+      "deck": "opponent-349-tier-1",
       "tier_decks": {
-        "2": "opponent-349-tier-2"
+        "1": "opponent-349-tier-1"
       },
       "sprite": "opponents/knights-of-jackal.png",
       "background": "character-backgrounds/97.jpg",
@@ -2449,7 +2447,7 @@
         "LIGHT",
         "control"
       ],
-      "source": "Player decklist (Xaddgx, Discord cpu-decks forum \"Knights of Jackal (T1 Hopefully)\"; CPU deck review 2026-12-24); Tier 2: knights-of-jackal (40+0, round-2 adjusted list), deck sim 62.9% T1 / 38.6% T2 / 20.8% T3; placed (user, 2026-12-25: \"add these to the following tiers and into the main game for the next update\"); portrait: Xaddgx's cutout",
+      "source": "Player decklist (Xaddgx, Discord cpu-decks forum \"Knights of Jackal (T1 Hopefully)\"; CPU deck review 2026-12-24); Tier 2: knights-of-jackal (40+0, round-2 adjusted list), deck sim 62.9% T1 / 38.6% T2 / 20.8% T3; placed (user, 2026-12-25: \"add these to the following tiers and into the main game for the next update\"); portrait: Xaddgx's cutout; moved from Tier 2 to Tier 1: the CPU won 8.9% of 540 duels against players in Tier 2 (global stats since 0.2.68) (user, 2026-12-25: \"move the decks that have an over 30% winrate (vs players from global stats) from the newest batch to the next highest tier, and the ones with a lower than 10% winrate to the next lower tier\")",
       "fixed": true,
       "reward_pack": "WC4-24"
     },
@@ -2479,10 +2477,10 @@
     {
       "character": 351,
       "name": "Mage Soldier",
-      "tier": 2,
-      "deck": "opponent-351-tier-2",
+      "tier": 3,
+      "deck": "opponent-351-tier-3",
       "tier_decks": {
-        "2": "opponent-351-tier-2"
+        "3": "opponent-351-tier-3"
       },
       "sprite": "opponents/mage-soldier.png",
       "background": "character-backgrounds/99.jpg",
@@ -2495,18 +2493,17 @@
         "heal",
         "trap"
       ],
-      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Mage Soldier (T1-Endless)\"; CPU deck review 2026-12-24); Tier 2: mage-soldier (40+0, list as posted), deck sim 40.3% T2; placed (user, 2026-12-25: \"add these to the following tiers and into the main game for the next update\"); portrait: UberTrainer3000's cutout",
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Mage Soldier (T1-Endless)\"; CPU deck review 2026-12-24); Tier 2: mage-soldier (40+0, list as posted), deck sim 40.3% T2; placed (user, 2026-12-25: \"add these to the following tiers and into the main game for the next update\"); portrait: UberTrainer3000's cutout; moved from Tier 2 to Tier 3: the CPU won 32.2% of 519 duels against players in Tier 2 (global stats since 0.2.68) (user, 2026-12-25: \"move the decks that have an over 30% winrate (vs players from global stats) from the newest batch to the next highest tier, and the ones with a lower than 10% winrate to the next lower tier\")",
       "fixed": true,
       "reward_pack": "WC4-24"
     },
     {
       "character": 352,
       "name": "Manawyddan fab Llyr",
-      "tier": 3,
+      "tier": 2,
       "deck": "opponent-352-tier-3",
       "tier_decks": {
-        "2": "opponent-352-tier-2",
-        "3": "opponent-352-tier-3"
+        "2": "opponent-352-tier-3"
       },
       "sprite": "opponents/manawyddan-fab-llyr.png",
       "background": "character-backgrounds/100.jpg",
@@ -2641,10 +2638,10 @@
     {
       "character": 358,
       "name": "Nitemare",
-      "tier": 3,
+      "tier": 2,
       "deck": "opponent-358-tier-3",
       "tier_decks": {
-        "3": "opponent-358-tier-3"
+        "2": "opponent-358-tier-3"
       },
       "sprite": "opponents/nitemare.png",
       "background": "character-backgrounds/106.jpg",
@@ -2710,10 +2707,10 @@
     {
       "character": 361,
       "name": "People Running About",
-      "tier": 1,
+      "tier": 2,
       "deck": "opponent-361-tier-1",
       "tier_decks": {
-        "1": "opponent-361-tier-1"
+        "2": "opponent-361-tier-1"
       },
       "sprite": "opponents/people-running-about.png",
       "background": "character-backgrounds/109.jpg",
@@ -2802,10 +2799,10 @@
     {
       "character": 365,
       "name": "Sebek",
-      "tier": 2,
-      "deck": "opponent-365-tier-2",
+      "tier": 1,
+      "deck": "opponent-365-tier-1",
       "tier_decks": {
-        "2": "opponent-365-tier-2"
+        "1": "opponent-365-tier-1"
       },
       "sprite": "opponents/sebek.png",
       "background": "character-backgrounds/113.jpg",
@@ -2818,7 +2815,7 @@
         "Spellcaster",
         "battle"
       ],
-      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Sebek (T1-Endless)\"; CPU deck review 2026-12-24); Tier 2: sebek (40+0, list as posted), deck sim 49.1% T2; placed (user, 2026-12-25: \"add these to the following tiers and into the main game for the next update\"); portrait: UberTrainer3000's cutout",
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Sebek (T1-Endless)\"; CPU deck review 2026-12-24); Tier 2: sebek (40+0, list as posted), deck sim 49.1% T2; placed (user, 2026-12-25: \"add these to the following tiers and into the main game for the next update\"); portrait: UberTrainer3000's cutout; moved from Tier 2 to Tier 1: the CPU won 6.6% of 532 duels against players in Tier 2 (global stats since 0.2.68) (user, 2026-12-25: \"move the decks that have an over 30% winrate (vs players from global stats) from the newest batch to the next highest tier, and the ones with a lower than 10% winrate to the next lower tier\")",
       "fixed": true,
       "reward_pack": "WC4-24"
     },
@@ -2871,10 +2868,10 @@
     {
       "character": 368,
       "name": "Ushio",
-      "tier": 1,
+      "tier": 2,
       "deck": "opponent-368-tier-1",
       "tier_decks": {
-        "1": "opponent-368-tier-1"
+        "2": "opponent-368-tier-1"
       },
       "sprite": "opponents/ushio.png",
       "background": "character-backgrounds/116.jpg",
@@ -2940,10 +2937,10 @@
     {
       "character": 371,
       "name": "Villager 3",
-      "tier": 1,
+      "tier": 2,
       "deck": "opponent-371-tier-1",
       "tier_decks": {
-        "1": "opponent-371-tier-1"
+        "2": "opponent-371-tier-1"
       },
       "sprite": "opponents/villager-3.png",
       "background": "character-backgrounds/119.jpg",
@@ -3003,6 +3000,651 @@
         "summon"
       ],
       "source": "Player decklist (Ago, Discord cpu-decks forum \"Woodland Sprite\"; CPU deck review 2026-12-24); Tier 2: woodland-sprite (40+0, list as posted), deck sim 54.9% T2; placed (user, 2026-12-25: \"add these to the following tiers and into the main game for the next update\"); portrait: Ago's cutout",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 390,
+      "name": "Adena's Nursemaid",
+      "tier": 0,
+      "deck": "tutorial-18",
+      "tier_decks": {
+        "0": "tutorial-18"
+      },
+      "sprite": "opponents/adenas-nursemaid.png",
+      "background": "character-backgrounds/122.jpg",
+      "theme": "Toad Master leads this deck, backed by Slime Toad and Twin Long Rods #2.",
+      "reward_themes": [
+        "normal",
+        "lowlevel",
+        "WATER",
+        "Aqua",
+        "heal",
+        "burn"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"More Opening Duel Decks!\"; CPU deck review 2026-12-24); Opening Duel: adenas-nursemaid-opening (40+0, tutorial-18); placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 391,
+      "name": "Aileen Rao",
+      "tier": 2,
+      "deck": "opponent-391-tier-2",
+      "tier_decks": {
+        "2": "opponent-391-tier-2"
+      },
+      "sprite": "opponents/aileen-rao.png",
+      "background": "character-backgrounds/123.jpg",
+      "theme": "Terrorking Archfiend leads this deck, backed by Pandemonium and Infernalqueen Archfiend.",
+      "reward_themes": [
+        "archfiend",
+        "Fiend",
+        "DARK",
+        "gambling",
+        "field",
+        "summon"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Aileen Rao (T1-3)\"; CPU deck review 2026-12-24); Tier 2: aileen-rao (40+0, list as posted), deck sim 52.5% T2; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 392,
+      "name": "Blue",
+      "tier": 1,
+      "deck": "opponent-392-tier-1",
+      "tier_decks": {
+        "1": "opponent-392-tier-1"
+      },
+      "sprite": "opponents/blue.png",
+      "background": "character-backgrounds/124.jpg",
+      "theme": "Blue-Eyes White Dragon leads this deck, backed by A Legendary Ocean and Polymerization.",
+      "reward_themes": [
+        "Dragon",
+        "WATER",
+        "fusion",
+        "highlevel",
+        "LIGHT",
+        "field"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Blue (T1-3)\"; CPU deck review 2026-12-24); Tier 1: blue (40+2, list as posted), deck sim 33.9% T1 / 20.7% T2 / 11.2% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 393,
+      "name": "Bob McGuire",
+      "tier": 1,
+      "deck": "opponent-393-tier-1",
+      "tier_decks": {
+        "1": "opponent-393-tier-1"
+      },
+      "sprite": "opponents/bob-mcguire.png",
+      "background": "character-backgrounds/125.jpg",
+      "theme": "Black Luster Soldier - Envoy of the Beginning leads this deck, backed by Horus the Black Flame Dragon LV8 and Red-Eyes Darkness Dragon.",
+      "reward_themes": [
+        "DARK",
+        "ritual",
+        "Dragon",
+        "highlevel",
+        "banish",
+        "destruction"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Bob McGuire (T1-3)\"; CPU deck review 2026-12-24); Tier 1: bob-mcguire (40+0, list as posted), deck sim 39.8% T1 / 23.8% T2 / 10.2% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 394,
+      "name": "Continuous Bomber",
+      "tier": 1,
+      "deck": "opponent-394-tier-1",
+      "tier_decks": {
+        "1": "opponent-394-tier-1"
+      },
+      "sprite": "opponents/continuous-bomber.png",
+      "background": "character-backgrounds/126.jpg",
+      "theme": "Self-Destruct Button leads this deck, backed by Time Wizard and Blast Sphere.",
+      "reward_themes": [
+        "stall",
+        "gambling",
+        "destruction",
+        "control",
+        "summon",
+        "Thunder"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Continuous Bomber (T1-3)\"; CPU deck review 2026-12-24); Tier 1: continuous-bomber (40+0, list as posted), deck sim 24.4% T1 / 21.1% T2 / 14.2% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 395,
+      "name": "Curator Kanekura",
+      "tier": 1,
+      "deck": "opponent-395-tier-1",
+      "tier_decks": {
+        "1": "opponent-395-tier-1"
+      },
+      "sprite": "opponents/curator-kanekura.png",
+      "background": "character-backgrounds/127.jpg",
+      "theme": "Royal Keeper leads this deck, backed by Book of Life and Call of the Mummy.",
+      "reward_themes": [
+        "Zombie",
+        "flip",
+        "EARTH",
+        "trap",
+        "control",
+        "graveyard"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Curator Kanekura\"; CPU deck review 2026-12-24); Tier 1: curator-kanekura (40+0, list as posted), deck sim 52.5% T1; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 396,
+      "name": "Daimon",
+      "tier": 1,
+      "deck": "opponent-396-tier-1",
+      "tier_decks": {
+        "1": "opponent-396-tier-1"
+      },
+      "sprite": "opponents/daimon.png",
+      "background": "character-backgrounds/128.jpg",
+      "theme": "Slifer the Sky Dragon leads this deck, backed by Royal Magical Library and Ojama Trio.",
+      "reward_themes": [
+        "draw",
+        "spellcounter",
+        "ojama",
+        "Spellcaster",
+        "Divine-Beast",
+        "Beast"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Daimon (T1-3)\"; CPU deck review 2026-12-24); Tier 1: daimon (40+0, list as posted), deck sim 33.4% T1 / 19.7% T2 / 10.0% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 397,
+      "name": "Gadgets",
+      "tier": 2,
+      "deck": "opponent-397-tier-2",
+      "tier_decks": {
+        "1": "opponent-397-tier-1",
+        "2": "opponent-397-tier-2"
+      },
+      "sprite": "opponents/gadgets.png",
+      "background": "character-backgrounds/129.jpg",
+      "theme": "Stronghold the Moving Fortress leads this deck, backed by Green Gadget and Red Gadget.",
+      "reward_themes": [
+        "Machine",
+        "EARTH",
+        "search",
+        "lowlevel",
+        "trap",
+        "draw"
+      ],
+      "source": "Player decklist (Xaddgx, Discord cpu-decks forum \"Gadgets (T1 / T3)\"; CPU deck review 2026-12-24); Tier 1: gadgets-t1 (40+0, list as posted), deck sim 48.5% T1; Tier 2: gadgets-t3 (40+0, list as posted), deck sim 52.1% T1 (the creator's T3 list; it plays Tier 2, its closest tier after Tier 1, which the T1 list holds: tier fit 52% T1, 38% T2, 14% T3); placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 398,
+      "name": "Hirutani",
+      "tier": 3,
+      "deck": "opponent-398-tier-3",
+      "tier_decks": {
+        "3": "opponent-398-tier-3"
+      },
+      "sprite": "opponents/hirutani.png",
+      "background": "character-backgrounds/130.jpg",
+      "theme": "Batteryman Charger leads this deck, backed by Battery Charger and Thunder Nyan Nyan.",
+      "reward_themes": [
+        "Thunder",
+        "LIGHT",
+        "equip",
+        "summon",
+        "lowlevel",
+        "battle"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Hirutani (T1-3)\"; CPU deck review 2026-12-24); Tier 3: hirutani (40+0, list as posted), deck sim 85.7% T1 / 69.6% T2 / 33.2% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 399,
+      "name": "Imori",
+      "tier": 2,
+      "deck": "opponent-399-tier-2",
+      "tier_decks": {
+        "2": "opponent-399-tier-2"
+      },
+      "sprite": "opponents/imori.png",
+      "background": "character-backgrounds/131.jpg",
+      "theme": "Masked Dragon leads this deck, backed by Fuh-Rin-Ka-Zan and Des Volstgalph.",
+      "reward_themes": [
+        "Dragon",
+        "FIRE",
+        "pierce",
+        "destruction",
+        "Dinosaur",
+        "highlevel"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Imori (T1-3)\"; CPU deck review 2026-12-24); Tier 2: imori (40+0, list as posted), deck sim 45.2% T2; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 400,
+      "name": "Industrial Illusions Photographer",
+      "tier": 0,
+      "deck": "tutorial-19",
+      "tier_decks": {
+        "0": "tutorial-19"
+      },
+      "sprite": "opponents/industrial-illusions-photographer.png",
+      "background": "character-backgrounds/132.jpg",
+      "theme": "Prisman leads this deck, backed by Mechaleon and Dharma Cannon.",
+      "reward_themes": [
+        "normal",
+        "lowlevel",
+        "heal",
+        "burn",
+        "destruction",
+        "continuous"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"More Opening Duel Decks!\"; CPU deck review 2026-12-24); Opening Duel: industrial-illusions-photographer-opening (40+0, tutorial-19); placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 401,
+      "name": "Johnny Gale",
+      "tier": 1,
+      "deck": "opponent-401-tier-1",
+      "tier_decks": {
+        "1": "opponent-401-tier-1"
+      },
+      "sprite": "opponents/johnny-gale.png",
+      "background": "character-backgrounds/133.jpg",
+      "theme": "The Melting Red Shadow leads this deck, backed by Slifer the Sky Dragon and Crimson Ninja.",
+      "reward_themes": [
+        "FIRE",
+        "burn",
+        "gambling",
+        "destruction",
+        "Divine-Beast",
+        "effect"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Johnny Gale (T1-3)\"; CPU deck review 2026-12-24); Tier 1: johnny-gale (40+0, list as posted), deck sim 39.0% T1 / 22.9% T2 / 7.9% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 402,
+      "name": "Kaoruko Himekoji",
+      "tier": 4,
+      "deck": "opponent-402-tier-4",
+      "tier_decks": {
+        "4": "opponent-402-tier-4"
+      },
+      "sprite": "opponents/kaoruko-himekoji.png",
+      "background": "character-backgrounds/134.jpg",
+      "theme": "Tytannial, Princess of Camellias leads this deck, backed by Lonefire Blossom and The World Tree.",
+      "reward_themes": [
+        "Plant",
+        "EARTH",
+        "summon",
+        "field",
+        "graveyard",
+        "negation"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Kaoruko Himekoji (T1-3)\"; CPU deck review 2026-12-24); Tier 4: kaoruko-himekoji (40+0, list as posted), deck sim 67.1% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 403,
+      "name": "Kekeru Goyu",
+      "tier": 1,
+      "deck": "opponent-403-tier-1",
+      "tier_decks": {
+        "1": "opponent-403-tier-1"
+      },
+      "sprite": "opponents/kekeru-goyu.png",
+      "background": "character-backgrounds/135.jpg",
+      "theme": "Restructer Revolution leads this deck, backed by Ookazi and Card of Safe Return.",
+      "reward_themes": [
+        "burn",
+        "draw",
+        "control",
+        "trap",
+        "destruction",
+        "discard"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Kekeru Goyu (T1-3)\"; CPU deck review 2026-12-24); Tier 1: kekeru-goyu (40+0, list as posted), deck sim 15.2% T1 / 14.9% T2 / 11.2% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 404,
+      "name": "Kokorano",
+      "tier": 3,
+      "deck": "opponent-404-tier-3",
+      "tier_decks": {
+        "3": "opponent-404-tier-3"
+      },
+      "sprite": "opponents/kokorano.png",
+      "background": "character-backgrounds/136.jpg",
+      "theme": "Final Countdown leads this deck, backed by Marshmallon and Wall of Revealing Light.",
+      "reward_themes": [
+        "stall",
+        "Fairy",
+        "heal",
+        "negation",
+        "LIGHT",
+        "continuous"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Kokorano (T1-3)\"; CPU deck review 2026-12-24); Tier 3: kokorano (40+0, list as posted), deck sim 57.3% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 405,
+      "name": "Kurijada",
+      "tier": 3,
+      "deck": "opponent-405-tier-2",
+      "tier_decks": {
+        "3": "opponent-405-tier-2"
+      },
+      "sprite": "opponents/kurijada.png",
+      "background": "character-backgrounds/137.jpg",
+      "theme": "Needle Worm leads this deck, backed by Gravity Bind and Chaos Necromancer.",
+      "reward_themes": [
+        "stall",
+        "flip",
+        "graveyard",
+        "Insect",
+        "discard",
+        "continuous"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Kurijada (T1-3)\"; CPU deck review 2026-12-24); Tier 2: kurijada (40+0, list as posted), deck sim 61.7% T1 / 52.5% T2 / 35.6% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 406,
+      "name": "Mayumi",
+      "tier": 1,
+      "deck": "opponent-406-tier-1",
+      "tier_decks": {
+        "1": "opponent-406-tier-1"
+      },
+      "sprite": "opponents/mayumi.png",
+      "background": "character-backgrounds/138.jpg",
+      "theme": "Bad Reaction to Simochi leads this deck, backed by Burning Algae and Rain of Mercy.",
+      "reward_themes": [
+        "burn",
+        "heal",
+        "Fairy",
+        "LIGHT",
+        "control",
+        "field"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Mayumi (T1-3)\"; CPU deck review 2026-12-24); Tier 1: mayumi (40+0, list as posted), deck sim 49.6% T1 / 37.5% T2 / 20.3% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 407,
+      "name": "Miyuki Sakurai",
+      "tier": 2,
+      "deck": "opponent-407-tier-2",
+      "tier_decks": {
+        "2": "opponent-407-tier-2"
+      },
+      "sprite": "opponents/miyuki-sakurai.png",
+      "background": "character-backgrounds/139.jpg",
+      "theme": "Archlord Zerato leads this deck, backed by The Sanctuary in the Sky and The Agent of Creation - Venus.",
+      "reward_themes": [
+        "Fairy",
+        "LIGHT",
+        "field",
+        "summon",
+        "heal",
+        "highlevel"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Miyuki Sakurai (T1-3)\"; CPU deck review 2026-12-24); Tier 2: miyuki-sakurai (40+0, list as posted), deck sim 41.6% T2; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 408,
+      "name": "Mr. Karita",
+      "tier": 1,
+      "deck": "opponent-408-tier-1",
+      "tier_decks": {
+        "1": "opponent-408-tier-1"
+      },
+      "sprite": "opponents/mr-karita.png",
+      "background": "character-backgrounds/140.jpg",
+      "theme": "Dark Master - Zorc leads this deck, backed by Dice Jar and Goblin King.",
+      "reward_themes": [
+        "gambling",
+        "ritual",
+        "DARK",
+        "Fiend",
+        "highlevel",
+        "summon"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Mr. Karita (T1-3)\"; CPU deck review 2026-12-24); Tier 1: mr-karita (40+0, list as posted), deck sim 32.9% T1 / 24.2% T2 / 11.4% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 409,
+      "name": "Ms. Chono",
+      "tier": 1,
+      "deck": "opponent-409-tier-1",
+      "tier_decks": {
+        "1": "opponent-409-tier-1"
+      },
+      "sprite": "opponents/ms-chono.png",
+      "background": "character-backgrounds/141.jpg",
+      "theme": "Royal Oppression leads this deck, backed by Skill Drain and Imperial Order.",
+      "reward_themes": [
+        "negation",
+        "control",
+        "trap",
+        "continuous",
+        "Warrior",
+        "Spellcaster"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Ms. Chono (T1-3)\"; CPU deck review 2026-12-24); Tier 1: ms-chono (40+0, list as posted), deck sim 47.1% T1; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 410,
+      "name": "Old Man Dentures",
+      "tier": 1,
+      "deck": "opponent-410-tier-1",
+      "tier_decks": {
+        "1": "opponent-410-tier-1"
+      },
+      "sprite": "opponents/old-man-dentures.png",
+      "background": "character-backgrounds/142.jpg",
+      "theme": "Behemoth the King of All Animals leads this deck, backed by The Big March of Animals and Wild Nature's Release.",
+      "reward_themes": [
+        "Beast",
+        "EARTH",
+        "equip",
+        "field",
+        "summon",
+        "Beast-Warrior"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Old Man Dentures (T1-3)\"; CPU deck review 2026-12-24); Tier 1: old-man-dentures (40+0, list as posted), deck sim 34.8% T1 / 20.6% T2 / 5.5% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 411,
+      "name": "Puzzle Buyer",
+      "tier": 2,
+      "deck": "opponent-411-tier-2",
+      "tier_decks": {
+        "2": "opponent-411-tier-2"
+      },
+      "sprite": "opponents/puzzle-buyer.png",
+      "background": "character-backgrounds/143.jpg",
+      "theme": "Zera the Mant leads this deck, backed by Mazera DeVille and Zera Ritual.",
+      "reward_themes": [
+        "ritual",
+        "Fiend",
+        "Fairy",
+        "field",
+        "archfiend",
+        "highlevel"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Puzzle Buyer (T1-3)\"; CPU deck review 2026-12-24); Tier 2: puzzle-buyer (40+0, list as posted), deck sim 51.2% T2; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 412,
+      "name": "Ridley Sheldon",
+      "tier": 2,
+      "deck": "opponent-412-tier-2",
+      "tier_decks": {
+        "2": "opponent-412-tier-2"
+      },
+      "sprite": "opponents/ridley-sheldon.png",
+      "background": "character-backgrounds/144.jpg",
+      "theme": "Arcana Knight Joker leads this deck, backed by Queen's Knight and Command Knight.",
+      "reward_themes": [
+        "Warrior",
+        "fusion",
+        "LIGHT",
+        "summon",
+        "normal",
+        "battle"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Ridley Sheldon (T1-3)\"; CPU deck review 2026-12-24); Tier 2: ridley-sheldon (40+7, list as posted), deck sim 58.7% T2; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 413,
+      "name": "Ryuichi Fuwa",
+      "tier": 2,
+      "deck": "opponent-413-tier-2",
+      "tier_decks": {
+        "2": "opponent-413-tier-2"
+      },
+      "sprite": "opponents/ryuichi-fuwa.png",
+      "background": "character-backgrounds/145.jpg",
+      "theme": "Des Koala leads this deck, backed by Hane-Hane and Penguin Soldier.",
+      "reward_themes": [
+        "flip",
+        "control",
+        "burn",
+        "jar",
+        "Beast",
+        "WATER"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Ryuichi Fuwa (T1-3)\"; CPU deck review 2026-12-24); Tier 2: ryuichi-fuwa (40+0, list as posted), deck sim 74.8% T1 / 61.2% T2 / 30.5% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 414,
+      "name": "Shotaro Akaboshi",
+      "tier": 1,
+      "deck": "opponent-414-tier-1",
+      "tier_decks": {
+        "1": "opponent-414-tier-1"
+      },
+      "sprite": "opponents/shotaro-akaboshi.png",
+      "background": "character-backgrounds/146.jpg",
+      "theme": "Time Wizard leads this deck, backed by Pyro Clock of Destiny and Solomon's Lawbook.",
+      "reward_themes": [
+        "gambling",
+        "control",
+        "Spellcaster",
+        "quickplay",
+        "summon",
+        "destruction"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Shotaro Akaboshi (T1-Endless?)\"; CPU deck review 2026-12-24); Tier 1: shotaro-akaboshi (40+0, list as posted), deck sim 23.4% T1 / 22.2% T2 / 13.4% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 415,
+      "name": "Shougo Aoyama",
+      "tier": 2,
+      "deck": "opponent-415-tier-2",
+      "tier_decks": {
+        "2": "opponent-415-tier-2"
+      },
+      "sprite": "opponents/shougo-aoyama.png",
+      "background": "character-backgrounds/147.jpg",
+      "theme": "King Dragun leads this deck, backed by King of the Swamp and D.D. Warrior Lady.",
+      "reward_themes": [
+        "fusion",
+        "Dragon",
+        "banish",
+        "control",
+        "draw",
+        "DARK"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Shougo Aoyama (T1-Endless)\"; CPU deck review 2026-12-24); Tier 2: shougo-aoyama (40+15, list as posted), deck sim 56.5% T2; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 416,
+      "name": "Street Fighter",
+      "tier": 2,
+      "deck": "opponent-416-tier-2",
+      "tier_decks": {
+        "2": "opponent-416-tier-2"
+      },
+      "sprite": "opponents/street-fighter.png",
+      "background": "character-backgrounds/148.jpg",
+      "theme": "Master of Oz leads this deck, backed by Big Koala and Des Kangaroo.",
+      "reward_themes": [
+        "Beast",
+        "fusion",
+        "EARTH",
+        "battle",
+        "Warrior",
+        "equip"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Street Fighter (T1-3)\"; CPU deck review 2026-12-24); Tier 2: street-fighter (40+4, list as posted), deck sim 61.4% T1 / 48.8% T2 / 22.4% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 417,
+      "name": "Warashibe",
+      "tier": 2,
+      "deck": "opponent-417-tier-1",
+      "tier_decks": {
+        "2": "opponent-417-tier-1"
+      },
+      "sprite": "opponents/warashibe.png",
+      "background": "character-backgrounds/149.jpg",
+      "theme": "Messenger of Peace leads this deck, backed by Mausoleum of the Emperor and Reasoning.",
+      "reward_themes": [
+        "summon",
+        "highlevel",
+        "continuous",
+        "control",
+        "Beast",
+        "LIGHT"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Warashibe (T1-3)\"; CPU deck review 2026-12-24); Tier 1: warashibe (40+0, list as posted), deck sim 31.1% T1 / 25.8% T2 / 16.4% T3; placed (user, 2026-12-25: \"apply the other cutouts to the decks that were submitted but not added to the game yet because they were missing a cutout\"); portrait: UberTrainer3000's cutout (Discord, 2026-12-25)",
       "fixed": true,
       "reward_pack": "WC4-24"
     }

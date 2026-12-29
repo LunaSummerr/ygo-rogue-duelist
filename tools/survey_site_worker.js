@@ -26,7 +26,6 @@ const THEMES = CONFIG.themes.map((theme) => ({
 }));
 const BASIC_PREFIX_LENGTH = 6; // 'Basic '.length, before the base64 user:password
 const WORD_CLOUD_SIZE = 40; // words shown in the wish word cloud
-const PICTURED_ANSWERS = 40; // answers per question that get a thumbnail on the page
 // Per page path: the last download and the page built from it (rebuilt only when the CSV changed).
 const caches = new Map();
 // The page a request path shows ("/50k/" and "/index.html" too), or undefined.
@@ -241,15 +240,17 @@ function render(csv, survey) {
       mostCommon(rows.map((answer) => answer[key]).filter(Boolean)),
     ]),
   );
+  // Every answer gets its picture: its question's own one ("question|name", survey_report.py answer_key()), else the one
+  // shared by name.
   const used = new Set(
-    Object.values(tally).flatMap((counts) =>
-      counts.slice(0, PICTURED_ANSWERS).map(([name]) => name),
+    Object.entries(tally).flatMap(([key, counts]) =>
+      counts.flatMap(([name]) => [`${key}|${name}`, name]),
     ),
   );
   const images = Object.fromEntries(
     [...used]
-      .filter((name) => survey.art[name])
-      .map((name) => [name, "/" + survey.art[name]]),
+      .filter((picture) => survey.art[picture])
+      .map((picture) => [picture, "/" + survey.art[picture]]),
   );
   const wishes = rows
     .filter((answer) => (answer.wish || "").trim())

@@ -109,25 +109,7 @@
   text-align: center;
   line-height: 1.3;
 }
-/* Cursed reward details, opponent curse list and curse icons. */
-.cursed-options {
-  align-content: start;
-  align-items: start;
-  overflow: auto;
-}
-.cursed-options article {
-  overflow: visible;
-  height: auto;
-  min-height: 0;
-}
-.cursed-options article > button {
-  position: static;
-  margin-top: 12px;
-  flex-shrink: 0;
-}
-.cursed-reward > header p {
-  margin-bottom: 0;
-}
+/* Opponent curse list and curse icons. */
 .opponent-curses {
   display: flex;
   flex-wrap: wrap;
@@ -576,16 +558,7 @@ dialog:has(.victory-receipt)[open] {
     width: 75px;
     height: 75px;
   }
-  /* Shadow relic choice and win screen loot in portrait. */
-  .cursed-options article {
-    display: flex;
-    gap: 0;
-  }
-  .cursed-options .relic-artwork {
-    width: 90px;
-    height: 88px;
-    align-self: center;
-  }
+  /* Win screen loot in portrait. */
   .victory-receipt {
     grid-template-columns: 1fr;
   }
@@ -644,45 +617,6 @@ dialog:has(.victory-receipt)[open] {
   }
   .inspect .effect-icons {
     margin: 4px 0;
-  }
-  /* Shadow relic choice window (.cursed-reward), compacted to fit the short height. */
-  .cursed-reward {
-    padding: 7px 10px;
-  }
-  .cursed-reward > header {
-    padding-bottom: 4px;
-  }
-  .cursed-reward h1 {
-    font-size: 22px;
-    margin: 2px;
-  }
-  .cursed-reward > header p {
-    font-size: 12px;
-  }
-  .cursed-reward > header small {
-    display: none;
-  }
-  .cursed-options {
-    padding: 5px 0;
-    gap: 8px;
-  }
-  .cursed-options article {
-    padding: 8px;
-  }
-  .cursed-options h2 {
-    font-size: 15px;
-    margin-bottom: 5px;
-  }
-  .cursed-options .relic-artwork {
-    height: 65px;
-    width: 68px;
-    margin: auto;
-  }
-  .cursed-options article > button {
-    margin-top: 5px;
-  }
-  .cursed-reward > footer {
-    padding: 4px;
   }
   .relic-benefit,
   .relic-drawback {
@@ -828,56 +762,11 @@ dialog:has(.victory-receipt)[open] {
     height: 40px;
   }
 }
-/* Only the shortest landscape pack stage needs smaller gaps/cards. */
-@media (orientation: landscape) and (max-height: 380px) {
-  .pack-stage {
-    padding: 6px 12px;
-  }
-  .pack-pulls {
-    gap: 6px;
-  }
-  .pack-pull {
-    padding: 3px;
-  }
-  .pack-pull img {
-    max-height: 21dvh;
-  }
-  .pack-pull span {
-    margin-top: 2px;
-    font-size: 10px;
-  }
+/* A phone held sideways: a slimmer header and footer leave the height to the cards. */
+@media (orientation: landscape) and (max-height: 500px) {
   .pack-theatre header,
   .pack-theatre footer {
-    padding: 8px 12px;
-  }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  .cursed-options .relic-artwork {
-    height: 42px;
-    width: 44px;
-  }
-  .cursed-options h2 {
-    font-size: 14px;
-  }
-  .cursed-options article {
-    padding: 6px;
-  }
-  .cursed-options .relic-benefit,
-  .cursed-options .relic-drawback {
-    margin: 3px 0;
-    padding: 3px;
-    font-size: 11px;
-  }
-  .cursed-options p {
-    line-height: 1.25;
-  }
-  .cursed-options article > button {
-    min-height: 36px;
-    padding: 6px;
-  }
-  .cursed-reward h1 {
-    font-size: 20px;
-    letter-spacing: 1px;
+    padding: 4px 12px;
   }
 }
 /* Curse buttons stay in document flow so the fight action never covers them. */
@@ -948,14 +837,36 @@ dialog:has(.inspect) .inspect {
   flex: 1;
 }
 
-/* Battle bonuses list. */
+/* Coins earned, one line per reason (victoryRewardsMarkup): every amount, the bonuses' sum too, ends in one column on the
+   right (user, 2026-12-25, UI idea 47.3). The bonuses have no scroll area of their own, which would shift theirs. */
+.reward-line,
+.battle-bonuses summary {
+  padding-inline: 10px;
+}
+.reward-line {
+  justify-content: space-between;
+  margin: 0;
+  padding-block: 7px;
+  line-height: 1.35;
+  & > span {
+    min-width: 0;
+  }
+}
+.reward-line + .reward-line {
+  border-top: 1px solid #ffffff1f;
+}
+.reward-line > b,
+.battle-bonuses summary > b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .battle-bonuses {
   border-top: 1px solid #688993;
   padding-top: 5px;
 }
 .battle-bonuses summary {
   cursor: pointer;
-  padding: 8px 0;
+  padding-block: 8px;
   min-height: 40px;
   color: #ffe1a2;
 }
@@ -966,93 +877,17 @@ dialog:has(.inspect) .inspect {
   margin-right: 8px;
 }
 .battle-bonus-list {
-  max-height: clamp(80px, 23dvh, 210px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 4px 8px;
   background: #071b2499;
-  border: 1px solid transparent;
   border-radius: 6px;
-  scrollbar-gutter: stable;
 }
-.battle-bonus-list .row {
-  align-items: flex-start;
-  gap: 12px;
-  font-size: 12px;
-  line-height: 1.35;
-  margin: 7px 0;
-}
-.battle-bonus-list b {
-  white-space: nowrap;
-}
-.battle-bonus-list span {
-  min-width: 0;
+.battle-bonus-list .reward-line {
+  font-size: 13px;
 }
 /* Short landscape overrides, second pass. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .battle-bonus-list {
-    max-height: 90px;
-  }
   .battle-bonuses summary {
-    padding: 5px 0;
+    padding-block: 5px;
     min-height: 32px;
-  }
-}
-/* Portrait relic offers size to their text; never shrink rows into each other. */
-@media (orientation: portrait) {
-  .cursed-options {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-auto-rows: max-content;
-    align-content: start;
-    align-items: stretch;
-    gap: 14px;
-    padding: 10px 0;
-  }
-  .cursed-options article {
-    display: grid;
-    grid-template-columns: 80px minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto;
-    gap: 6px 10px;
-    min-height: max-content;
-    height: auto;
-    padding: 10px;
-  }
-  .cursed-options article > h2 {
-    grid-column: 1/-1;
-    grid-row: 1;
-    margin: 0 0 4px;
-  }
-  .cursed-options article > .relic-artwork {
-    grid-column: 1;
-    grid-row: 2/4;
-    width: 80px;
-    height: 78px;
-    margin: 0;
-    align-self: center;
-  }
-  .cursed-options article > .relic-benefit {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .cursed-options article > .relic-drawback {
-    grid-column: 2;
-    grid-row: 3;
-  }
-  .cursed-options article > .relic-benefit,
-  .cursed-options article > .relic-drawback {
-    min-width: 0;
-    margin: 0;
-    padding: 5px 7px;
-    overflow-wrap: break-word;
-    font-size: 12px;
-  }
-  .cursed-options article > button {
-    grid-column: 1/-1;
-    grid-row: 4;
-    position: static;
-    margin-top: 5px;
-    min-height: 44px;
   }
 }
 /* Portrait opponent choices: three compact rows instead of tall posters. */

@@ -1,209 +1,266 @@
 [
   {
     "title": "How to play Yu-Gi-Oh!",
+    "play": [
+      "lesson"
+    ],
     "video": "https://www.youtube.com/watch?v=orVzLmJhi2c",
-    "sections": [],
-    "text": "",
-    "image": ""
+    "sections": [
+      {
+        "title": "The Tutorial Duel",
+        "text": "A short guided duel shows the field, your hand, Summoning, Setting, Tributes and attacks. Nothing in it is saved, and you can play it as often as you like.",
+        "image": "tutorial/guide/duel.jpg"
+      },
+      {
+        "title": "How to win",
+        "text": "Bring your opponent's Life Points (LP) down to 0. A player who has to draw a card from an empty Deck also loses the duel."
+      },
+      {
+        "title": "Your turn",
+        "text": "Draw a card, then use your Main Phase to Summon or Set monsters and to play Spells and Traps. Attack in your Battle Phase. Main Phase 2 comes after it, and then you end your turn."
+      }
+    ]
+  },
+  {
+    "title": "Duel controls",
+    "play": [
+      "lesson"
+    ],
+    "sections": [
+      {
+        "title": "Play a card",
+        "text": "Tap one of your cards to see what it can do now, such as Summon, Set, Activate or Attack. You can also drag a card from your hand onto your field, or drag a monster onto the monster it should attack.",
+        "image": "tutorial/guide/duel.jpg"
+      },
+      {
+        "title": "Read a card",
+        "text": "Tap a card to preview it. Hold it, or right-click it with a mouse, to open its window. Against the CPU, the duel waits until you close that window.",
+        "image": "tutorial/guide/inspection.jpg"
+      },
+      {
+        "title": "The Chain button",
+        "text": "This button decides how often the game asks if you want to respond. Every duel starts on Chain sometimes, which asks at the important moments. Chain asks whenever you can respond, and No chain does not ask."
+      },
+      {
+        "title": "Options and Log",
+        "text": "Options holds your relics, the Log, the coin bonuses and Settings. The Log lists every action of the duel. Tap an action to see its cards.",
+        "image": "tutorial/guide/log.jpg"
+      },
+      {
+        "title": "Keyboard and controller",
+        "text": "Space goes to the next phase, Enter confirms and X cancels. You can change these keys in Settings, under Hotkeys. Controllers work too."
+      }
+    ]
   },
   {
     "title": "Starting a run",
+    "play": [
+      "run"
+    ],
     "sections": [
       {
-        "title": "Choose your character",
-        "text": "Choose New Game, pick a character and choose a level. Each character brings their own starting cards and packs. Press Start Run.",
+        "title": "Choose a duelist",
+        "text": "Press New Run and pick a duelist. Each one has their own signature cards, booster packs and starting relic. A locked duelist shows how to unlock them.",
         "image": "tutorial/guide/characters.jpg"
       },
       {
+        "title": "Choose how hard it is",
+        "text": "Start a normal run, play on Easy, or pick a challenge level. Challenge levels add rules that make the run harder. Beat one to open the next level for that duelist. Easy has no boss curses, more healing and more coins, but it does not unlock anything."
+      },
+      {
         "title": "Open your packs",
-        "text": "Open each booster and reveal its cards. These cards join your collection for this run. You do not have to choose just one card from a pack.",
+        "text": "Open your first booster packs and reveal their cards. You keep every card for this run.",
         "image": "tutorial/guide/packs.jpg"
       },
       {
         "title": "Build your deck",
-        "text": "Tap cards to add or remove them. Start with at least 20 Main Deck cards. Each boss you beat raises the minimum by 10, up to 40. Relics can also change the minimum. You can use up to 3 copies of the same card. Fusion monsters go in the Extra Deck. Hold a card to read it. Your starting signature cards can be removed too.",
+        "text": "Tap cards to add or remove them. You start with at least 20 Main Deck cards. Each boss you beat raises the minimum by 10, up to 40. You can use up to 3 copies of a card, and Fusion Monsters go in the Extra Deck. If your deck is too small, the arrow button offers cards to fill it.",
         "image": "tutorial/guide/deck.jpg"
-      },
-      {
-        "title": "Choose a duel",
-        "text": "When your deck is ready, use the arrow to pick your next opponent. Check the reward shown with each opponent before choosing.",
-        "image": "tutorial/guide/routes.jpg"
       }
-    ],
-    "text": "",
-    "image": ""
+    ]
   },
   {
-    "title": "Shop and rewards",
+    "title": "Opponents and bosses",
+    "play": [
+      "run"
+    ],
     "sections": [
       {
-        "title": "Coins after a win",
-        "text": "After a duel, the tally shows how many coins you earned. Winning quickly gives a bonus. Very long duels earn less from later actions.",
+        "title": "Choose your next opponent",
+        "text": "A run has 9 duels. Before each normal duel you choose one of several opponents. Their SHOP BOOST and GUARANTEED PACK show what the next shop will sell if you beat them. You still pay for it there.",
+        "image": "tutorial/guide/routes.jpg"
+      },
+      {
+        "title": "Your LP carry over",
+        "text": "You keep your LP from duel to duel. Beating a boss heals 2,000 LP. If you lose a duel, your run is over."
+      },
+      {
+        "title": "Bosses and curses",
+        "text": "Every third duel is a boss. Bosses bring curses, which are rules that work against you. Tap the track of your run to see the next boss and read its curses early.",
+        "image": "tutorial/guide/boss.jpg"
+      },
+      {
+        "title": "Endless Mode",
+        "text": "After 9 wins you can go on. Beat the World Champion to start another loop with your cards, coins and relics. Obelisk the Tormentor takes that place in later loops. Each loop gives enemies 100 more ATK and DEF and 2,000 more LP, and their decks get stronger.",
+        "image": "tutorial/guide/loops.jpg"
+      }
+    ]
+  },
+  {
+    "title": "Rewards and shop",
+    "sections": [
+      {
+        "title": "Earn coins",
+        "text": "Every win gives coins. You get more for what you do in the duel and for winning quickly. Duels that last longer than 10 turns pay less. During a duel, Options shows all coin bonuses.",
         "image": "tutorial/guide/coins.jpg"
       },
       {
         "title": "Card rewards",
-        "text": "Tap a slot to spin for a random card. A reroll costs 15 coins every time. Each slot can be rerolled on its own. Extra-card relics add more slots; bosses give 5 before relic bonuses. Press Confirm when you are happy.",
+        "text": "After a win you get a random card from your opponent's deck, and 5 cards after a boss. Tap a slot to spin it. You can reroll a slot for 15 coins. Press Confirm when you are happy.",
         "image": "tutorial/guide/rewards.jpg"
       },
       {
-        "title": "Buy and improve",
-        "text": "Select the items you want, then press Buy. Cards and opened packs join your run collection; use Edit deck to put them in your deck. Relics work as soon as you buy them. The shop also has a reroll button with its price shown.",
+        "title": "Buy cards, packs and relics",
+        "text": "Tap everything you want, then press BUY to pay for it all at once. New cards go to your collection for this run. Use Edit deck to put them in your deck.",
         "image": "tutorial/guide/shop.jpg"
       },
       {
-        "title": "Your opponent affects the shop",
-        "text": "The reward shown on an opponent adds matching cards and a booster to the next shop. It is extra shop stock, so you still pay for it. When you are ready, use Next Duel.",
-        "image": "tutorial/guide/routes.jpg"
+        "title": "Reroll the shop",
+        "text": "REROLL replaces everything on sale. It costs more each time and becomes cheap again after your next duel. A relic that you lock stays in the shop until you buy or unlock it."
+      },
+      {
+        "title": "Find a card",
+        "text": "Card lookup finds any card in the game and shows which booster packs it is in."
       }
-    ],
-    "text": "",
-    "image": ""
+    ]
   },
   {
     "title": "Relics and Shadow Relics",
     "sections": [
       {
         "title": "Relics",
-        "text": "Relics change the rules for your run. They can boost cards, heal you or change rewards. You can buy them in the shop. Open Relics to read what you own. The easiest level has no relics.",
+        "text": "Relics change the rules for your run. They can boost cards, heal you or change rewards. You start with one and find more in the shop. Hold a relic, or right-click it, to read it. You can sell a relic in the shop for half its price.",
         "image": "tutorial/guide/relics.jpg"
       },
       {
         "title": "Shadow relics",
-        "text": "After a boss, choose 1 of 3 shadow relics. Each has a benefit and a drawback. You get one reroll of the choices. The relic stays with you for the run, so read both parts before picking. This choice is skipped on the easiest level.",
+        "text": "After the first two bosses of each loop, choose 1 of 3 shadow relics. Each has a benefit and a drawback, and it stays with you for the run. You get one reroll of the choices. On Easy you can skip this choice.",
         "image": "tutorial/guide/cursed.jpg"
-      }
-    ],
-    "text": "",
-    "image": ""
-  },
-  {
-    "title": "Bosses and curses",
-    "sections": [
+      },
       {
-        "title": "Boss encounters",
-        "text": "Every third duel is a boss. Read its curses before you start. A curse is like a relic for that encounter: it changes the rules and can make the fight harder. Boss curses apply to that fight; a shadow relic you take afterwards stays with your run.",
-        "image": "tutorial/guide/boss.jpg"
+        "title": "Fused relics",
+        "text": "Some relics are Fusion Material. When you own every relic of a set, they become one new relic. The window of a relic shows how many of the set you own."
       }
-    ],
-    "text": "",
-    "image": ""
-  },
-  {
-    "title": "Loops",
-    "sections": [
-      {
-        "title": "Keep your run going",
-        "text": "After 9 wins, you can challenge the World Champion. Beat that extra opponent to start another loop. After completing your second loop, Obelisk the Tormentor becomes the required opponent to start further loops. You keep your cards, coins and relics. Later loops use stronger Tier 4 and fallen Ultimate Collector opponents. Each new loop adds 100 enemy ATK/DEF and 2,000 enemy LP.",
-        "image": "tutorial/guide/loops.jpg"
-      }
-    ],
-    "text": "",
-    "image": ""
+    ]
   },
   {
     "title": "Online",
-    "collapsible": true,
+    "play": [
+      "tag",
+      "draft",
+      "collector"
+    ],
     "sections": [
       {
-        "title": "Tag Duels — play together",
-        "text": "Pick a character and host or join a room. Share the room code with your friend. You play a run together against the CPU, taking turns in duels. Open packs, build your decks and use the shop between fights.",
-        "image": "tutorial/guide/tag.jpg",
-        "images": [
-          "tutorial/guide/tag.jpg",
-          "tutorial/guide/tag-room.jpg",
-          "tutorial/guide/deck.jpg",
-          "tutorial/guide/shop.jpg"
-        ]
+        "title": "Find other players",
+        "text": "Host a room and share its code, pick a room from the list, or press Quick Match to be paired with another player. You can also watch rooms.",
+        "image": "tutorial/guide/tag-room.jpg"
       },
       {
-        "title": "Draft Duels — build and battle",
-        "text": "Choose a character, then host or join. Once both players are connected and ready, you each open double the normal starting boosters and keep the character’s signature cards. Build 40–60 Main Deck cards and press Ready. Play a best-of-three match. No siding or banned/limited list, but the 3-copy limit still applies. Decks are shuffled each duel. Reopen Draft Duels after a disconnect to try to return to your room.",
-        "image": "tutorial/guide/draft-online.jpg",
-        "images": [
-          "tutorial/guide/draft-online.jpg",
-          "tutorial/guide/online-room.jpg",
-          "tutorial/guide/packs.jpg",
-          "tutorial/guide/online-deck.jpg"
-        ]
+        "title": "Tag Duels: play a run together",
+        "text": "You and a friend play one run as a team against two CPU duelists at a time. You share LP, coins, relics and the shop. Each of you builds your own deck, and you can trade cards.",
+        "image": "tutorial/guide/tag.jpg"
       },
       {
-        "title": "Ultimate Collector — risk your collection",
-        "text": "Import a saved singleplayer run and name your collector. Importing moves it out of singleplayer. Build a 40–60-card Main Deck using this mode’s card limits. Host or join a best-of-three match, with side decking between duels. The winner takes 5 cards from the opponent. Losing the match permanently deletes that collector. Your other saves are safe.",
-        "image": "tutorial/guide/collector.jpg",
-        "images": [
-          "tutorial/guide/collector.jpg",
-          "tutorial/guide/collector-import.jpg",
-          "tutorial/guide/collector-deck.jpg",
-          "tutorial/guide/collector-room.jpg"
-        ]
+        "title": "Draft Duels: build and battle",
+        "text": "Open booster packs, build a deck and duel another player. After each duel you both pick a relic and more packs, and the loser picks first. The minimum deck grows from 20 to 30 to 40 cards. The first to win 3 duels wins the match.",
+        "image": "tutorial/guide/draft-online.jpg"
+      },
+      {
+        "title": "Ultimate Collector: risk your collection",
+        "text": "Turn a saved run into an Ultimate Collector. The run leaves your save slots. Build a deck of 40 to 60 cards and play best-of-three matches. The winner takes 5 cards, and the loser's collector is deleted for good. Your other saves are safe.",
+        "image": "tutorial/guide/collector.jpg"
       }
+    ]
+  },
+  {
+    "title": "More ways to play",
+    "play": [
+      "sandbox",
+      "cpu",
+      "cosmetics"
     ],
-    "text": "",
-    "image": ""
+    "sections": [
+      {
+        "title": "Free Duels",
+        "text": "Duel with any deck, any relics and against any opponent. Nothing is saved. Free Duels open after your first won run. Easy runs do not count."
+      },
+      {
+        "title": "Watch CPU duel",
+        "text": "Pick two decks and watch the CPU play both sides. You can also run a tournament of 4 to 32 duelists, here or in Free Duels."
+      },
+      {
+        "title": "Cosmetics",
+        "text": "Choose how your cards, sleeves and duels look. Tap a locked sleeve to see how to get it."
+      },
+      {
+        "title": "Mods",
+        "text": "Mods add new cards, relics, duelists and more. Open them with the Mods button on the main menu.",
+        "image": "tutorial/guide/mods.jpg"
+      }
+    ]
   },
   {
     "title": "Collection",
+    "play": [
+      "collection"
+    ],
     "sections": [
       {
         "title": "Track the cards you have found",
-        "text": "Collection shows the game’s cards, packs and relics. Search or filter to find something, then tap it for details. Cards you have owned in singleplayer or Ultimate Collector get a colored frame. Use Registered to see cards you have found and Missing to see what is left. This does not give those cards to every run.",
+        "text": "Collection shows every card, pack and relic of the game. Cards you have owned have a colored frame. Use Registered to see them and Missing to see what is left.",
         "image": "tutorial/guide/collection.jpg"
       },
       {
-        "title": "Check your progress",
-        "text": "The tabs also show Run History, Device Stats, Global Stats, Ultimate Collectors and Achievements. Pick a tab to browse it.",
-        "image": "tutorial/guide/collection.jpg"
+        "title": "Watch your duels again",
+        "text": "Run History lists your runs. Open the Details of a run and tap the picture of an opponent to watch that duel again. Your latest 100 duels are kept on this device."
+      },
+      {
+        "title": "My decks",
+        "text": "Save the deck of a finished run, or build a new one. You can play your saved decks in Free Duels."
+      },
+      {
+        "title": "Achievements",
+        "text": "Achievements shows your progress and how to unlock every duelist."
       }
-    ],
-    "text": "",
-    "image": ""
+    ]
   },
   {
-    "title": "Other",
+    "title": "Settings and help",
     "sections": [
       {
-        "title": "Send replays",
-        "text": "Open Settings and press Upload Replays. The latest 100 duels are kept on your device. Uploads need internet. Replays show the decks, decisions and results, so we can compare player choices with the CPU and improve how it plays.",
-        "image": "tutorial/guide/settings-replays.jpg"
+        "title": "Back up your progress",
+        "text": "Turn on Cloud Save in Settings, under Devices & App. It keeps an encrypted backup that only your code can open. Write the code down, because nobody can recover it for you."
       },
       {
-        "title": "Flag a CPU mistake",
-        "text": "During a singleplayer duel, open Options, then Flag behaviour. Say what the CPU did and what you expected. The game attaches the replay up to that moment. Send unsent flags when you are back online.",
-        "image": "tutorial/guide/flag.jpg"
-      },
-      {
-        "title": "Link devices",
-        "text": "Open Settings, then Link Devices. Create a code on one device and enter it on the other within 10 minutes. This shares unlocks; it does not move your active runs or Ultimate Collectors.",
+        "title": "Play on two devices",
+        "text": "Link Devices is in the same place. Create a code on one device and enter it on the other within 24 hours. This shares your unlocks, achievements and sleeves. Runs and Ultimate Collectors stay on their own device.",
         "image": "tutorial/guide/link.jpg"
       },
       {
-        "title": "Recover lost progress",
-        "text": "While you play online, saves are backed up in the background. In Settings, open Recover Save Data and keep a copy of your backup code. If you lose progress, contact the admin on Discord. They can give you a recovery file to load here.",
-        "image": "tutorial/guide/recovery.jpg"
+        "title": "Make the game run faster",
+        "text": "Settings, under Display, has Performance Mode and Simple Backgrounds. Both also save battery."
       },
       {
-        "title": "Sound and performance",
-        "text": "Settings lets you change music and sound volume. Turn on Simple Backgrounds for static colors and lower battery use.",
-        "image": "tutorial/guide/settings.jpg"
-      },
-      {
-        "title": "Card details and chains",
-        "text": "Tap a card to preview it; hold it to open its details. An inspection window pauses the CPU until you close it. The Chain button cycles through Chain, No chain and Chain sometimes. Sometimes asks at summons, attacks and card activations. Options also has a Log: tap an action to inspect its cards.",
-        "image": "tutorial/guide/duel.jpg",
-        "images": [
-          "tutorial/guide/duel.jpg",
-          "tutorial/guide/inspection.jpg",
-          "tutorial/guide/log.jpg"
-        ]
+        "title": "Report a problem in a duel",
+        "text": "Open Options, then Send a Flag. Choose what kind of problem it is and describe what happened. The replay of the duel is sent with it. If you are offline, you can send it later.",
+        "image": "tutorial/guide/flag.jpg"
       },
       {
         "title": "Get help",
-        "text": "Use the Discord icon on the main menu to report bugs or suggest deck changes. Include what happened and a screenshot or replay when possible.",
+        "text": "Use the Discord button on the main menu to ask questions, report bugs or suggest changes.",
         "image": "tutorial/guide/title.jpg"
       }
-    ],
-    "text": "",
-    "image": ""
+    ]
   }
 ]

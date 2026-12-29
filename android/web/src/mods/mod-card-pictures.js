@@ -10,9 +10,12 @@
 // Each picture is scaled to the game's own card size (288x420 JPEG, as the Maker's import does): YGOPRODeck's 421x614
 // pictures are ~140 KB, which for a mod like GX (1,359 pictures) would take ~190 MB of the phone's storage. Two
 // downloads at a time, after the game has started; a browser without OffscreenCanvas keeps the picture as it came.
+import { PICTURES_DB, hasRoom } from "./mod-storage.js";
+
 const RELAY = "https://mod-maker.ygo-rogue.pages.dev/card-pic/";
-const DB = "ygo-mod-card-pictures",
-  STORE = "pictures";
+const STORE = "pictures";
+// Cards tried between two checks of the free storage.
+const ROOM_CHECK_EVERY = 50;
 // A card the relay has no picture for is asked again after a week.
 const RETRY_MISSING = 7 * 24 * 3600 * 1000;
 // Real cards only: the mods' own IDs (191,000,000 and up) have no picture to download.
@@ -26,9 +29,16 @@ function open() {
       reject(Error("no IndexedDB"));
       return;
     }
-    const r = indexedDB.open(DB, 1);
+    const r = indexedDB.open(PICTURES_DB, 1);
     r.onupgradeneeded = () => r.result.createObjectStore(STORE);
-    r.onsuccess = () => resolve(r.result);
+    r.onsuccess = () => {
+      // Lets "Free mod storage" delete the database while the game has it open.
+      r.result.onversionchange = () => {
+        r.result.close();
+        database = null;
+      };
+      resolve(r.result);
+    };
     r.onerror = () => {
       database = null;
       reject(r.error);
@@ -130,7 +140,8 @@ async function smaller(blob) {
   }
 }
 // Downloads the pictures of these cards in the background and calls got(id, blob) for each one that arrives. Stops after
-// a few failed connections in a row (offline, relay down): the rest are tried at the next start.
+// a few failed connections in a row (offline, relay down) or when the storage is nearly full: the rest are tried at the
+// next start.
 // onProgress(done, total) is told after each card tried (the Mods window's bar, mod-status.js).
 export async function downloadPictures(
   ids,
@@ -144,7 +155,8 @@ export async function downloadPictures(
   let fetched = 0,
     missing = 0,
     failures = 0,
-    tried = 0;
+    tried = 0,
+    room = await hasRoom();
   const total = queue.length;
   const one = async (id) => {
     const r = await fetchImpl(RELAY + id + ".jpg").catch(() => null);
@@ -170,9 +182,10 @@ export async function downloadPictures(
     got(id, blob);
   };
   const worker = async () => {
-    while (queue.length && failures < 5) {
+    while (room && queue.length && failures < 5) {
       await one(queue.shift());
       onProgress?.(++tried, total);
+      if (tried % ROOM_CHECK_EVERY === 0) room = await hasRoom();
     }
   };
   await Promise.all(Array.from({ length: parallel }, worker));

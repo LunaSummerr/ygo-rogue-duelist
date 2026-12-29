@@ -1,6 +1,7 @@
 // Read-only projection. No save, engine, network, or storage access in this module.
 export const asList = (value) => (Array.isArray(value) ? value : []);
-const faceUp = (card) => !!(Number(card?.position) & 5);
+// A monster Blindfold shows you face-down (masked, src/duel/masked-monsters.js) counts as face-down here too (Dec 25).
+const faceUp = (card) => !card?.masked && !!(Number(card?.position) & 5);
 const number = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
 
 export function localArt(src) {

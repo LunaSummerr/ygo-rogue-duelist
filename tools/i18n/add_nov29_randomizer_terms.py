@@ -5,6 +5,8 @@ Sources (kept in the repo):
   data/i18n/random/units.json    every clause randomized texts are made of, most used first (tools/i18n/random_units.mjs
                                  from a corpus of tools/i18n/random_corpus.py)
   data/i18n/random/<lang>.json   {"units": {English clause: translation}} per language
+  data/i18n/random/grammar.json  how each language joins clauses, for the endless combinations of conditions, costs and
+                                 actions that units.json does not list (android/web/src/cards/random-compose.js)
 Writes android/web/public/i18n/random/<lang>.json, the file i18n.js loads once a randomized card is shown:
   {"join": "" or " ", "digits": "fullwidth" (Japanese), "types": {...}, "attributes": {...}, "units": {...}}
 Types and Attributes come from each language's own UI dictionary (data/i18n/ui/<lang>.json), so card text and the rest
@@ -19,6 +21,7 @@ tools/i18n/build_bundles.py calls build(), so tools/build_android.py refreshes t
 import json
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,10 +54,30 @@ RACES = [
 ]  # random-text.js RACES
 ATTRIBUTES = ["EARTH", "WATER", "FIRE", "WIND", "LIGHT", "DARK"]
 PLACEHOLDER = re.compile(r"\{[nqra]\d+\}")
+WORD = re.compile(r"[^\W\d_]+")
 
 
 def placeholders(s):
     return sorted(PLACEHOLDER.findall(s))
+
+
+def capitals(translations):
+    """Words a language writes with a capital ("Monster", "Invoca"): random-compose.js keeps it when it moves a clause
+    into the middle of a sentence. Seen inside a sentence with a capital more often than without one.
+    """
+    capital, lower = Counter(), Counter()
+    for text in translations:
+        for match in WORD.finditer(text):
+            word = match.group()
+            if word[0].islower():
+                lower[word] += 1
+            elif word[0].isupper() and match.start() and not word.isupper():
+                capital[word] += 1
+    return sorted(
+        word
+        for word, count in capital.items()
+        if count > lower[word[0].lower() + word[1:]]
+    )
 
 
 def _read(path, default):
@@ -99,6 +122,7 @@ def merge(folder):
 def build(out_dir=None):
     out_dir = Path(out_dir or ROOT / "android/web/public/i18n/random")
     keys = [u["key"] for u in _read(SOURCE / "units.json", [])]
+    grammar = _read(SOURCE / "grammar.json", {})
     report = {}
     for lang in LANGS:
         ui = _read(ROOT / f"assets/data/i18n/ui/{lang}.json", {})
@@ -121,6 +145,10 @@ def build(out_dir=None):
         }
         if lang == "ja":
             bundle["digits"] = "fullwidth"
+        if lang in grammar:
+            bundle["grammar"] = {**grammar[lang], "capitals": capitals(good.values())}
+        # The words of the Mod Maker's newer blocks (data/i18n/blocks/README.md, android/web/src/cards/block-text.js).
+        bundle["blocks"] = _read(SOURCE.parent / f"blocks/{lang}.json", None)
         _dump(out_dir / f"{lang}.json", bundle, compact=True)
         report[lang] = {
             "clauses": len(good),

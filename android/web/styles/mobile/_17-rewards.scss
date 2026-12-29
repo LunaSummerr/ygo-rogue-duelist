@@ -22,8 +22,13 @@
   box-shadow: inset 0 0 20px #c570f655;
 }
 .reward-slot.spinning::before {
-  opacity: 0.55;
-  animation: reward-bulbs 0.85s ease-in-out infinite alternate;
+  opacity: 0.65;
+}
+/* The bulbs blink on the once-a-second "act-dim" switch (src/duel/act-glow-blink.js), not a looping animation
+   (smoke test 2026-12-25, item 10). */
+:root.act-dim .reward-slot.spinning::before,
+:root.act-dim .reward-slot.spinning .reward-slot-frame::before {
+  opacity: 0.2;
 }
 .reward-card {
   position: relative;
@@ -108,14 +113,6 @@
   to {
     box-shadow: inset 0 0 24px #c570f677;
     border-color: #b9e6ff;
-  }
-}
-@keyframes reward-bulbs {
-  from {
-    opacity: 0.2;
-  }
-  to {
-    opacity: 0.65;
   }
 }
 @keyframes reward-shine {
@@ -610,10 +607,13 @@ dialog:has(> .reward-tally) {
   font-size: clamp(24px, 6vw, 36px);
   color: #ffe19c;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .reward-tally-lines {
   max-height: 45dvh;
   overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   min-height: 0;
 }
 .reward-tally > button {
@@ -1094,8 +1094,7 @@ $banner-ink: #3a2406;
   pointer-events: none;
 }
 .reward-slot.spinning .reward-slot-frame::before {
-  opacity: 0.55;
-  animation: reward-bulbs 0.85s ease-in-out infinite alternate;
+  opacity: 0.65;
 }
 .reward-slot.ultra-reward .reward-slot-frame {
   border-color: #ffe7a0;
@@ -1124,16 +1123,30 @@ $banner-ink: #3a2406;
 }
 
 /* Draft PvP connect buttons, rules text, room actions and the match result. */
+/* Quick Match over the full width, Join and Host below it (user, 2026-12-25, UI idea 56.1). */
 .draft-connect-actions {
-  display: flex;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
   flex: none;
 }
 .draft-connect-actions > .start-run {
-  flex: 1;
   min-width: 0;
-  width: 0;
+  width: 100%;
+  min-height: 42px;
   margin: 0;
+  padding: 4px 8px;
+  font-size: 20px;
+}
+.draft-connect-actions > .quick-match-button,
+.draft-connect-actions > .start-run-unlock {
+  grid-column: 1 / -1;
+  min-height: 54px;
+  font-size: 26px;
+}
+.draft-connect-actions
+  > .start-run:not(.quick-match-button, .start-run-unlock) {
+  background: #17485c;
 }
 .draft-rules {
   text-align: center;
@@ -1237,10 +1250,11 @@ $banner-ink: #3a2406;
     margin: 2px;
   }
   .draft-character-select .draft-connect-actions {
-    height: 36px;
+    padding-bottom: 6px;
   }
-  .draft-character-select .start-run {
-    min-height: 0;
-    padding: 3px;
+  /* "Quick Match" wrapped to two lines in the 36px row and its second line was cut off (smoke test 2026-12-25). */
+  .draft-character-select .draft-connect-actions > .start-run {
+    white-space: nowrap;
+    font-size: clamp(13px, 4.1vw, 18px);
   }
 }

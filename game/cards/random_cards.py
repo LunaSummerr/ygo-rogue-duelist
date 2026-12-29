@@ -219,8 +219,12 @@ def _save_cards(run: Run) -> None:
     store["count"] = len(_cards)
 
 
-def _make_bundles(run: Run, count_cards, rng: Rng):
-    """New bundles totalling exactly count_cards cards, registered and saved in the run."""
+def _make_bundles(
+    run: Run, count_cards, rng: Rng, shape=(None, None, None), accept=None
+):
+    """New bundles totalling exactly count_cards cards, registered and saved in the run. shape is make_card's (kind, frame,
+    sub); a batch that `accept` refuses is made again (Corrupted Ink's rare cards, relics_dec27).
+    """
     store = _store(run, rng)
     # Ids count up from store['next'], so a run never reuses an id even when a made card is thrown away below.
     counter = iter(range(store["next"], store["next"] + RANDOM_ID_SPAN))
@@ -245,9 +249,9 @@ def _make_bundles(run: Run, count_cards, rng: Rng):
             return value
 
         seed = rng.random()
-        batch = randomizer.make_card(random.Random(seed), next_id, used)
+        batch = randomizer.make_card(random.Random(seed), next_id, used, *shape)
         last = max(batch_ids) + 1
-        if made + len(batch) > count_cards:
+        if made + len(batch) > count_cards or (accept and not accept(batch)):
             randomizer.forget(batch, used)
             continue  # no card may name these (Nov 24)
         # Now and then a bootleg card's name (Discord Dec 11, LittleFadeleaf).
@@ -370,9 +374,15 @@ def bundle_of(run: Run, cid: int):
 
 
 def client_key(run: Run | None):
-    """Changes whenever the run's randomized cards change; the client reloads its copies when it differs."""
+    """Changes whenever the run's randomized cards change; the client reloads its copies when it differs. Reprint Order
+    changes a card without adding one, so its reprints count too."""
     store = (run or {}).get("random_cards")
-    return f"{store['key']}:{store.get('count', 0)}" if store else ""
+    if not store:
+        return ""
+    reprints = store.get("reprints", 0)
+    return f"{store['key']}:{store.get('count', 0)}" + (
+        f":{reprints}" if reprints else ""
+    )
 
 
 def client_cards():
@@ -501,6 +511,190 @@ def free_pack(run: Run, rng: Rng = random):
         run["pool"].extend(cards)
         packs.append(dict(id=RANDOM_PACK, cards=cards))
     return packs
+
+
+# ---- Chimera Cards, Corrupted Ink and Reprint Order (relics_dec27, user 2026-12-27) ------------------------------------
+RITUAL_BUNDLE = 2  # a Ritual Monster comes with its Ritual Spell
+
+
+class _NewIds:
+    """Ids for new cards, counted up from the store's 'next', so a run never reuses an id, even for a card thrown away."""
+
+    def __init__(self, store) -> None:
+        self.store = store
+        self.next = store["next"]
+
+    def __call__(self):
+        value = self.next
+        self.next += 1
+        return value
+
+    def save(self) -> None:
+        self.store["next"] = self.next
+
+
+def _used():
+    """The names and art the run's cards already borrow (a new card borrows others where it can)."""
+    return {card["name_from"] for card in _cards.values()} | {
+        card["art_from"] for card in _cards.values()
+    }
+
+
+def _kind(card_type: int):
+    """'monster', 'spell' or 'trap' for a card's type bits."""
+    return "monster" if card_type & 1 else "spell" if card_type & 2 else "trap"
+
+
+def donor(cid: int):
+    """What Chimera Cards may take from one card of a pack (card_remix's donor), or None for an unknown card."""
+    import card_remix
+
+    if is_random(cid):
+        card = _cards.get(cid)
+        if not card:
+            return None
+        return dict(
+            id=cid,
+            kind=card["kind"],
+            sub=card.get("sub"),
+            name=card["name"],
+            name_from=card["name_from"],
+            art_from=card["art_from"],
+            slot=card.get("slot"),
+            effects=[
+                effect
+                for effect in card.get("effects") or ()
+                if effect.get("kind") in ("activated", "continuous")
+            ],
+            level=card.get("level"),
+            atk=card.get("atk"),
+            defense=card.get("defense"),
+            race=card.get("race"),
+            attribute=card.get("attribute"),
+        )
+    card = g.BY_ID.get(cid)
+    if not card:
+        return None
+    real = card_remix.real_effects().get(str(cid)) or {}
+    kind = _kind(card["data"]["type"])
+    monster = (
+        kind == "monster"
+        and (card.get("atk") or 0) >= 0
+        and (card.get("defense") or 0) >= 0
+    )
+    return dict(
+        id=cid,
+        kind=kind,
+        sub=None if monster else card.get("race"),
+        name=card["name"],
+        name_from=cid,
+        art_from=cid,
+        slot=real.get("s"),
+        effects=(
+            [] if real.get("t") else list(real.get("e") or ())
+        ),  # Spirit/Toon/Union effects need their kind
+        level=card.get("level") if monster else None,
+        atk=card.get("atk") if monster else None,
+        defense=card.get("defense") if monster else None,
+        race=card.get("race") if monster else None,
+        attribute=card.get("attribute") if monster else None,
+    )
+
+
+def chimera_card(run: Run, pack, rng: Rng = random):
+    """Chimera Cards: the ids of 1 randomized card made of the parts of the cards in `pack` (ids), registered and saved;
+    [] when none could be made."""
+    import card_remix
+
+    store = _store(run, rng)
+    donors = [d for d in (donor(cid) for cid in dict.fromkeys(pack)) if d]
+    ids = _NewIds(store)
+    made = card_remix.chimera(random.Random(rng.random()), ids, _used(), donors) or []
+    ids.save()
+    if made:
+        _register(made)
+        _save_cards(run)
+    return [card["id"] for card in made]
+
+
+def like(run: Run, cid: int, rare: bool, rng: Rng = random):
+    """Corrupted Ink: the ids of a new randomized card (with its bundle) of the same card kind as `cid` (a monster of the
+    same frame, a Spell or Trap of the same kind); with `rare`, its effect has a "rare" or "very rare" block.
+    """
+    import card_remix
+
+    card = g.BY_ID[cid]
+    kind = _kind(card["data"]["type"])
+    frame = sub = None
+    if kind == "monster":
+        bits = card["data"]["type"]
+        frame = (
+            "fusion"
+            if bits & 0x40
+            else "ritual" if bits & 0x80 else "effect" if bits & 0x20 else "normal"
+        )
+    elif (
+        card.get("race") in randomizer.SPELL_WEIGHTS
+        or card.get("race") in randomizer.TRAP_WEIGHTS
+    ):
+        sub = card["race"]
+    accept = (
+        (lambda batch: card_remix.has_rare_block(batch[0]))
+        if rare and frame != "normal"
+        else None
+    )
+    bundles = _make_bundles(
+        run, RITUAL_BUNDLE if frame == "ritual" else 1, rng, (kind, frame, sub), accept
+    )
+    return sum(bundles, [])
+
+
+def reprint_choices(run: Run):
+    """The randomized cards of the run's card pool whose effect Reprint Order can print again (card_remix.reprintable)."""
+    import card_remix
+
+    install(run)
+    seen = []
+    for cid in run.get("pool", []):
+        if (
+            is_random(cid)
+            and cid not in seen
+            and cid in _cards
+            and card_remix.reprintable(_cards[cid])
+        ):
+            seen.append(cid)
+    return seen
+
+
+def text_of(cid: int):
+    """The rules text of one of the run's randomized cards ('' when it is not registered)."""
+    return (_cards.get(cid) or {}).get("desc", "")
+
+
+def reprint(run: Run, cid: int, rng: Rng = random):
+    """Reprint Order: card `cid` gets a new effect; it keeps its id, name, frame, Level, Type, Attribute, ATK and DEF.
+    Returns (old text, new text), or None when no new effect fits (the card is unchanged).
+    """
+    import card_remix
+
+    store = _store(run, rng)
+    card = _cards[cid]
+    ids = _NewIds(store)
+    new = card_remix.reprint(random.Random(rng.random()), ids, _used(), card)
+    ids.save()
+    if not new:
+        return None
+    old = card["desc"]
+    for key in card_remix.EFFECT_KEYS:
+        card.pop(key, None)
+    card.update(new)
+    card["desc"] = randomizer._deal_text(card)
+    card["strings"] = randomizer._strings(card)
+    card.setdefault("log", []).append("Reprint Order: a new effect")
+    _register([card])
+    _save_cards(run)
+    store["reprints"] = store.get("reprints", 0) + 1
+    return old, card["desc"]
 
 
 # Mods (randomizer.json, mod_randomizer.py; user, 2026-12-09): pack size, Copycat's pool and the shop chance.

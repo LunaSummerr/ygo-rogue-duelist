@@ -28,7 +28,10 @@ function env(mode) {
   };
 }
 const post = (path) =>
-  new Request("https://rooms.test" + path, { method: "POST", body: "{}" });
+  new Request("https://rooms.test" + path, {
+    method: "POST",
+    body: JSON.stringify({ id: "a".repeat(64) }), // the cloud save's id picks its object
+  });
 const upgrade = (path) =>
   new Request("https://rooms.test" + path, {
     headers: { Upgrade: "websocket" },

@@ -160,9 +160,8 @@
   }
 }
 
-/* Surrender confirm buttons. The prize claim button is restyled below as a 78 px round button (these later rules win
-   over the 58 px one above). */
-.collector-surrender-actions,
+/* Confirm buttons of skipping a relic's picks. The prize claim button is restyled below as a 78 px round button (these
+   later rules win over the 58 px one above). */
 .relic-skip-actions {
   display: flex;
   align-items: center;
@@ -185,11 +184,7 @@
 .collector-introduction {
   grid-auto-rows: max-content;
 }
-.collector-surrender-actions > .duel-confirm,
-.collector-surrender-actions > .duel-cancel {
-  flex: none;
-  margin: 0;
-}
+
 .collector-prize-confirm {
   width: 78px !important;
   height: 78px !important;

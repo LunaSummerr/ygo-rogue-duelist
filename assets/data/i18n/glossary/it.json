@@ -111,7 +111,7 @@
  {"term": "Bounty", "translation": "Taglia", "evidence": "game term"},
  {"term": "Duel Look", "translation": "Stile del Duello", "evidence": "game term"},
  {"term": "Chain button: Always / Sometimes / Never", "translation": "Catena: Sempre / A volte / Mai", "evidence": "game term"},
- {"term": "Flag behaviour", "translation": "Segnala comportamento", "evidence": "game term"},
+ {"term": "Send a Flag", "translation": "Invia una segnalazione", "evidence": "game term"},
  {"term": "Cloud save", "translation": "Salvataggio cloud", "evidence": "game term"},
  {"term": "Achievement", "translation": "Obiettivo", "evidence": "game term"},
  {"term": "Unlock", "translation": "Sbloccare", "evidence": "game term"},

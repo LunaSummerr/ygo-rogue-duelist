@@ -3,6 +3,7 @@
 // Local lifetime counters are never uploaded. Network statistics contain increments only.
 // The address comes from multiplayer-config.json, through the generated official-build.js (SELF-HOSTING.md).
 import { servers } from "./servers.js";
+import { isShadowRelic } from "../relics/relic-collection.js";
 // Imported by mobile.js (Settings, the Stats screens and the places that record runs and duels).
 // localStorage keys below are save data; the names must stay:
 //   ygo-usage-stats-enabled   the player's choice to send anonymous statistics ('false' = off)
@@ -190,6 +191,9 @@ export function runResult(run) {
     return `${character}:${level}:w`;
   return run.stage === "gameover" ? `${character}:${level}:l` : null;
 }
+// Relics used up the moment they are gained (approved_relics.py CONSUMED_RELICS): no run plays with them, so they have no
+// stats (user, 2026-12-28).
+const CONSUMED_RELICS = new Set(["relic_picker", "card_picker"]);
 // Global relic stats: the same finished run once more per relic it ended with, as "r:relic:w|l" (2026-11-03).
 // One token per relic the finished run ended with.
 export function relicResults(run) {
@@ -197,8 +201,39 @@ export function relicResults(run) {
   if (!result) return [];
   const outcome = result.slice(-1);
   return [...new Set(run.artifacts || [])]
-    .filter((id) => /^[a-z0-9_]{1,40}$/.test(id))
+    .filter((id) => /^[a-z0-9_]{1,40}$/.test(id) && !CONSUMED_RELICS.has(id))
     .map((id) => `r:${id}:${outcome}`);
+}
+// The Stats screen's relic tables from the "r:relic:w|l" totals: {normal, fused, shadow}, each [{id, w, l}] with the most
+// played first. Retired and consumed relics are left out, and so are relics this version does not know.
+export function relicResultGroups(results, content) {
+  const tally = new Map();
+  for (const [statKey, count] of Object.entries(results)) {
+    const [, id, outcome] = /^r:([a-z0-9_]+):([wl])$/.exec(statKey) || [];
+    if (
+      !id ||
+      !content.artifacts[id] ||
+      CONSUMED_RELICS.has(id) ||
+      (content.retiredArtifacts || []).includes(id)
+    )
+      continue;
+    const total = tally.get(id) || { id, w: 0, l: 0 };
+    total[outcome] += Number(count) || 0;
+    tally.set(id, total);
+  }
+  const fused = new Set(content.fusedRelics || []),
+    groups = { normal: [], fused: [], shadow: [] };
+  for (const row of [...tally.values()].sort(
+    (a, b) => b.w + b.l - (a.w + a.l) || b.w - a.w,
+  )) {
+    const kind = fused.has(row.id)
+      ? "fused"
+      : isShadowRelic(row.id, content.artifactInfo)
+        ? "shadow"
+        : "normal";
+    groups[kind].push(row);
+  }
+  return groups;
 }
 // Queues a finished run's results for the Character and relic stats, once per run.
 export function recordRunResult(run) {

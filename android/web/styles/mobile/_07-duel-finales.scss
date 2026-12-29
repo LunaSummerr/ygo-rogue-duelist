@@ -189,31 +189,45 @@
 .opening .pack-open {
   animation: pack-tear 0.65s ease-in forwards;
 }
-/* The pulled cards, face down until turned; rare and ultra ones get a coloured frame and a burst. */
+/* The pulled cards, face down until turned; rare and ultra ones get a coloured frame and a burst.
+   src/packs/pull-layout.js sets --pull-columns and --pull-width so the cards fill the stage; --pull-frame (a tile's
+   borders and padding, left plus right) and --pull-name (the name line) tell it what a tile adds around the picture. */
 .pack-pulls {
+  --pull-gap: 12px;
+  --pull-frame: 16px;
+  --pull-name: 22px;
   width: 100%;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
+  max-width: calc(
+    var(--pull-columns, 5) *
+      (var(--pull-width, 160px) + var(--pull-gap)) - var(--pull-gap)
+  );
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--pull-gap);
   margin: auto;
 }
 .pack-pull {
   position: relative;
-  padding: 5px;
+  flex: none;
+  width: var(--pull-width, 160px);
+  padding: calc(var(--pull-frame) / 2 - 3px) 0;
   border: 1px solid #6d719a;
+  border-radius: 8px;
   background: #101725;
-  min-width: 0;
 }
 .pack-pull img {
   display: block;
-  width: 100%;
-  max-height: 23dvh;
+  width: calc(var(--pull-width, 160px) - var(--pull-frame));
+  aspect-ratio: 59 / 86;
+  margin: auto;
   object-fit: contain;
 }
 .pack-pull span {
   display: block;
-  font-size: 11px;
-  margin-top: 5px;
+  font-size: clamp(11px, var(--pull-width, 160px) * 0.07, 16px);
+  line-height: 18px;
+  margin: 4px 4px 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -226,10 +240,16 @@
   box-shadow: 0 0 22px #ffc65870;
   background: linear-gradient(140deg, #59422c, #131326);
 }
+/* The rarity sits on the frame's top edge, so it does not cover the card's name. */
 .pack-pull b {
   position: absolute;
-  top: 3px;
-  left: 3px;
+  z-index: 2;
+  top: -8px;
+  left: 5px;
+  max-width: calc(100% - 10px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 10px;
   color: #271805;
   background: #ffe497;
@@ -338,13 +358,28 @@
     filter: brightness(1);
   }
 }
-/* Narrow portrait phones: three pulls per row with shorter art. */
-@media (max-width: 600px) and (orientation: portrait) {
+/* Phones: slim gaps and frames leave the room to the cards. */
+@media (max-width: 600px), (max-height: 500px) {
   .pack-pulls {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    --pull-gap: 8px;
+    --pull-frame: 8px;
   }
-  .pack-pull img {
-    max-height: 19dvh;
+  .pack-stage {
+    padding: 10px 6px 6px;
+  }
+}
+/* A phone held sideways: the name lies over the card's text box, which is too small to read there. */
+@media (max-height: 500px) {
+  .pack-pulls {
+    --pull-name: 0px;
+  }
+  .pack-pull span {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    left: 4px;
+    margin: 0;
+    background: #060e18d9;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -566,9 +601,7 @@
   position: relative;
   z-index: 5;
 }
-.pack-pull img {
-  max-height: 20dvh;
-}
+
 @media (prefers-reduced-motion: reduce) {
   .pack-money {
     display: none;

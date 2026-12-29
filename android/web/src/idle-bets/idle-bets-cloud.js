@@ -4,7 +4,7 @@
 // Worker, the same 10-character code and the same encryption on the device, so the server only ever holds an id, a hash
 // of the write password and ciphertext. What is saved is the minigame's own state (its localStorage save).
 // Inside the main game this module is not used: the minigame's save rides along in the game's own cloud save
-// (device-backup.js EXTRAS) and the game uploads it every minute while Shadow Betting is open.
+// (device-backup.js EXTRAS) and the game uploads it every 10 minutes while Shadow Betting is open and when it closes.
 import {
   newCloudCode,
   normalizeCloudCode,
@@ -100,7 +100,8 @@ export function createSbCloud({
       updatedAt: Number(storage.getItem(CLOUD_KEYS.at)) || 0,
       error: lastError,
     }),
-    // One upload, called once a minute of play: nothing is sent when the save has not changed since the last upload.
+    // One upload (idle-bets.js CLOUD_UPLOAD_EVERY, and when the page is hidden or closed): nothing is sent when the save
+    // has not changed since the last upload.
     async upload() {
       if (!isEnabled() || busy || !online()) return "skip";
       const save = storage.getItem(SAVE_KEY);

@@ -9,7 +9,7 @@ export const collectorIntroduction = Object.freeze({
     ],
     [
       "Build your decks",
-      "Build a Main Deck of 40–60 cards, a Side Deck of 0–15 cards, and a Fusion Deck of 0–15 cards. Both can be empty. Use cards you own, following the April 2004 TCG restrictions. All cards available in this game may be used.",
+      "Build a Main Deck of 40–60 cards, a Side Deck of 0–15 cards, and an Extra Deck of 0–15 cards. Both can be empty. Use cards you own, following the April 2004 TCG restrictions. All cards available in this game may be used.",
     ],
     [
       "Play a match",
@@ -17,7 +17,7 @@ export const collectorIntroduction = Object.freeze({
     ],
     [
       "Win cards and rise in rank",
-      "The winner chooses five cards from the opponent’s starting Main, Side and Fusion Decks and advances one rank: Bronze → Silver → Gold → Legend → God. God is the highest rank. Duelist History records your matches and prizes.",
+      "The winner chooses five cards from the opponent’s starting Main, Side and Extra Decks and advances one rank: Bronze → Silver → Gold → Legend → God. God is the highest rank. Duelist History records your matches and prizes.",
     ],
     [
       "Defeat is permanent",

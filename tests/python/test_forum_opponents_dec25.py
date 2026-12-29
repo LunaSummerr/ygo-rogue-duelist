@@ -2,6 +2,10 @@
 the next update"): 41 new opponents 333-373, each at the tier the user gave, every list as given. Manawyddan fab Llyr
 is one duelist with a Tier 2 and a Tier 3 deck; Granmarg plays only in Endless (Tier 4); Earu, Old Man and Witty
 Phantom are Opening Duel opponents (tutorial-15 to tutorial-17, the slots Tea, Tristan and the others use).
+Later the same day five moved one tier by how often they beat players (global stats): A Peculiar Trio, Darknite and
+Mage Soldier up (over 30%), Knights of Jackal and Sebek down (under 10%). On 2026-12-27 People Running About,
+Ushio and Villager 3 moved up (25% or more in Tier 1), and Dinosaur Extinction Event, Manawyddan's Tier 3 deck and
+Nitemare down (under 10% in Tier 3): see assets/data/tier-moves-2026-12-27.json.
 """
 
 import json
@@ -23,13 +27,13 @@ OPENING = 0  # tier 0: the Opening Duel
 MAX_PORTRAIT_SIDE = 804
 # identity: (name, deck creator, tiers)
 NEW = {
-    333: ("A Peculiar Trio", "Xaddgx", [1]),
+    333: ("A Peculiar Trio", "Xaddgx", [2]),
     334: ("Armed Dragon", "Xaddgx", [3]),
     335: ("Celtic Guardian", "Xaddgx", [1]),
     336: ("Cyber Commander", "Ago", [1]),
-    337: ("Darknite", "UberTrainer3000", [2]),
+    337: ("Darknite", "UberTrainer3000", [3]),
     338: ("Desert Mage", "UberTrainer3000", [3]),
-    339: ("Dinosaur Extinction Event", "Xaddgx", [3]),
+    339: ("Dinosaur Extinction Event", "Xaddgx", [2]),
     340: ("Earu", "UberTrainer3000", [OPENING]),
     341: ("Forest Mage", "UberTrainer3000", [2]),
     342: ("Garma Sword", "Xaddgx", [1]),
@@ -39,29 +43,29 @@ NEW = {
     346: ("High Mage Kepura", "UberTrainer3000", [3]),
     347: ("High Mage Martis", "UberTrainer3000", [3]),
     348: ("High Mage Secmeton", "UberTrainer3000", [3]),
-    349: ("Knights of Jackal", "Xaddgx", [2]),
+    349: ("Knights of Jackal", "Xaddgx", [1]),
     350: ("Labyrinth Mage", "UberTrainer3000", [2]),
-    351: ("Mage Soldier", "UberTrainer3000", [2]),
-    352: ("Manawyddan fab Llyr", "Xaddgx", [2, 3]),
+    351: ("Mage Soldier", "UberTrainer3000", [3]),
+    352: ("Manawyddan fab Llyr", "Xaddgx", [2]),
     353: ("Meadow Mage", "UberTrainer3000", [2]),
     354: ("Mountain Mage", "UberTrainer3000", [3]),
     355: ("Mucus Yolk", "Xaddgx", [1]),
     356: ("Neku", "UberTrainer3000", [1]),
     357: ("Nightmare Horse", "Xaddgx", [1]),
-    358: ("Nitemare", "UberTrainer3000", [3]),
+    358: ("Nitemare", "UberTrainer3000", [2]),
     359: ("Ocean Mage", "UberTrainer3000", [2]),
     360: ("Old Man", "UberTrainer3000", [OPENING]),
-    361: ("People Running About", "Ago", [1]),
+    361: ("People Running About", "Ago", [2]),
     362: ("Rare Fish", "Xaddgx", [1]),
     363: ("Roboyarou & Robolady", "Xaddgx", [1]),
     364: ("Sealmaster Meisei", "Ago", [1]),
-    365: ("Sebek", "UberTrainer3000", [2]),
+    365: ("Sebek", "UberTrainer3000", [1]),
     366: ("Slot Machine's Jackpot", "Xaddgx", [2]),
     367: ("Star Boy", "Xaddgx", [1]),
-    368: ("Ushio", "UberTrainer3000", [1]),
+    368: ("Ushio", "UberTrainer3000", [2]),
     369: ("Villager 1", "UberTrainer3000", [3]),
     370: ("Villager 2", "UberTrainer3000", [2]),
-    371: ("Villager 3", "UberTrainer3000", [1]),
+    371: ("Villager 3", "UberTrainer3000", [2]),
     372: ("Witty Phantom", "UberTrainer3000", [OPENING]),
     373: ("Woodland Sprite", "Ago", [2]),
 }
@@ -80,7 +84,8 @@ def _rows():
 
 def test_each_new_opponent_has_its_name_tiers_and_credit():
     rows = _rows()
-    assert len(content.CHARACTERS) == 374
+    # Releases add Fallen Collectors after them, so the total is not fixed.
+    assert len(content.CHARACTERS) > max(NEW)
     for cid, (name, creator, tiers) in NEW.items():
         row, character = rows[cid], content.CHARACTERS[cid]
         assert character["name"] == name and character.get("opponent_only"), cid
@@ -93,12 +98,14 @@ def test_each_new_opponent_has_its_name_tiers_and_credit():
 def test_each_deck_plays_only_in_its_own_tier():
     index = _json(DATA / "decks/index.json")
     tier4 = _json(DATA / "tier4-decks.json")
+    rows = _rows()
     for cid, (name, _, tiers) in NEW.items():
         for tier, stage in TIER_ROUND.items():
             eligible = cid in content.eligible_opponents(stage, 0)
             assert eligible == (tier in tiers), (name, tier)
             if tier in tiers:
-                assert index[f"opponent-{cid}-tier-{tier}"]
+                # A deck moved a tier keeps its file name (tier-moves-2026-12-27.json), so look it up by the row.
+                assert index[rows[cid]["tier_decks"][str(tier)]]
                 assert len(content.opponent_record(stage, cid)["main"]) >= 40, name
         endless = cid in content.eligible_opponents(ENDLESS_ROUND, ENDLESS_LOOP)
         assert endless == (4 in tiers) == (str(cid) in tier4), name
@@ -111,11 +118,14 @@ def test_granmarg_plays_his_endless_deck():
     assert 60229110 in record["main"]  # Granmarg the Rock Monarch
 
 
-def test_manawyddan_has_a_different_tier_2_and_tier_3_deck():
+def test_manawyddan_plays_his_former_tier_3_deck_in_tier_2():
+    # 2026-12-27: the Tier 3 list (12 Extra Deck cards) replaced the Tier 2 one (6), which stays in decks/ for a rewind.
+    from deck_files import read
+
     tier2 = content.opponent_record(TIER_ROUND[2], 352)
-    tier3 = content.opponent_record(TIER_ROUND[3], 352)
-    assert len(tier2["extra"]) == 6 and len(tier3["extra"]) == 12
-    assert sorted(tier2["main"]) != sorted(tier3["main"])
+    former_tier2 = read("opponent-352-tier-2", {})
+    assert len(tier2["extra"]) == 12 and len(former_tier2["extra"]) == 6
+    assert sorted(tier2["main"]) != sorted(former_tier2["main"])
 
 
 def test_opening_duel_opponents_play_their_forum_decks():

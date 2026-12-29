@@ -137,7 +137,7 @@ def build(root, out, templates, bundle_artwork=False):
         "Web updates keep your saves. Export a backup before clearing browser data.",
     )
     text = patch(
-        r"""(?=\$\{btn\(\s*["']How to Play["']\s*,\s*["']tutorial["']\s*\)\})""",
+        r"""(?=\$\{btn\(\s*["']Credits["']\s*,\s*["']credits["']\s*\)\})""",
         '<button id="web-app-options">Install, offline play &amp; save backups</button>',
         text,
         "Settings › About buttons",

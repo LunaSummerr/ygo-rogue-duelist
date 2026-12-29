@@ -84,7 +84,9 @@ export function deckIssues(deck, cards, minimum = 40) {
   for (const [name, copies] of counts) {
     if (copies > MAX_COPIES) errors.push(`${name}: maximum 3 copies.`);
     else if (copies > (limits.get(name) ?? MAX_COPIES))
-      warnings.push(`${name}: ${copies} copies; UC limit ${limits.get(name)}.`);
+      warnings.push(
+        `${name}: ${copies} copies, but an Ultimate Collector's deck can only have ${limits.get(name)}.`,
+      );
   }
   return { errors: [...new Set(errors)], warnings };
 }

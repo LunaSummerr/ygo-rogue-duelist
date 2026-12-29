@@ -139,6 +139,16 @@ export function cardTypeLabel(card) {
   return card.type || "Card";
 }
 
+// The line under a card's text for each archetype a mod put it in (mod-merge.js addedArchetypes), worded like the cards
+// the game itself treats as an archetype's (data/card-archetype-rules.json: Dark Sage).
+export const addedArchetypeLines = (card) =>
+  (card?.added_archetypes || [])
+    .map(
+      (name) =>
+        `<p class="added-archetype">(This card is always treated as ${/^[AEIOU]/i.test(name) ? "an" : "a"} "${esc(name)}" card.)</p>`,
+    )
+    .join("");
+
 // Hide database editorial footnotes without changing the engine's card text.
 export const displayCardText = (text) =>
   String(text ?? "")

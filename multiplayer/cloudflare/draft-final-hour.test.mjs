@@ -145,10 +145,10 @@ test('Draft: a "No relics" room adds no relic cards', async () => {
   assert.equal(reg.data.players.p1.pool.length, size + 27);
 });
 
-// Review Dec 21 (user: "rework to 'from your deck' but also make it add 1 metalmorph to your collection"): Metal Coating
-// takes Metalmorph from the Deck in a Standby Phase, so picking it adds 1 Metalmorph to the card pool, before the boosters.
-test("Draft: picking Metal Coating adds 1 Metalmorph to the card pool, before the new boosters", async () => {
-  const MORPH = cards.find((c) => c.name === "Metalmorph").id;
+// Metal Coating takes Metalmorph from the Deck in a Standby Phase (review Dec 21); Sanctuary Hymn's own text adds its card
+// (Discord 2026-12-27: Draft gave none). Picking either adds 1 copy to the card pool, before the boosters.
+async function pickAddsCard(relic, name) {
+  const added = cards.find((c) => c.name === name).id;
   const reg = await registry(),
     call = caller(reg);
   for (let i = 0; i < 2; i++)
@@ -167,16 +167,23 @@ test("Draft: picking Metal Coating adds 1 Metalmorph to the card pool, before th
   await call(0, "result", { number: room.events.length, winner: 0 });
   await call(1, "result", { number: room.events.length, winner: 0 });
   room.offer.relics = [
-    "metal_coating",
-    ...room.offer.relics.filter((k) => k !== "metal_coating").slice(0, 2),
+    relic,
+    ...room.offer.relics.filter((k) => k !== relic).slice(0, 2),
   ];
   const p1 = reg.data.players.p1,
     size = p1.pool.length,
-    before = p1.pool.filter((id) => id === MORPH).length;
+    before = p1.pool.filter((id) => id === added).length;
   await call(1, "pick", { relic: 0, pack: 0 });
   await call(0, "pick", { relic: 1, pack: 1 });
-  assert.deepEqual(room.relics[1], ["metal_coating"]);
-  assert.equal(p1.pool[size], MORPH, "1 Metalmorph right after the old pool");
+  assert.deepEqual(room.relics[1], [relic]);
+  assert.equal(p1.pool[size], added, "1 " + name + " right after the old pool");
   assert.equal(p1.pool.length, size + 1 + 27);
-  assert.ok(p1.pool.filter((id) => id === MORPH).length >= before + 1);
-});
+  assert.ok(p1.pool.filter((id) => id === added).length >= before + 1);
+}
+for (const [relic, name] of [
+  ["metal_coating", "Metalmorph"],
+  ["sanctuary_hymn", "The Sanctuary in the Sky"],
+  ["harpies_call", "Harpie Lady"],
+])
+  test(`Draft: picking ${relic} adds 1 ${name} to the card pool, before the new boosters`, () =>
+    pickAddsCard(relic, name));

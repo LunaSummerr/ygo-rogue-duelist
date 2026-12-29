@@ -522,6 +522,19 @@ let finishing = null;
 export const finisherDone = () => finishing || Promise.resolve();
 // True while a finisher banner is up.
 export const finisherPlaying = () => !!finishing;
+// Date.now() when the running finisher's word has landed (its scale-in and letter slam): the duel's "+N coins" pop-ups
+// wait until then (perf pass, user-approved 2026-12-08), so they no longer share frames with the slam on slow phones.
+let slamEndsAt = 0;
+// When the finisher's slam ends (Date.now() time; in the past when none is running).
+export const finisherSlamEndsAt = () => slamEndsAt;
+// Share of the banner's show taken by its scale-in (the keyframe offset where it settles at scale 1).
+const BANNER_SETTLED = 0.2;
+// The letter slam (DEVASTATING and up): each letter lands LETTER_SLAM ms after it starts, LETTER_STAGGER ms apart.
+const LETTER_DELAY = 60,
+  LETTER_STAGGER = 45,
+  LETTER_SLAM = 220;
+// PERFECT's halves have slid apart by then (its slices' 0.4 keyframe of 1,900 ms).
+const PERFECT_SETTLED = 760;
 // Voice lines start 200 ms after the blow, clear of the hit and coin sounds that land with it.
 const VOICE_DELAY = 200;
 // Losing a duel gets its own voice line, through the same voice path and delay as the finishers. One line is picked at
@@ -591,17 +604,18 @@ function finisher(overkill) {
     later(VOICE_DELAY).then(() => sound("kill-" + word));
     return null;
   }
-  if (overkill <= 0) return (finishing = perfect(reduced, lite));
+  if (overkill <= 0) {
+    slamEndsAt = Date.now() + wall(PERFECT_SETTLED);
+    return (finishing = perfect(reduced, lite));
+  }
   const level = Math.min(
       KILL_WORDS.length - 1,
       Math.floor(overkill / OVERKILL_PER_WORD),
     ),
     word = KILL_WORDS[level],
-    banner = temp("div", "fx-banner lv" + level);
-  banner.style.setProperty("--lv", level);
+    banner = killBanner(level, overkill);
   banner.setAttribute("role", "status");
   banner.removeAttribute("aria-hidden");
-  banner.innerHTML = `<span class="word" data-text="${word}">${[...word].map((letter) => `<b>${letter}</b>`).join("")}</span><small>+${statText(overkill, (amount) => amount.toLocaleString())} DAMAGE</small>`;
   const show = play(
     banner,
     reduced
@@ -620,7 +634,16 @@ function finisher(overkill) {
         ],
     { duration: wall(1500 + level * 120), easing: "ease-out" },
   );
-  if (!reduced && !lite && level >= 3)
+  const slams = !reduced && !lite && level >= 3;
+  slamEndsAt =
+    Date.now() +
+    Math.max(
+      wall((1500 + level * 120) * BANNER_SETTLED),
+      slams
+        ? wall(LETTER_DELAY + (word.length - 1) * LETTER_STAGGER + LETTER_SLAM)
+        : 0,
+    );
+  if (slams)
     banner.querySelectorAll(".word b").forEach((letter, k) =>
       letter.animate(
         [
@@ -628,8 +651,8 @@ function finisher(overkill) {
           { opacity: 1, translate: "0 0", scale: 1 },
         ],
         {
-          duration: wall(220),
-          delay: wall(60 + k * 45),
+          duration: wall(LETTER_SLAM),
+          delay: wall(LETTER_DELAY + k * LETTER_STAGGER),
           easing: "cubic-bezier(.3,1.6,.5,1)",
           fill: "backwards",
         },
@@ -681,13 +704,59 @@ function finisher(overkill) {
       finishing = null;
     }));
 }
-// The PERFECT banner: two halves slide apart over the word, with a chime and voice line.
-function perfect(reduced, lite) {
+// The finisher banner of KILL_WORDS[level] for `overkill` damage, added to the page (hidden from screen readers).
+function killBanner(level, overkill) {
+  const word = KILL_WORDS[level],
+    banner = temp("div", "fx-banner lv" + level);
+  banner.style.setProperty("--lv", level);
+  banner.innerHTML = `<span class="word" data-text="${word}">${[...word].map((letter) => `<b>${letter}</b>`).join("")}</span><small>+${statText(overkill, (amount) => amount.toLocaleString())} DAMAGE</small>`;
+  return banner;
+}
+// The PERFECT banner's element, added to the page (hidden from screen readers).
+function perfectBanner() {
   const banner = temp("div", "fx-banner fx-perfect");
-  banner.setAttribute("role", "status");
-  banner.removeAttribute("aria-hidden");
   banner.innerHTML =
     '<span class="word">PERFECT</span><span class="slice top" aria-hidden="true">PERFECT</span><span class="slice bottom" aria-hidden="true">PERFECT</span><small>EXACT LETHAL</small>';
+  return banner;
+}
+// Banner prewarm (perf pass, user-approved 2026-12-08): the first finisher of a session paid for its styles and its large
+// letters (each word has its own size) as it appeared, on top of the final hit. Every banner is drawn once, nearly
+// transparent, for PREWARM_FRAMES frames at a quiet moment of the first duel (mobile.js startDuel), so the real one
+// finds them ready. Where requestIdleCallback is missing it waits PREWARM_FALLBACK_MS instead.
+const PREWARM_OPACITY = "0.004",
+  PREWARM_FRAMES = 2,
+  PREWARM_WAIT_MS = 4000,
+  PREWARM_FALLBACK_MS = 1500;
+let prewarmed = false;
+// Draws every finisher banner once, invisibly, at the next idle moment; only the first call of a session does anything
+// (and none with the finisher effect off or reduced motion).
+export function prewarmFinisher() {
+  if (prewarmed || !effectOn("finisher") || prefs().reduced) return;
+  prewarmed = true;
+  if (globalThis.requestIdleCallback)
+    requestIdleCallback(drawBannersOnce, { timeout: PREWARM_WAIT_MS });
+  else setTimeout(drawBannersOnce, PREWARM_FALLBACK_MS);
+}
+// prewarmFinisher's drawing: every banner, nearly transparent, for PREWARM_FRAMES frames.
+function drawBannersOnce() {
+  if (finishing) return;
+  const banners = [
+    ...KILL_WORDS.map((_, level) => killBanner(level, 0)),
+    perfectBanner(),
+  ];
+  for (const banner of banners) banner.style.opacity = PREWARM_OPACITY;
+  let frames = PREWARM_FRAMES;
+  const next = () => {
+    if (--frames > 0) requestAnimationFrame(next);
+    else for (const banner of banners) banner.remove();
+  };
+  requestAnimationFrame(next);
+}
+// The PERFECT banner: two halves slide apart over the word, with a chime and voice line.
+function perfect(reduced, lite) {
+  const banner = perfectBanner();
+  banner.setAttribute("role", "status");
+  banner.removeAttribute("aria-hidden");
   const duration = wall(1900);
   later(wall(250)).then(() => sound("perfect"));
   later(wall(380) + VOICE_DELAY).then(() => sound("kill-perfect"));

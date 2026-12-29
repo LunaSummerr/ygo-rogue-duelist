@@ -33,8 +33,9 @@ def thousand_hand_rite():
     one of them, monsters in the hand and GY count as material and are banished instead of Tributed; monsters on the field are
     still Tributed. The material check and the release go through Duel.GetRitualMaterial, Card.IsCanBeRitualMaterial and
     Duel.ReleaseRitualMaterial (proc_ritual.lua); Card.SetMaterial, which proc_ritual calls just before the release, names the
-    monster being summoned. `rp==0` is the owner (the mirrored copy flips it). sync() sends the waiting list to the duel
-    screen (RITE_HINT) after each change, so the Extra Deck pile shows them.
+    monster being summoned. Its Levels may "equal or exceed" also with a Ritual Spell that asks for the exact total, like
+    Contract with the Abyss (flag e313f7bc, 2026-12-28). `rp==0` is the owner (the mirrored copy flips it).
+    sync() sends the waiting list to the duel screen (RITE_HINT) after each change, so the Extra Deck pile shows them.
     Unbound Rite's Extra Deck summon (relics_dec9b.rite_vault_summon) reads the vault through RITE_VAULTS and is told of each
     card put aside through RITE_ON_STORE; both are empty without it, and nothing here changes because of them.
     """
@@ -76,6 +77,13 @@ G.GetRitualMaterial=function(p,...) local g=gm(p,...) if mine(p) and #vault>0 th
 local cm=Card.IsCanBeRitualMaterial
 Card.IsCanBeRitualMaterial=function(c,sc,...) if rite(sc) and c:IsControler(0) and c:IsLocation(LOCATION_HAND|LOCATION_GRAVE) then return banishable(c) end
  return cm(c,sc,...) end
+local function atleast(sc,kind) return rite(sc) and RITPROC_GREATER or kind end
+local rf,rc,rn,se=Ritual.Filter,Ritual.Check,Ritual.Finishcon,Group.SelectWithSumEqual
+Ritual.Filter=function(c,f,kind,...) return rf(c,f,atleast(c,kind),...) end
+Ritual.Check=function(sc,lv,forced,kind,...) return rc(sc,lv,forced,atleast(sc,kind),...) end
+Ritual.Finishcon=function(sc,lv,forced,req,kind,...) return rn(sc,lv,forced,req,atleast(sc,kind),...) end
+Group.SelectWithSumEqual=function(g,p,f,lv,lo,hi,sc,...) if rite(sc) then return g:SelectWithSumGreater(p,f,lv,sc,...) end
+ return se(g,p,f,lv,lo,hi,sc,...) end
 local last=nil
 local setm=Card.SetMaterial
 Card.SetMaterial=function(c,...) last=c return setm(c,...) end

@@ -151,6 +151,14 @@
     padding: calc(var(--th) * 0.0274) calc(var(--th) * 0.0274)
       calc(var(--th) * 0.3031);
   }
+  /* Anime style cards (anime-cards.js) put the art in a nearly square window at the top: x 2.3-97.7%, y 1.5-67.3%,
+    trimmed at the sides to the same .94 aspect. */
+  :root.anime-cards[data-duel-theme="pixel-art"]
+    .duel
+    :is(.zone, .hand > button)[data-frame]
+    > img {
+    object-view-box: inset(1.5% 4.9% 32.7% 4.9%);
+  }
   /* Randomized cards keep a rainbow edge: four solid colours round the frame (their ? marker sits in the art box). */
   :root[data-duel-theme="pixel-art"] .duel [data-frame~="random"] > img {
     border: 3px solid;
@@ -657,6 +665,46 @@
 }
 .related-empty {
   margin: 12px 0;
+}
+/* The first related cards below the card's text: one row on wide windows, two rows of four on phones. */
+.related-strip {
+  margin-top: 20px;
+}
+.related-strip h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.related-strip .related-all {
+  min-height: 36px;
+  margin-inline-start: auto;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+.related-strip-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 6px;
+}
+.related-strip .related-art {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: none;
+  line-height: 0;
+}
+.related-strip .related-art:is(:hover, :focus-visible) {
+  border-color: var(--ui-accent);
+}
+.related-strip img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 59/86;
+  object-fit: cover;
 }
 /* Selection hint over the cards (Discord 2026-11-14): a dark backing box where the action bar has no background. */
 :is(.selection-dialog, .field-selection)

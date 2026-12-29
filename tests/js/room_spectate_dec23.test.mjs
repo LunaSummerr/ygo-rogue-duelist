@@ -8,9 +8,8 @@ globalThis.localStorage ??= {
   setItem() {},
   removeItem() {},
 };
-const { RoomBrowser } = await import(
-  "../../android/web/src/multiplayer/room-list.js"
-);
+const { RoomBrowser } =
+  await import("../../android/web/src/multiplayer/room-list.js");
 
 const list = (rooms, attr = "data-collector") => {
   const b = new RoomBrowser();
@@ -22,7 +21,9 @@ const items = (html) => html.match(/<li[\s\S]*?<\/li>/g) || [];
 describe("room list Spectate chip", () => {
   it("an open room joins from its card and spectates from the chip, a sibling of the join button", () => {
     const [li] = items(list([{ code: "ABCDE", name: "Kaiba" }]));
-    expect(li).toMatch(/<button data-collector="join-listed" data-code="ABCDE">/);
+    expect(li).toMatch(
+      /<button data-collector="join-listed" data-code="ABCDE">/,
+    );
     expect(li).toMatch(
       /<\/button><button class="room-spectate" data-collector="watch-listed" data-code="ABCDE" aria-label="Spectate Kaiba">Spectate<\/button><\/li>/,
     );
@@ -45,15 +46,22 @@ describe("room list Spectate chip", () => {
 
 describe("Join screens offer Spectate for a typed code", () => {
   const src = (f) =>
-    readFileSync(new URL(`../../android/web/src/${f}`, import.meta.url), "utf8");
+    readFileSync(
+      new URL(`../../android/web/src/${f}`, import.meta.url),
+      "utf8",
+    );
   it("Draft Duels and Ultimate Collector (collector-ui.js)", () => {
     const s = src("collector/collector-ui.js");
-    expect(s).toContain('button("Spectate", "watch-room")');
-    expect(s).toMatch(/action === "watch-room"[\s\S]{0,300}this\.spectate\(\{ code \}, false\)/);
+    expect(s).toContain('button("Spectate", "watch-room", CODE_WATCH)');
+    expect(s).toMatch(
+      /action === "watch-room"[\s\S]{0,300}this\.spectate\(\{ code \}, false\)/,
+    );
   });
   it("Tag Duels (tag-ui.js)", () => {
     const s = src("multiplayer/tag-ui.js");
     expect(s).toContain('button("Spectate", "watch-room"');
-    expect(s).toMatch(/action === "watch-room"[\s\S]{0,400}onSpectate\(\{ kind: "tag", code, endpoint \}\)/);
+    expect(s).toMatch(
+      /action === "watch-room"[\s\S]{0,400}onSpectate\(\{ kind: "tag", code, endpoint \}\)/,
+    );
   });
 });

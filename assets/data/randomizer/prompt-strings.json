@@ -1,5 +1,5 @@
 {
- "_comment": "Option and question texts of randomized cards (randomizer.lua R.Text), merged into the client's system strings by tools/build_android.py. Translations: data/i18n/ui/<lang>.json.",
+ "_comment": "Option and question texts of randomized cards (randomizer.lua R.Text) and, from 1960009001, relic buttons (relics_dec9b.TAINTED_GODDESS_DESC), merged into the client's system strings by tools/build_android.py. Translations: data/i18n/ui/<lang>.json.",
  "1960000001": "Gain LP equal to its ATK",
  "1960000002": "Gain LP equal to its DEF",
  "1960000003": "Gain 200 ATK",
@@ -18,5 +18,6 @@
  "1960000016": "Special Summon 1 Fairy monster from your GY?",
  "1960000017": "Change the attacking monster to Defense Position",
  "1960000018": "Equip this card to a face-up monster you control",
- "1960000019": "Activate both effects"
+ "1960000019": "Activate both effects",
+ "1960009001": "Activate: Tainted Goddess Blessing"
 }

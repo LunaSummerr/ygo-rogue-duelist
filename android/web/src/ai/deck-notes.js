@@ -1,0 +1,483 @@
+// CPU rules from the "Watch CPU duel" flags of Dec 26 and 27: a deck builder wrote down, card by card, how the CPU should play eight
+// community decks (D.D. Warrior Lady, Manawyddan, Granmarg, Dinosaur Extinction Event, Bone Tower, Blast Magician, Cats Chasing a
+// Bird, A Peculiar Trio). smart_policy.js asks deckNotes() before its own rules; duel.js uses the two hand filters below.
+// Every rule can be switched off per seat for the ON/OFF deck sims: e.cpuReviewRules[rule] = [seat0, seat1].
+
+const PHASE_MAIN1 = 0x04,
+  PHASE_BATTLE_STEP = 0x10,
+  PHASE_BATTLE_START = 0x08,
+  PHASE_END = 0x200;
+const TYPE_MONSTER = 0x1,
+  TYPE_RITUAL = 0x80;
+const FACEUP_ATTACK = 0x1;
+// Scores on the scale of activationValue: below 0 means "do not", 60 to 150 "do it now".
+const NO = -1;
+const URGENT = 130;
+const OFFERING_VALUE = 88;
+// Added to a target's score so the noted card is always the pick, or never is while another card can be chosen.
+const FIRST_PICK = 5000000;
+const LAST_PICK = -5000000;
+// Added to the loss of discarding a card the notes never discard.
+const KEEP_IN_HAND = 6000;
+
+const ENVOY = "Black Luster Soldier - Envoy of the Beginning";
+const MARSHMALLON = "Marshmallon";
+const BONE_TOWER = "Soul-Absorbing Bone Tower";
+const POSITION_LOCKS = ["Gravity Bind", "Level Limit - Area B"];
+// Removal that banishes, or sends away for good, a monster Giant Rex would simply come back from.
+const BANISHING_REMOVAL = new Set([
+  "Bottomless Trap Hole",
+  "Dark Core",
+  "Chaos Sorcerer",
+]);
+// Ultimate Offering on their turn: Monarchs that answer their strongest monster, and the small monsters worth a free body.
+const MONSTER_MONARCHS = [
+  "Zaborg the Thunder Monarch",
+  "Raiza the Storm Monarch",
+  "Caius the Shadow Monarch",
+];
+const OFFERING_BODIES = [
+  "Cyber Jar",
+  "Dandylion",
+  "Peten the Dark Clown",
+  "Giant Rex",
+];
+const OFFERING_LP_FLOOR = 1000;
+const MONARCH_ATTACK = 2400;
+// Spells whose boost only helps in a battle: Set before the Battle Phase they cannot be used in it.
+const BATTLE_BOOST_SPELLS = ["Rush Recklessly", "Limiter Removal"];
+const BLAST_REVIVALS = ["Monster Reborn", "Premature Burial", "Soul Charge"];
+
+// Is this rule on for the player in seat `p`?
+export function deckNoteOn(e, p, rule) {
+  const value = e?.cpuReviewRules?.[rule];
+  return (Array.isArray(value) ? value[p] : value) !== false;
+}
+
+// Has this player's copy of the card activated its effect this turn? (duel.js counts every activation.)
+function activatedThisTurn(e, player, code) {
+  return !!e.activationCounts?.get(`${e.turn}:${player}:${code}`);
+}
+
+// Has this player activated the card at any time in the Duel?
+export function activatedThisDuel(e, player, code) {
+  return [...(e.activationCounts?.keys() || [])].some((key) =>
+    key.endsWith(`:${player}:${code}`),
+  );
+}
+
+// Monsters the CPU keeps in the hand for now: neither Normal Summoned nor Set.
+export function noteKeepsInHand(duel, card, player, L) {
+  const cardName = duel.name(card.code);
+  const cards = (seat, zone) => duel.query(seat, zone).filter(Boolean);
+  const names = (seat, zone) => cards(seat, zone).map((x) => duel.name(x.code));
+  // Raiza's effect is mandatory: with no card of theirs to return it takes one of ours.
+  if (
+    cardName === "Raiza the Storm Monarch" &&
+    deckNoteOn(duel, player, "raizaNeedsTarget")
+  )
+    return (
+      !cards(1 - player, L.MZONE).length && !cards(1 - player, L.SZONE).length
+    );
+  // Black Dragon's Chick is a 800 ATK body: held behind another monster or Metal Reflect Slime, unless it can bring out the
+  // Red-Eyes Black Dragon in the hand.
+  if (
+    cardName === "Black Dragon's Chick" &&
+    deckNoteOn(duel, player, "chickWaits")
+  )
+    return (
+      !names(player, L.HAND).includes("Red-Eyes Black Dragon") &&
+      (cards(player, L.MZONE).length > 0 ||
+        [...names(player, L.HAND), ...names(player, L.SZONE)].includes(
+          "Metal Reflect Slime",
+        ))
+    );
+  return false;
+}
+
+// Is a Ritual Monster or Ritual Spell left in this player's Deck?
+function ritualInDeck(duel, player, L) {
+  return duel
+    .query(player, L.DECK)
+    .some((x) => x && (duel.data[x.code]?.type || 0) & TYPE_RITUAL);
+}
+
+// Monsters that are only ever Summoned face-up, never Set.
+export function noteNeverSet(duel, card, player, L) {
+  const cardName = duel.name(card.code);
+  return (
+    (cardName === BONE_TOWER && deckNoteOn(duel, player, "boneTowerFaceUp")) ||
+    (cardName === "Dark Magician of Chaos" &&
+      deckNoteOn(duel, player, "chaosMagicianFaceUp")) ||
+    // Its search needs a Normal or Flip Summon (flag 8552a641).
+    (cardName === "Manju of the Ten Thousand Hands" &&
+      deckNoteOn(duel, player, "manjuFaceUp") &&
+      ritualInDeck(duel, player, L))
+  );
+}
+
+// Marshmallon is a wall: it only turns to Attack Position when its attack ends the duel (flag 2fd8ee4e).
+export function noteStaysInDefense(duel, monster, player) {
+  return (
+    !!monster &&
+    !(monster.position & FACEUP_ATTACK) &&
+    duel.name(monster.code) === MARSHMALLON &&
+    (monster.attack ?? 0) < duel.lp[1 - player] &&
+    deckNoteOn(duel, player, "marshmallonWall")
+  );
+}
+
+// The rules smart_policy.js asks while it scores a decision. `board` holds its view of the field for the CPU in seat `p`.
+export function deckNotes(board) {
+  const { e, p, L, q, name, data, atk, face, enabled, race, same } = board;
+  const { own, enemy, hand, grave, back, theirBack } = board;
+  const { prompt, fusionReady, removalAffects } = board;
+  const on = (rule) => deckNoteOn(e, p, rule);
+  const isMonster = (c) => !!(data(c).type & TYPE_MONSTER);
+  const holds = (cards, cardName) => cards.some((x) => name(x) === cardName);
+  const inDeck = (cardName, zone = L.DECK) =>
+    q(p, zone).some((x) => x && name(x) === cardName);
+  const inPlay = [...hand, ...own, ...back];
+  // The Battle Phase can still be conducted this turn.
+  const beforeBattle = () =>
+    e.player === p && e.phase === PHASE_MAIN1 && prompt?.to_bp === true;
+  const otherLinks = () => (e.activeChain || []).length > 0;
+
+  // Giant Rex comes back when it is banished, once per turn: banishing it only pays once that effect is used up.
+  function rexReturns(c) {
+    return (
+      on("giantRexReturns") &&
+      name(c) === "Giant Rex" &&
+      c.location === L.MZONE &&
+      face(c) &&
+      !activatedThisTurn(e, c.controller ?? 1 - p, c.code)
+    );
+  }
+  const wastedRemoval = (effectName, target) =>
+    BANISHING_REMOVAL.has(effectName) && rexReturns(target);
+
+  // The Manawyddan deck: Red-Eyes Fusions out of Polymerization.
+  function redEyesFusionDeck() {
+    return (
+      ["Meteor Black Dragon", "King Dragun"].some((fusion) =>
+        inDeck(fusion, L.EXTRA),
+      ) &&
+      ["Black Dragon's Chick", "Masked Dragon"].some(
+        (piece) => holds([...inPlay, ...grave], piece) || inDeck(piece),
+      )
+    );
+  }
+
+  function trunadeWaits() {
+    if (!redEyesFusionDeck()) return false;
+    const ownUp = (cardName) =>
+      back.some((x) => face(x) && name(x) === cardName);
+    const jarPlay =
+      own.some((x) => !face(x) && name(x) === "Morphing Jar") &&
+      theirBack.length >= 2;
+    return !(
+      fusionReady() ||
+      jarPlay ||
+      ownUp("Premature Burial") ||
+      ownUp("Call of the Haunted") ||
+      own.some((x) => face(x) && name(x) === "The Dark - Hex-Sealed Fusion") ||
+      (holds(hand, "Red-Eyes Darkness Dragon") &&
+        own.some((x) => face(x) && name(x) === "Red-Eyes Black Dragon"))
+    );
+  }
+
+  // Ultimate Offering: Mobius misses nothing when it starts its own chain, and Juragedo is a hand trap, not a Normal Summon.
+  function offeringWasted() {
+    const summons = hand.filter(isMonster);
+    if (!summons.length) return false;
+    const useful = summons.filter(
+      (x) =>
+        name(x) !== "Juragedo" &&
+        !(otherLinks() && name(x) === "Mobius the Frost Monarch"),
+    );
+    return !useful.length;
+  }
+
+  // The monster Ultimate Offering should bring out on their turn, or null: a Monarch whose effect has something to hit when one of
+  // our small monsters can be its Tribute, else a wall or Giant Rex on an empty field.
+  function offeringPick() {
+    if (e.player === p || e.inDamageStep || e.lp[p] <= OFFERING_LP_FLOOR)
+      return null;
+    const battle = [PHASE_BATTLE_START, PHASE_BATTLE_STEP].includes(e.phase),
+      ending = e.phase === PHASE_END;
+    if (!battle && !ending) return null;
+    if (!own.length)
+      return OFFERING_BODIES.find((body) => holds(hand, body)) || null;
+    // Not over the effect of a Monarch of ours that is already on the chain.
+    if ((e.activeChain || []).some((x) => x.player === p)) return null;
+    const tribute = own.some(
+      (x) => atk(x) < MONARCH_ATTACK && (face(x) || name(x) !== "Cyber Jar"),
+    );
+    if (!tribute) return null;
+    const strongest = [...enemy]
+      .filter(face)
+      .sort((a, b) => atk(b) - atk(a))[0];
+    if (strongest && own.every((x) => atk(x) < atk(strongest))) {
+      const answer = MONSTER_MONARCHS.find(
+        (monarch) =>
+          holds(hand, monarch) &&
+          !(monarch === "Caius the Shadow Monarch" && rexReturns(strongest)) &&
+          removalAffects(
+            hand.find((x) => name(x) === monarch),
+            strongest,
+            monarch,
+            {
+              destroy: monarch === "Zaborg the Thunder Monarch",
+              targeting: true,
+            },
+          ),
+      );
+      if (answer) return answer;
+    }
+    if (!ending) return null;
+    if (theirBack.length && holds(hand, "Mobius the Frost Monarch"))
+      return "Mobius the Frost Monarch";
+    if (
+      [...enemy, ...theirBack].some((x) => !face(x)) &&
+      holds(hand, "Granmarg the Rock Monarch")
+    )
+      return "Granmarg the Rock Monarch";
+    return q(1 - p, L.HAND).length &&
+      holds(hand, "Thestalos the Firestorm Monarch")
+      ? "Thestalos the Firestorm Monarch"
+      : null;
+  }
+
+  function hauntedWaits(chain) {
+    if (!holds(inPlay, "Polymerization")) return false;
+    if (!redEyesFusionDeck()) return false;
+    const attacked = chain && e.attackCard?.controller === 1 - p && !own.length;
+    return !attacked && !(e.player === p && e.phase === PHASE_MAIN1);
+  }
+
+  const blastInGrave = (theirs) =>
+    holds(grave, "Blast Magician") ||
+    (theirs && holds(q(1 - p, L.GRAVE).filter(Boolean), "Blast Magician"));
+  const blastOut = () =>
+    own.some((x) => enabled(x) && name(x) === "Blast Magician");
+
+  // Score for activating `c`, or undefined when the notes say nothing about it now.
+  function activation(c, chain) {
+    const cardName = name(c);
+    if (cardName === "Giant Trunade" && on("trunadeWaits") && trunadeWaits())
+      return NO;
+    if (
+      cardName === "Call of the Haunted" &&
+      on("hauntedWaits") &&
+      hauntedWaits(chain)
+    )
+      return NO;
+    // The monsters it brings back are banished again at the End Phase, and a Giant Rex that already came back stays banished.
+    if (
+      cardName === "Return from the Different Dimension" &&
+      on("returnAfterRex") &&
+      e.phase === PHASE_END
+    ) {
+      const rex = q(p, L.MZONE).find((x) => x && name(x) === "Giant Rex");
+      if (rex && activatedThisTurn(e, p, rex.code)) return NO;
+    }
+    // Juragedo destroys nothing of theirs while our own Cyber Jar is about to flip and clear the field.
+    if (
+      cardName === "Juragedo" &&
+      c.location === L.HAND &&
+      on("juragedoWaits") &&
+      own.some(
+        (x) => same(x, e.attackTarget) && !face(x) && name(x) === "Cyber Jar",
+      )
+    )
+      return NO;
+    if (
+      cardName === "Ultimate Offering" &&
+      on("offeringTargets") &&
+      back.some((x) => same(x, c) && face(x)) &&
+      offeringWasted()
+    )
+      return NO;
+    if (
+      cardName === "Ultimate Offering" &&
+      chain &&
+      on("offeringTheirTurn") &&
+      back.some((x) => same(x, c) && face(x)) &&
+      offeringPick()
+    )
+      return OFFERING_VALUE;
+    // Blast Magician returns at once, and with it on the field every Spell activated is one more Spell Counter.
+    if (
+      BLAST_REVIVALS.includes(cardName) &&
+      !chain &&
+      on("blastRevival") &&
+      (blastInGrave(cardName === "Monster Reborn") ||
+        (cardName !== "Soul Charge" && blastOut()))
+    )
+      return URGENT;
+    return undefined;
+  }
+
+  // Added to the score of `cand` as a target or pick of `effectName`.
+  function targetBias(effectName, cand) {
+    const cardName = name(cand);
+    if (
+      rexReturns(cand) &&
+      cand.controller !== p &&
+      (BANISHING_REMOVAL.has(effectName) ||
+        effectName === "Caius the Shadow Monarch")
+    )
+      return LAST_PICK;
+    if (
+      BLAST_REVIVALS.includes(effectName) &&
+      cand.location === L.GRAVE &&
+      cardName === "Blast Magician" &&
+      on("blastRevival")
+    )
+      return FIRST_PICK;
+    if (
+      effectName === "Gold Sarcophagus" &&
+      cand.location === L.DECK &&
+      on("sarcophagusPicks") &&
+      !holds(inPlay, cardName) &&
+      (cardName === "Blast Magician" || (cardName === ENVOY && envoyDeck()))
+    )
+      return FIRST_PICK;
+    if (
+      effectName === "Book of Life" &&
+      cand.location === L.GRAVE &&
+      cand.controller === p &&
+      cardName === BONE_TOWER &&
+      on("bookOfLifeTower") &&
+      (back.some((x) => face(x) && name(x) === "DNA Surgery") ||
+        own.some((x) => face(x) && race(x) === "Zombie") ||
+        POSITION_LOCKS.some((lock) => holds([...hand, ...back], lock)))
+    )
+      return FIRST_PICK;
+    if (
+      effectName === "Ultimate Offering" &&
+      cand.location === L.HAND &&
+      on("offeringTheirTurn") &&
+      cardName === offeringPick()
+    )
+      return FIRST_PICK;
+    if (
+      effectName === "Ultimate Offering" &&
+      cand.location === L.HAND &&
+      on("offeringTargets") &&
+      (cardName === "Juragedo" ||
+        (cardName === "Mobius the Frost Monarch" &&
+          (e.activeChain || []).length > 1))
+    )
+      return LAST_PICK;
+    return 0;
+  }
+
+  function envoyDeck() {
+    return ["D.D. Warrior Lady", "Primal Seed"].some(
+      (cardName) => holds(inPlay, cardName) || inDeck(cardName),
+    );
+  }
+
+  // Added to the loss of discarding `c`.
+  function discardLoss(c) {
+    const cardName = name(c);
+    return on("notedDiscards") &&
+      (cardName === "Blast Magician" || (cardName === ENVOY && envoyDeck()))
+      ? KEEP_IN_HAND
+      : 0;
+  }
+
+  // False when the Spell or Trap `c` should not be Set now.
+  function setAllowed(c) {
+    const cardName = name(c);
+    // Their Gigantes destroys every Spell and Trap on the field when it is destroyed by battle.
+    if (
+      on("gigantesSets") &&
+      beforeBattle() &&
+      enemy.some((x) => enabled(x) && name(x) === "Gigantes")
+    )
+      return false;
+    if (cardName === "Inferno Tempest" && on("tempestSet") && beforeBattle())
+      return false;
+    if (
+      BATTLE_BOOST_SPELLS.includes(cardName) &&
+      on("boostSets") &&
+      beforeBattle()
+    )
+      return false;
+    // Spirit Barrier and Astral Barrier already keep our weak monsters and our LP safe.
+    if (
+      cardName === "Human-Wave Tactics" &&
+      on("humanWaveSet") &&
+      ["Spirit Barrier", "Astral Barrier"].every((barrier) =>
+        back.some((x) => face(x) && name(x) === barrier),
+      )
+    )
+      return false;
+    return !(
+      cardName === "Ultimate Offering" &&
+      on("secondOffering") &&
+      back.some((x) => name(x) === cardName)
+    );
+  }
+
+  // Cat's Ear Tribe makes the original ATK of a monster that attacks it 200, so only a monster with an ATK boost on top beats it:
+  // it stays in Attack Position while none of theirs is above its printed ATK.
+  // A monster with Opti-Camouflage Armor attacks directly, which it can only do in Attack Position (flags 599e7441, 503434ae).
+  function staysInAttack(c) {
+    if (
+      on("camouflageAttacks") &&
+      back.some(
+        (x) =>
+          enabled(x) &&
+          name(x) === "Opti-Camouflage Armor" &&
+          same(x.equipCard || x.equip_card, c),
+      )
+    )
+      return true;
+    return (
+      name(c) === "Cat's Ear Tribe" &&
+      on("catsStayUp") &&
+      enabled(c) &&
+      enemy.every((x) => !face(x) || atk(x) <= (data(x).attack ?? 0))
+    );
+  }
+
+  // Marshmallon is Set, never Normal Summoned (flag 8a867e6f): its burn needs an attack on it while it is face-down.
+  function preferSet(c) {
+    return name(c) === MARSHMALLON && on("marshmallonWall");
+  }
+
+  // The Set of Spirit Reaper that replaces another Summon or Set: with no Cyber Jar or Morphing Jar #2 to Set and their
+  // monster the strongest, the Bone Tower deck wants its wall first.
+  function reaperSet(sets) {
+    if (!on("reaperFirst")) return -1;
+    if (!holds(inPlay, BONE_TOWER) && !inDeck(BONE_TOWER)) return -1;
+    if (["Cyber Jar", "Morphing Jar #2"].some((jar) => holds(sets, jar)))
+      return -1;
+    const strongest = (cards) =>
+      Math.max(-1, ...cards.filter(face).map((x) => atk(x)));
+    if (!enemy.length || strongest(own) > strongest(enemy)) return -1;
+    return sets.findIndex((x) => name(x) === "Spirit Reaper");
+  }
+
+  // True when Messenger of Peace's upkeep should go unpaid: another copy in the hand gives Blast Magician its counter.
+  function dropMessenger() {
+    return (
+      on("messengerUpkeep") && holds(hand, "Messenger of Peace") && blastOut()
+    );
+  }
+
+  return {
+    activation,
+    targetBias,
+    discardLoss,
+    setAllowed,
+    staysInAttack,
+    preferSet,
+    reaperSet,
+    dropMessenger,
+    wastedRemoval,
+  };
+}

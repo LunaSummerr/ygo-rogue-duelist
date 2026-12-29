@@ -1,7 +1,7 @@
 // Draft Duels, 2026-12-23 (user): spectators see the draft (spectate-ui.js applyPick / draftMarkup), and the Host window's
 // folding Tournament rules and Advanced settings sections (draft-ui.js hostMarkup). The Worker side is in
 // multiplayer/cloudflare/draft-advanced.test.mjs.
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 // The client modules touch the page when they load: a bare stand-in is enough to read their markup.
 const el = () => ({
@@ -40,11 +40,16 @@ globalThis.Audio ??= class {
   load() {}
   addEventListener() {}
 };
-const { SpectateUI } = await import("../../android/web/src/multiplayer/spectate-ui.js");
+const { SpectateUI } =
+  await import("../../android/web/src/multiplayer/spectate-ui.js");
 const { DraftUI } = await import("../../android/web/src/draft/draft-ui.js");
 
 const content = {
-  artifacts: { blade: ["Blade", 0, "+100 ATK"], sword: ["Sword", 0, "+200 ATK"], bone: ["Bone", 0, "x"] },
+  artifacts: {
+    blade: ["Blade", 0, "+100 ATK"],
+    sword: ["Sword", 0, "+200 ATK"],
+    bone: ["Bone", 0, "x"],
+  },
   artifactInfo: {},
   packs: [
     { id: "DRAFT-YUGI", name: "Yugi" },
@@ -77,7 +82,10 @@ const ROOM = {
     { name: "Ann", character: 0 },
     { name: "Bob", character: 1 },
   ],
-  offer: { relics: ["blade", "sword", "bone"], packs: ["DRAFT-YUGI", "DRAFT-KAIBA", "DRAFT-JOEY"] },
+  offer: {
+    relics: ["blade", "sword", "bone"],
+    packs: ["DRAFT-YUGI", "DRAFT-KAIBA", "DRAFT-JOEY"],
+  },
   pickOrder: [1, 0],
   picks: [null, null],
 };
@@ -87,32 +95,60 @@ describe("spectators see the draft", () => {
     const ui = spectator(ROOM),
       html = ui.draftMarkup(ui.room);
     expect(html).toContain("Draft 1");
-    for (const name of ["Blade", "Sword", "Bone", "Yugi", "Kaiba", "Joey"]) expect(html).toContain(name);
+    for (const name of ["Blade", "Sword", "Bone", "Yugi", "Kaiba", "Joey"])
+      expect(html).toContain(name);
     expect(html).toContain("Bob is picking…");
     expect(html).not.toContain("’s pick");
   });
   it("adds a pick event to the screen without asking for the room again", () => {
     const ui = spectator(ROOM);
-    ui.matchMessage({ t: "room", phase: "picking", game: 1, pick: { round: 1, seat: 1, relic: 2, pack: 0 } });
+    ui.matchMessage({
+      t: "room",
+      phase: "picking",
+      game: 1,
+      pick: { round: 1, seat: 1, relic: 2, pack: 0 },
+    });
     expect(ui.refreshed).toBe(0);
     expect(ui.room.picks[1]).toEqual({ relic: 2, pack: 0 });
     const html = ui.draftMarkup(ui.room);
     expect(html).toContain("Bob’s pick");
     expect(html).toContain("Ann is picking…");
-    ui.matchMessage({ t: "room", phase: "picking", game: 1, pick: { round: 1, seat: 0, relic: 0, pack: 1, auto: true } });
+    ui.matchMessage({
+      t: "room",
+      phase: "picking",
+      game: 1,
+      pick: { round: 1, seat: 0, relic: 0, pack: 1, auto: true },
+    });
     expect(ui.draftMarkup(ui.room)).toContain("Ann’s pick · Timer");
   });
   it("refreshes once for a pick it cannot place, a nudge without one, or a new phase", () => {
     const ui = spectator(ROOM);
-    ui.matchMessage({ t: "room", phase: "picking", game: 1, pick: { round: 2, seat: 1, pack: 0 } });
-    ui.matchMessage({ t: "room", phase: "picking", game: 1, pick: { round: 1, seat: 5, pack: 0 } });
+    ui.matchMessage({
+      t: "room",
+      phase: "picking",
+      game: 1,
+      pick: { round: 2, seat: 1, pack: 0 },
+    });
+    ui.matchMessage({
+      t: "room",
+      phase: "picking",
+      game: 1,
+      pick: { round: 1, seat: 5, pack: 0 },
+    });
     ui.matchMessage({ t: "room", phase: "picking", game: 1 });
     ui.matchMessage({ t: "room", phase: "drafting", game: 1 });
     expect(ui.refreshed).toBe(4);
     expect(ui.room.picks).toEqual([null, null]);
   });
   it("keeps this draft's picks while the players build decks, and shows nothing in a duel or the first draft", () => {
-    const ui = spectator({ ...ROOM, phase: "drafting", picks: [{ relic: 0, pack: 1 }, { relic: 1, pack: 0 }] });
+    const ui = spectator({
+      ...ROOM,
+      phase: "drafting",
+      picks: [
+        { relic: 0, pack: 1 },
+        { relic: 1, pack: 0 },
+      ],
+    });
     const html = ui.draftMarkup(ui.room);
     expect(html).toContain("Picks of this draft");
     expect(html).toContain("Ann’s pick");
@@ -120,7 +156,10 @@ describe("spectators see the draft", () => {
     expect(ui.draftMarkup({ ...ui.room, round: 0 })).toBe("");
   });
   it("a packs-only Draft Screen (relic rounds over) shows packs alone", () => {
-    const ui = spectator({ ...ROOM, offer: { relics: [], packs: ROOM.offer.packs } });
+    const ui = spectator({
+      ...ROOM,
+      offer: { relics: [], packs: ROOM.offer.packs },
+    });
     const html = ui.draftMarkup(ui.room);
     expect(html).not.toContain(">Relics<");
     expect(html).toContain("Character packs");
@@ -180,13 +219,17 @@ describe("Host window", () => {
       expect(html).toContain(label);
     expect(html).toMatch(/data-key="wins" data-value='3' aria-pressed="true"/);
     expect(html).toMatch(/data-key="lp" data-value='8000' aria-pressed="true"/);
-    expect(html).toMatch(/data-key="relicOffer" data-value='0' aria-pressed="true"[^>]*>3</);
+    expect(html).toMatch(
+      /data-key="relicOffer" data-value='0' aria-pressed="true"[^>]*>3</,
+    );
   });
   it("a folded section says how many of its settings differ; 2v2 offers start at 5", () => {
     expect(markup({ wins: 2, lp: 4000 })).toContain("2 changed");
     expect(markup({ pickTime: 30000 })).toContain("1 changed");
     const twoVsTwo = markup({ size: 4 }, { advanced: true });
-    expect(twoVsTwo).toMatch(/data-key="relicOffer" data-value='0' aria-pressed="true"[^>]*>5</);
+    expect(twoVsTwo).toMatch(
+      /data-key="relicOffer" data-value='0' aria-pressed="true"[^>]*>5</,
+    );
     expect(twoVsTwo).toContain("data-key=\"packOffer\" data-value='8'");
   });
   it("relics off disables the rows that need relics", () => {
@@ -194,5 +237,71 @@ describe("Host window", () => {
     expect(html).toMatch(/data-key="noFusions"[^>]*disabled/);
     expect(html).toMatch(/data-key="relicRounds"[^>]*disabled/);
     expect(html).not.toMatch(/data-key="boosters"[^>]*disabled/);
+  });
+});
+
+// Dec 25: Host, Close, Host again did nothing, because the closed #modal still holds the old window's HTML.
+describe("Host window, opened again after Close", () => {
+  const pageQuerySelector = document.querySelector;
+  let modal, ui;
+  // Stands in for mobile.js's shared #modal: closing it hides it and leaves its HTML in the page.
+  const fakeModal = () => ({
+    open: false,
+    html: "",
+    timesOpened: 0,
+    show(html) {
+      this.html = html;
+      this.open = true;
+      this.timesOpened++;
+    },
+    close() {
+      this.open = false;
+    },
+    querySelector(selector) {
+      if (!this.html.includes('class="draft-host-window"')) return null;
+      if (selector.includes("[open]") && !this.open) return null;
+      return {
+        set outerHTML(html) {
+          modal.html = html;
+        },
+      };
+    },
+  });
+  beforeEach(() => {
+    modal = fakeModal();
+    document.querySelector = (selector) =>
+      selector === "#modal" ? modal : modal.querySelector(selector);
+    ui = Object.assign(Object.create(DraftUI.prototype), {
+      mode: "characters",
+      selectedCharacter: 0,
+      content: { playable: [0], characters: [{ name: "Yugi" }] },
+      starterIcon: () => "",
+      starterKey: () => null,
+      dialog: (title, html) => modal.show(html),
+    });
+  });
+  afterEach(() => {
+    document.querySelector = pageQuerySelector;
+  });
+  it("Host opens the window again, back on Quick Match's settings", async () => {
+    await ui.action("draft-host");
+    await ui.action("host-set", { dataset: { key: "size", value: "4" } });
+    modal.close();
+    await ui.action("draft-host");
+    expect(modal.open).toBe(true);
+    expect(modal.timesOpened).toBe(2);
+    expect(modal.html).toMatch(
+      /data-key="size" data-value='2' aria-pressed="true"/,
+    );
+  });
+  it("a setting changed in the open window redraws it in place", async () => {
+    await ui.action("draft-host");
+    await ui.action("host-set", { dataset: { key: "size", value: "4" } });
+    await ui.action("host-fold", { dataset: { fold: "tournament" } });
+    expect(modal.timesOpened).toBe(1);
+    expect(modal.html).toMatch(
+      /data-key="size" data-value='4' aria-pressed="true"/,
+    );
+    expect(modal.html).toContain("Deck building time");
   });
 });

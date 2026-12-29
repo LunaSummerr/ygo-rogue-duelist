@@ -316,6 +316,16 @@
         font-size: 13px;
         padding: 2px 0;
       }
+      /* The small picture beside an answer in a list or table. */
+      .icon {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+        object-fit: cover;
+        object-position: top;
+        vertical-align: middle;
+        margin-right: 6px;
+      }
       .hbar .t {
         white-space: nowrap;
         overflow: hidden;
@@ -773,7 +783,13 @@
               })[c],
           );
       const pct = (n, t) => (t ? Math.round((n * 1000) / t) / 10 + "%" : "0%"),
-        img = (n) => D.images[n] || "";
+        // An answer's picture: its question's own one ("question|name", as sleeves share their duelist's name), else the
+        // one shared by name. icon() is the small one for lists and tables.
+        img = (n, k) => D.images[k + "|" + n] || D.images[n] || "",
+        icon = (n, k) =>
+          img(n, k)
+            ? `<img class="icon" src="${img(n, k)}" alt="" loading="lazy">`
+            : "";
       // Theme toggle: wins over the system setting both ways.
       $("#theme").onclick = () => {
         const r = document.documentElement,
@@ -850,7 +866,7 @@
           return;
         }
         const row = (r) =>
-          `<div class="row"><div class="who">${img(r.n) ? `<img class="face" src="${img(r.n)}" alt="">` : '<span class="face"></span>'}<span title="${esc(r.n)}">${esc(r.n)}</span></div>` +
+          `<div class="row"><div class="who">${img(r.n, favKey) ? `<img class="face" src="${img(r.n, favKey)}" alt="" loading="lazy">` : '<span class="face"></span>'}<span title="${esc(r.n)}">${esc(r.n)}</span></div>` +
           `<div class="half l" data-tip="<b>${esc(r.n)}</b><br>Least favourite: ${r.l} (${pct(r.l, tl)})">${r.l ? `<span class="n">${r.l}</span>` : ""}<div class="bar" style="width:${(r.l / max) * 85}%"></div></div>` +
           `<div class="half r" data-tip="<b>${esc(r.n)}</b><br>Favourite: ${r.f} (${pct(r.f, tf)})"><div class="bar" style="width:${(r.f / max) * 85}%"></div>${r.f ? `<span class="n">${r.f}</span>` : ""}</div>` +
           `<div class="net" title="net score">${r.f - r.l > 0 ? "+" : ""}${r.f - r.l}</div></div>`;
@@ -867,6 +883,7 @@
             table(
               rows.map((r) => [r.n, r.f, r.l, r.f - r.l]),
               ["Name", "Favourite", "Least", "Net"],
+              favKey,
             );
           el.querySelector(".more")?.addEventListener("click", () =>
             draw(!all),
@@ -874,8 +891,9 @@
         };
         draw(false);
       }
-      function table(rows, head) {
-        return `<details><summary>Table view</summary><table><tr>${head.map((h, i) => `<th class="${i ? "num" : ""}">${esc(h)}</th>`).join("")}</tr>${rows.map((r) => `<tr>${r.map((c, i) => `<td class="${i ? "num" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("")}</table></details>`;
+      // key: the question, so the first column shows each answer's picture.
+      function table(rows, head, key) {
+        return `<details><summary>Table view</summary><table><tr>${head.map((h, i) => `<th class="${i ? "num" : ""}">${esc(h)}</th>`).join("")}</tr>${rows.map((r) => `<tr>${r.map((c, i) => `<td class="${i ? "num" : ""}">${i || !key ? "" : icon(c, key)}${esc(c)}</td>`).join("")}</tr>`).join("")}</table></details>`;
       }
       diverging($("#chars"), "fav_character", "least_character");
       diverging($("#opps"), "fav_opponent", "least_opponent");
@@ -891,7 +909,7 @@
               return `<div class="card"><h3>${label}</h3><p class="empty">No answers yet.</p></div>`;
             const place = (i, cls) =>
               c[i]
-                ? `<div class="step ${cls}" data-tip="<b>${esc(c[i][0])}</b><br>${c[i][1]} votes (${pct(c[i][1], t)})">${img(c[i][0]) ? `<img src="${img(c[i][0])}" alt="">` : ""}<span class="nm">${esc(c[i][0])}</span><div class="plinth">${pct(c[i][1], t)}</div></div>`
+                ? `<div class="step ${cls}" data-tip="<b>${esc(c[i][0])}</b><br>${c[i][1]} votes (${pct(c[i][1], t)})">${img(c[i][0], k) ? `<img src="${img(c[i][0], k)}" alt="">` : ""}<span class="nm">${esc(c[i][0])}</span><div class="plinth">${pct(c[i][1], t)}</div></div>`
                 : "<div></div>";
             const max = c[0][1];
             return (
@@ -900,12 +918,13 @@
                 .slice(3, 10)
                 .map(
                   ([n, v], i) =>
-                    `<div class="hbar" data-tip="<b>${esc(n)}</b><br>${v} votes (${pct(v, t)})"><span class="t">${i + 4}. ${esc(n)}</span><span class="track"><i style="width:${(v / max) * 80}%"></i><em>${v}</em></span></div>`,
+                    `<div class="hbar" data-tip="<b>${esc(n)}</b><br>${v} votes (${pct(v, t)})"><span class="t">${i + 4}. ${icon(n, k)}${esc(n)}</span><span class="track"><i style="width:${(v / max) * 80}%"></i><em>${v}</em></span></div>`,
                 )
                 .join("") +
               table(
                 c.map(([n, v]) => [n, v, pct(v, t)]),
                 ["Answer", "Votes", "Share"],
+                k,
               ) +
               `</div>`
             );

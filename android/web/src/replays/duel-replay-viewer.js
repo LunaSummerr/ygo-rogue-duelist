@@ -3,6 +3,7 @@
 import { CPUViewer } from "./cpu-viewer.js";
 import { loadDuelResources } from "../engine/engine.js";
 import { MobileDuel } from "../engine/duel.js";
+import { TagDuel } from "../engine/tag-duel.js";
 import { installRandomCards } from "./replays.js";
 import { drawReplayPictures } from "../cards/random-cards.js";
 import { replayVersion } from "../generated/replay-version.js";
@@ -13,6 +14,7 @@ import {
   curseCountBadge,
 } from "../packs/experience-ui.js";
 const PASSIVES_ARGUMENT = 8; // engine.start's passives script, whose header records the duel's relics and curses
+const TAG_TEAMS_ARGUMENT = 10; // engine.start's decks per team; null in a duel of one against one
 const esc = (text) =>
   String(text ?? "").replace(
     /[&<>"']/g,
@@ -25,7 +27,7 @@ const esc = (text) =>
 // recorded answers, build: version it was recorded in}. Reuses CPUViewer's board; seeking works by restarting and
 // re-applying the first N answers (the engine cannot step backwards).
 export class ReplayViewer extends CPUViewer {
-  constructor({ record, characters, onFlag, ...options }) {
+  constructor({ record, characters, teams, onFlag, ...options }) {
     super(options);
     Object.assign(this, {
       record,
@@ -39,6 +41,8 @@ export class ReplayViewer extends CPUViewer {
           .map((x) => [Number(x.card.id), x.card]),
       ),
     });
+    // A Tag Duel's partners, [[a, b], [c, d]]: the screen shows the one whose turn it is.
+    if (record.start?.[TAG_TEAMS_ARGUMENT] && teams) this.tagIds = teams;
     if (this.options?.presenter) this.reveal = false;
     this.start(true, { paused: false });
   }
@@ -77,7 +81,9 @@ export class ReplayViewer extends CPUViewer {
         '<section class="loading"><img class="loading-wizard" src="assets/time-wizard.png" alt="Time Wizard"><h2>Preparing replay…</h2><progress></progress></section>';
     const resources = await loadDuelResources();
     if (generation !== this.generation) return;
-    const created = await new MobileDuel([
+    const isTag = !!this.record.start?.[TAG_TEAMS_ARGUMENT],
+      Duel = isTag ? TagDuel : MobileDuel;
+    const created = await new Duel([
       ...this.content.cards,
       ...(this.content.tokenCards || []),
     ]).init(resources);
@@ -85,6 +91,15 @@ export class ReplayViewer extends CPUViewer {
       created.destroy();
       return;
     }
+    if (isTag)
+      Object.assign(created, {
+        activeSeats: [0, 0],
+        responseNumber: 0,
+        tagNames: this.tagNames() || [
+          ["Host", "Partner"],
+          ["Opponent 1", "Opponent 2"],
+        ],
+      });
     this.engine = created;
     // Randomized cards: from the replay (replays.js randomCardsUsed), else, for a replay recorded before they were kept,
     // the current run's own when the duel is from it (options.prepare). Flag 10b84ca9 (Dec 13): playback stopped there.
@@ -215,7 +230,7 @@ export class ReplayViewer extends CPUViewer {
       .querySelector(".cpu-playback")
       ?.insertAdjacentHTML(
         "beforeend",
-        `${this.onFlag ? '<button data-cpu="flag">Flag behaviour</button>' : ""}${this.modifiersMarkup()}`,
+        `${this.onFlag ? '<button data-cpu="flag">Send a Flag</button>' : ""}${this.modifiersMarkup()}`,
       );
   }
   // Buttons of the replay controls; the ones not handled here go to CPUViewer.action.

@@ -67,10 +67,20 @@ export function runProgressMarkup(run, deps, { compact = false } = {}) {
 
 // Adds the strip to a rendered page: a band under the header on the opponent screen. The shop has no room for a band,
 // so a small one goes at the end of its first heading, and portrait screens show a second one in the header instead,
-// where the longest headings would not leave room (mobile.css).
+// where the longest headings would not leave room (mobile.css). The shadow relic choice has a small one in the row of
+// tools at its top right (user, 2026-12-25).
 export function mountRunProgress(page, run, deps, { shop = false } = {}) {
   const header = page?.querySelector(":scope>header");
   if (!run || !header) return;
+  const tools = page.querySelector(":scope>.cursed-reward-topbar");
+  if (tools) {
+    tools.insertAdjacentHTML(
+      "afterbegin",
+      runProgressMarkup(run, deps, { compact: true }),
+    );
+    bindBossPreview(page, run, deps);
+    return;
+  }
   if (!shop) {
     header.insertAdjacentHTML("afterend", runProgressMarkup(run, deps));
     bindBossPreview(page, run, deps);

@@ -2,6 +2,8 @@
 --Legendary Jujitsu Master
 --Changed: "If this Defense Position card battled a monster" also counts its own attack (a relic like Shield Bash lets
 --Defense Position monsters attack); upstream only checked being attacked (Discord 2026-12-22).
+--Changed: it does not activate when it left the field face-down: Konami's Q&A (2015-02-12) needs damage calculation, and
+--Mystic Swordsman LV2 or Sasuke Samurai destroy a face-down one before it (review Dec 25b, user-approved script edit).
 local s,id=GetID()
 function s.initial_effect(c)
 	--to deck
@@ -24,6 +26,7 @@ end
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return s.other(c)~=nil and (c:GetBattlePosition()&POS_DEFENSE)~=0
+		and (c:IsLocation(LOCATION_MZONE) or c:IsPreviousPosition(POS_FACEUP))
 end
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end

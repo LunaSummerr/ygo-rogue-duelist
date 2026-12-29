@@ -5,6 +5,7 @@
 // Imported by collector-ui.js, draft-ui.js and tag-ui.js.
 import {
   frameLevelName,
+  randomizedFirst,
   deckCardMarkup,
   deckStats,
   attributeOrder,
@@ -140,6 +141,10 @@ export function deckOrder(
   if (ed.deckSort === "Default")
     order.sort(
       (a, b) => frameLevelName(lookup(pool[a]), lookup(pool[b])) || a - b,
+    );
+  else if (ed.deckSort === "Randomized")
+    order.sort(
+      (a, b) => randomizedFirst(lookup(pool[a]), lookup(pool[b])) || a - b,
     );
   else if (ed.deckSort === "Name")
     order.sort((a, b) => name(a).localeCompare(name(b)));

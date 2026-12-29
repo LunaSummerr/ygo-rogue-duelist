@@ -147,6 +147,10 @@
   pointer-events: none;
   filter: drop-shadow(0 1px 2px #000);
 }
+/* The turned card is wider than its zone: the next zone's frame was drawn over its right end (DigitalSoul, Dec 27). */
+.zone.defense {
+  z-index: 1;
+}
 .zone.defense img {
   transform: rotate(90deg) scale(0.85);
 }
@@ -188,13 +192,13 @@
   padding: 1px;
   pointer-events: none;
 }
-/* A zone the player can pick pulses with the rim animation (keyframes below). */
+/* A zone the player can pick. In a duel the activation glow (_44-draft-host.scss) replaces this look and blinks it;
+   its old rim animation was always switched off there and is gone (smoke test 2026-12-25, item 10). */
 .zone.selectable {
   border: 3px solid var(--ui-accent);
   box-shadow:
     0 0 14px var(--ui-accent),
     inset 0 0 12px rgba(var(--ui-accent-rgb), 0.4);
-  animation: rim 1s steps(2) infinite alternate;
 }
 .zone .sword {
   position: absolute;
@@ -422,7 +426,7 @@
   pointer-events: none;
   animation: phase 0.9s forwards;
 }
-/* Animations of the float-up LP number, the phase banner and the selectable-zone rim. */
+/* Animations of the float-up LP number and the phase banner. */
 @keyframes lp {
   0% {
     opacity: 0;
@@ -452,80 +456,6 @@
   }
   100% {
     opacity: 0;
-  }
-}
-/* The rim pulse is an eased curve sampled every 10%; with steps(2) per segment over 1 s it changes every 50 ms
-   (the ambient-clock tick, see the Battery note above .duel-particles i). */
-@keyframes rim {
-  0% {
-    box-shadow:
-      0 0 14px var(--ui-accent),
-      inset 0 0 12px rgba(var(--ui-accent-rgb), 0.4);
-  }
-  10% {
-    box-shadow:
-      0 0 13.15px var(--ui-accent),
-      inset 0 0 11.34px rgba(var(--ui-accent-rgb), 0.4);
-  }
-  20% {
-    box-shadow:
-      0 0 11.34px var(--ui-accent),
-      inset 0 0 9.93px rgba(var(--ui-accent-rgb), 0.4);
-  }
-  30% {
-    box-shadow:
-      0 0 9.38px var(--ui-accent),
-      inset 0 0 8.41px rgba(var(--ui-accent-rgb), 0.4);
-  }
-  40% {
-    box-shadow:
-      0 0 7.86px var(--ui-accent),
-      inset 0 0 7.22px rgba(var(--ui-accent-rgb), 0.4);
-  }
-  50% {
-    box-shadow:
-      0 0 6.78px var(--ui-accent),
-      inset 0 0 6.38px rgba(var(--ui-accent-rgb), 0.4);
-  }
-  60% {
-    box-shadow:
-      0 0 6.03px var(--ui-accent),
-      inset 0 0 5.8px rgba(var(--ui-accent-rgb), 0.4);
-  }
-  70% {
-    box-shadow:
-      0 0 5.53px var(--ui-accent),
-      inset 0 0 5.41px rgba(var(--ui-accent-rgb), 0.4);
-  }
-  80% {
-    box-shadow:
-      0 0 5.22px var(--ui-accent),
-      inset 0 0 5.17px rgba(var(--ui-accent-rgb), 0.4);
-  }
-  90% {
-    box-shadow:
-      0 0 5.05px var(--ui-accent),
-      inset 0 0 5.04px rgba(var(--ui-accent-rgb), 0.4);
-  }
-  100% {
-    box-shadow:
-      0 0 5px var(--ui-accent),
-      inset 0 0 5px rgba(var(--ui-accent-rgb), 0.4);
-  }
-}
-/* A selectable pile keeps the field refresh's own pile shadow, which cannot blend into the rim, so its rim has always
-   flipped: the pile's look until the ease curve passed half-way (31.5% of each pulse), then the faint rim. The stepped
-   rim above would make piles pulse smoothly instead, so they keep that flip, written out (battery, 2026-11-07). */
-:where(html:not(.classic-field):not(.ios-web)) .zone.pile.selectable {
-  animation-name: rim-pile;
-  animation-timing-function: step-end;
-}
-@keyframes rim-pile {
-  31.5%,
-  100% {
-    box-shadow:
-      0 0 5px var(--ui-accent),
-      inset 0 0 5px rgba(var(--ui-accent-rgb), 0.4);
   }
 }
 /* Short landscape screens (phones turned sideways, height 550px or less): compact duel layout. */
@@ -943,8 +873,9 @@
   filter: drop-shadow(0 0 8px #fff1ae);
 }
 .achievement-art {
-  width: 65px;
-  height: 80px;
+  width: 50px;
+  height: 58px;
+  object-fit: contain;
 }
 .unlock-art {
   display: inline-flex;
@@ -1117,33 +1048,6 @@
   vertical-align: middle;
   margin-right: 6px;
   pointer-events: none;
-}
-.tutorial-layout {
-  display: grid;
-  grid-template-columns: 24% 1fr;
-  gap: 16px;
-  overflow: auto;
-  padding: 16px;
-  min-height: 0;
-}
-.tutorial-layout nav {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.tutorial-layout article p {
-  font-size: clamp(14px, 1.7vw, 21px);
-  line-height: 1.6;
-}
-.tutorial-picture {
-  display: block;
-  max-width: 100%;
-  height: 32vh;
-  object-fit: contain;
-  margin: auto;
-}
-.tutorial-layout article {
-  overflow: auto;
 }
 .shop-product .product-art img {
   cursor: pointer;

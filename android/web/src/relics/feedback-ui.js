@@ -64,6 +64,21 @@ export const nameChanges = (run) =>
       )
       .map(Number),
   );
+// The line under a relic whose choice was made when it was acquired: Name Changer's archetypes and DNA Rewrite's Type
+// (BarriaKarl, Discord 2026-12-27: "name changer should tell me what i picked").
+export function relicChoiceMarkup(id, run, content) {
+  const archetypeName = (setcode) =>
+    content.archetypes?.find((a) => Number(a.setcode) === setcode)?.name;
+  const chosen =
+    id === "name_changer"
+      ? [...nameChanges(run)].map(archetypeName).filter(Boolean)
+      : id === "dna_rewrite" && run?.monster_type
+        ? [run.monster_type]
+        : [];
+  return chosen.length
+    ? `<small>Your choice: ${chosen.map(escapeHtml).join(", ")}</small>`
+    : "";
+}
 // Monster Type names, in the order of the engine's race bits (bit n = index n)
 export const monsterTypes = [
   "Warrior",
@@ -151,6 +166,9 @@ export function frameLevelName(a, b) {
     a.id - b.id
   );
 }
+// Sort order "Randomized" (DonMega, Discord 2026-12-28): randomized cards first, each group by card frame.
+export const randomizedFirst = (a, b) =>
+  Number(!!b.randomized) - Number(!!a.randomized) || frameLevelName(a, b);
 
 // The attributes as one text, "FIRE / WATER"
 export function effectiveAttribute(card, run, index) {

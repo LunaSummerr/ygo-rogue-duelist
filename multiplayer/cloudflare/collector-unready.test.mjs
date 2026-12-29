@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CollectorRegistry } from "./collector.mjs";
 import cards from "./collector-cards.json" with { type: "json" };
+// The Ultimate Collector season is open for these tests (collector.mjs seasonOpen).
+const OPEN_SEASON = { COLLECTOR_SEASON: "open" };
 
 // CITYDRIVER, 2026-11-26: after Ready, changes to the sided deck were never sent. Unready opens it again, and the deck
 // sent with the next Ready is the one the next duel uses.
@@ -15,12 +17,15 @@ test("Collector siding: Unready, change the deck, Ready again", async () => {
     };
   storage.transaction = (fn) => fn(storage);
   let ready;
-  const registry = new CollectorRegistry({
-    storage,
-    blockConcurrencyWhile: (fn) => {
-      ready = fn();
+  const registry = new CollectorRegistry(
+    {
+      storage,
+      blockConcurrencyWhile: (fn) => {
+        ready = fn();
+      },
     },
-  });
+    OPEN_SEASON,
+  );
   await ready;
   const ids = cards
     .filter((c) => c.data.type === 17)

@@ -1,0 +1,56 @@
+{
+  "_guide": "Tier moves of 2026-12-28 (user: \"before the update is pushed also move warashide and kurijada up one tier each\"). Each deck keeps its list; rewind with 'before'.",
+  "moved": [
+    {
+      "opponent": 417,
+      "name": "Warashibe",
+      "moves": [
+        {
+          "from_tier": 1,
+          "to_tier": 2
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 1,
+        "deck": "opponent-417-tier-1",
+        "tier_decks": {
+          "1": "opponent-417-tier-1"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "opponent-417-tier-1",
+        "tier_decks": {
+          "2": "opponent-417-tier-1"
+        }
+      }
+    },
+    {
+      "opponent": 405,
+      "name": "Kurijada",
+      "moves": [
+        {
+          "from_tier": 2,
+          "to_tier": 3
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 2,
+        "deck": "opponent-405-tier-2",
+        "tier_decks": {
+          "2": "opponent-405-tier-2"
+        }
+      },
+      "after": {
+        "tier": 3,
+        "deck": "opponent-405-tier-2",
+        "tier_decks": {
+          "3": "opponent-405-tier-2"
+        }
+      }
+    }
+  ],
+  "skipped": []
+}

@@ -5,13 +5,6 @@
 .tag-offline-select .tag-character-grid img {
   padding: 0;
 }
-.tag-level-label {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-}
 .tag-offline-select .tag-connect-buttons button {
   min-height: 32px;
   font-size: 20px;
@@ -66,9 +59,6 @@ img[data-tag="pack"] {
   .tag-offline-select .tag-connect-buttons button {
     min-height: 28px;
     font-size: 17px;
-  }
-  .tag-level-label {
-    font-size: 10px;
   }
 }
 
@@ -261,6 +251,41 @@ img[data-tag="pack"] {
   color: #abc5c8;
   font-size: 11px;
 }
+/* The tabs in the middle with the search field beside them; upright phones give the field its own row. */
+.cpu-setup .cpu-picker-title {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(0, 210px) 1fr;
+  align-items: center;
+  column-gap: 14px;
+}
+.cpu-picker-title > :is(h2, p) {
+  grid-column: 1 / -1;
+}
+.cpu-picker-title > .cpu-category-tabs {
+  grid-column: 2;
+}
+.roster-search {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid #537984;
+  border-radius: 6px;
+  background: #0d2229;
+  color: #e8f3f1;
+  font: inherit;
+  font-size: 14px;
+}
+.roster-search::placeholder {
+  color: #8aa6ae;
+}
+.roster-empty {
+  grid-column: 1 / -1;
+  align-self: start;
+  padding: 24px 8px;
+  text-align: center;
+  color: #abc5c8;
+}
 .cpu-setup .char-layout {
   height: calc(100% - 48px);
   min-height: 0;
@@ -321,6 +346,148 @@ img[data-tag="pack"] {
 }
 .cpu-setup .duelist-hero > img {
   max-height: none;
+}
+/* Watch CPU duel's match-up poster: two slanted halves with a line between them, and both decks below. The half being
+   picked for is brighter and has the filled label. */
+.cpu-match {
+  gap: 10px;
+}
+.cpu-poster {
+  position: relative;
+  flex: 1 1 150px;
+  min-height: 120px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ui-accent);
+}
+.cpu-poster-side {
+  position: absolute;
+  inset: 0 41% 0 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #10324a;
+  clip-path: polygon(0 0, 100% 0, 69.5% 100%, 0 100%);
+}
+.cpu-poster-side + .cpu-poster-side {
+  inset: 0 0 0 calc(41% + 3px);
+  background: #3d1826;
+  clip-path: polygon(30.5% 0, 100% 0, 100% 100%, 0 100%);
+}
+/* The side the roster chooses for glows; the other one stands back until it is tapped. */
+.cpu-poster-side.active {
+  background: radial-gradient(circle at 42% 62%, #4aa3dc, #174a70 72%);
+  > img {
+    filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 12px #bcdff6);
+  }
+}
+.cpu-poster-side + .cpu-poster-side.active {
+  background: radial-gradient(circle at 58% 62%, #d4567d, #5e2136 72%);
+}
+.cpu-poster-side:not(.active) > img {
+  opacity: 0.55;
+}
+@media (hover: hover) {
+  .cpu-poster-side:not(.active):hover > img {
+    opacity: 0.85;
+  }
+}
+.cpu-poster-side:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px #ffffff;
+}
+.cpu-poster-side > img {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 84%;
+  height: 90%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.cpu-poster-side + .cpu-poster-side > img {
+  left: auto;
+  right: 0;
+}
+.cpu-poster-side > .cpu-seat {
+  left: 8px;
+  top: 8px;
+  padding: 3px 8px;
+  font-size: 12px;
+  background: #0b2230;
+}
+.cpu-poster-side + .cpu-poster-side > .cpu-seat {
+  left: auto;
+  right: 8px;
+}
+.cpu-poster-side.active > .cpu-seat {
+  background: #bcdff6;
+  color: #0b2230;
+}
+.cpu-poster-vs {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 34px;
+  color: #ffffff;
+  text-shadow: 0 2px 8px #000;
+  pointer-events: none;
+}
+.cpu-poster-decks {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.cpu-poster-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: center;
+}
+.cpu-poster-deck :is(h3, p) {
+  margin: 0;
+}
+.cpu-poster-deck > h3 {
+  font-size: clamp(14px, 1.5vw, 19px);
+  overflow-wrap: anywhere;
+}
+.cpu-poster-deck > p {
+  font-size: 11px;
+}
+.cpu-poster-deck > .cpu-tier-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+.cpu-poster-deck button {
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+@media (max-height: 500px) {
+  /* The header's buttons lie over the right half of the title. */
+  .cpu-setup .cpu-picker-title > p {
+    max-width: 46%;
+  }
+  .cpu-poster {
+    min-height: 84px;
+  }
+  .cpu-poster-deck {
+    gap: 3px;
+  }
+  .cpu-poster-deck > .cpu-tier-tabs {
+    display: flex;
+    gap: 3px;
+  }
+  .cpu-poster-deck > .cpu-tier-tabs button {
+    flex: 1 1 auto;
+    padding: 2px 1px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
 }
 /* Deck and tier pickers of the active side. */
 .cpu-deck-select {
@@ -388,11 +555,28 @@ img[data-tag="pack"] {
     overflow: auto;
   }
   .cpu-setup .roster {
-    min-height: 220px;
+    min-height: 170px;
     max-height: 40dvh;
   }
   .cpu-setup .duelist-selection {
     min-height: 380px;
+  }
+  .cpu-setup .cpu-picker-title {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cpu-picker-title > .cpu-category-tabs {
+    grid-column: 1;
+  }
+  .roster-search {
+    min-height: 40px;
+    margin-bottom: 4px;
+  }
+  .cpu-poster {
+    flex-basis: 110px;
+    min-height: 110px;
+  }
+  .cpu-poster-deck button {
+    min-height: 40px;
   }
   .cpu-watch .cpu-playback > div {
     flex-wrap: wrap;

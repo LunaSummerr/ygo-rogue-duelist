@@ -51,6 +51,13 @@ $poll-blue: #bcdff6;
 .survey-150k .poll-card-grid {
   max-height: min(42dvh, 360px);
 }
+/* "Show more", a full row under the picker's last cards. */
+.poll-card-more {
+  grid-column: 1 / -1;
+}
+.poll-card-more[hidden] {
+  display: none;
+}
 
 // The previous poll's results picture on the thanks screen: full width, scrolls with the window.
 .poll-results-image {
@@ -60,4 +67,31 @@ $poll-blue: #bcdff6;
   margin-top: 8px;
   border: 1px solid rgba($poll-blue, 0.45);
   border-radius: 8px;
+}
+/* A relic's or curse's details after a right-click or long press on its tile (survey-150k.js onInfo). */
+.poll-info-hint {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+.poll-info {
+  margin: 0 0 8px;
+}
+/* Compact: the tile already shows the picture, so the text sits right above the grid; a tap closes it. */
+.poll-info .relic-card {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba($poll-blue, 0.55);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.poll-info .relic-card-art {
+  display: none;
+}
+.poll-info .relic-card h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: $poll-blue;
+}
+.poll-info .relic-card-text {
+  font-size: 13px;
 }

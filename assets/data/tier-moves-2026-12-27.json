@@ -1,0 +1,739 @@
+{
+  "_guide": "Tier moves of 2026-12-27 (user: T1 decks at 25%+ CPU wins up to T2, T2/T3 decks under 10% down one tier, global CPU stats since 2026-11-21; a moved deck replaces the deck already in that tier). Every deck file stays in decks/ and decks/index.json. To rewind an opponent, copy its 'before' back into tier-exclusive-opponents.json.",
+  "moved": [
+    {
+      "opponent": 39,
+      "name": "Roland",
+      "moves": [
+        {
+          "from_tier": 1,
+          "to_tier": 2,
+          "cpu_win": 26.6,
+          "duels": 86633
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 1,
+        "deck": "wct2004-roland"
+      },
+      "after": {
+        "tier": 2,
+        "deck": "wct2004-roland",
+        "tier_decks": {
+          "2": "wct2004-roland"
+        }
+      }
+    },
+    {
+      "opponent": 40,
+      "name": "Arthur Hawkins",
+      "moves": [
+        {
+          "from_tier": 1,
+          "to_tier": 2,
+          "cpu_win": 27.3,
+          "duels": 86267
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 1,
+        "deck": "wct2004-arthur-hawkins"
+      },
+      "after": {
+        "tier": 2,
+        "deck": "wct2004-arthur-hawkins",
+        "tier_decks": {
+          "2": "wct2004-arthur-hawkins"
+        }
+      }
+    },
+    {
+      "opponent": 55,
+      "name": "Princess Adena",
+      "moves": [
+        {
+          "from_tier": 2,
+          "to_tier": 1,
+          "cpu_win": 10.0,
+          "duels": 61084
+        }
+      ],
+      "replaced_decks": [
+        "opponent-55-tier-1"
+      ],
+      "before": {
+        "tier": 3,
+        "deck": "wct2004-princess-adena",
+        "tier_decks": {
+          "1": "opponent-55-tier-1",
+          "2": "opponent-55-tier-2",
+          "3": "wct2004-princess-adena"
+        }
+      },
+      "after": {
+        "tier": 3,
+        "deck": "wct2004-princess-adena",
+        "tier_decks": {
+          "1": "opponent-55-tier-2",
+          "3": "wct2004-princess-adena"
+        }
+      }
+    },
+    {
+      "opponent": 74,
+      "name": "Seeker",
+      "moves": [
+        {
+          "from_tier": 3,
+          "to_tier": 2,
+          "cpu_win": 9.6,
+          "duels": 37230
+        }
+      ],
+      "replaced_decks": [
+        "seeker-magnet-rock-tier2"
+      ],
+      "before": {
+        "tier": 3,
+        "deck": "seeker-magnet-rock-tier3",
+        "tier_decks": {
+          "3": "seeker-magnet-rock-tier3",
+          "1": "seeker-magnet-rock-tier1",
+          "2": "seeker-magnet-rock-tier2"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "seeker-magnet-rock-tier3",
+        "tier_decks": {
+          "1": "seeker-magnet-rock-tier1",
+          "2": "seeker-magnet-rock-tier3"
+        }
+      }
+    },
+    {
+      "opponent": 75,
+      "name": "Obelisk the Tormentor",
+      "moves": [
+        {
+          "from_tier": 1,
+          "to_tier": 2,
+          "cpu_win": 29.4,
+          "duels": 85648
+        }
+      ],
+      "replaced_decks": [
+        "opponent-75-tier-2"
+      ],
+      "before": {
+        "tier": 4,
+        "deck": "opponent-75-tier-4",
+        "tier_decks": {
+          "1": "opponent-75-tier-1",
+          "2": "opponent-75-tier-2",
+          "4": "opponent-75-tier-4"
+        }
+      },
+      "after": {
+        "tier": 4,
+        "deck": "opponent-75-tier-4",
+        "tier_decks": {
+          "2": "opponent-75-tier-1",
+          "4": "opponent-75-tier-4"
+        }
+      }
+    },
+    {
+      "opponent": 77,
+      "name": "Darkbishop Archfiend",
+      "moves": [
+        {
+          "from_tier": 2,
+          "to_tier": 1,
+          "cpu_win": 8.6,
+          "duels": 60676
+        }
+      ],
+      "replaced_decks": [
+        "opponent-77-tier-1"
+      ],
+      "before": {
+        "tier": 3,
+        "deck": "opponent-77-tier-3",
+        "tier_decks": {
+          "1": "opponent-77-tier-1",
+          "2": "archfiends-darkbishop-tier-2",
+          "3": "opponent-77-tier-3"
+        }
+      },
+      "after": {
+        "tier": 3,
+        "deck": "opponent-77-tier-3",
+        "tier_decks": {
+          "1": "archfiends-darkbishop-tier-2",
+          "3": "opponent-77-tier-3"
+        }
+      }
+    },
+    {
+      "opponent": 78,
+      "name": "Kisara",
+      "moves": [
+        {
+          "from_tier": 1,
+          "to_tier": 2,
+          "cpu_win": 25.6,
+          "duels": 86249
+        }
+      ],
+      "replaced_decks": [
+        "blue-eyes-kisara-tier-2"
+      ],
+      "before": {
+        "tier": 1,
+        "deck": "opponent-78-tier-1",
+        "tier_decks": {
+          "1": "opponent-78-tier-1",
+          "2": "blue-eyes-kisara-tier-2"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "opponent-78-tier-1",
+        "tier_decks": {
+          "2": "opponent-78-tier-1"
+        }
+      }
+    },
+    {
+      "opponent": 83,
+      "name": "Mokuba Kaiba",
+      "moves": [
+        {
+          "from_tier": 3,
+          "to_tier": 2,
+          "cpu_win": 7.9,
+          "duels": 38098
+        }
+      ],
+      "replaced_decks": [
+        "opponent-83-tier-2"
+      ],
+      "before": {
+        "tier": 2,
+        "deck": "opponent-83-tier-2",
+        "tier_decks": {
+          "1": "opponent-83-tier-1",
+          "2": "opponent-83-tier-2",
+          "3": "opponent-83-tier-3"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "opponent-83-tier-3",
+        "tier_decks": {
+          "1": "opponent-83-tier-1",
+          "2": "opponent-83-tier-3"
+        }
+      }
+    },
+    {
+      "opponent": 123,
+      "name": "Sergei Ivanoff",
+      "moves": [
+        {
+          "from_tier": 2,
+          "to_tier": 1,
+          "cpu_win": 9.2,
+          "duels": 59805
+        },
+        {
+          "from_tier": 3,
+          "to_tier": 2,
+          "cpu_win": 7.6,
+          "duels": 28363
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 4,
+        "deck": "opponent-123-tier-2",
+        "tier_decks": {
+          "2": "opponent-123-tier-2",
+          "3": "opponent-123-tier-3",
+          "4": "opponent-123-tier-4"
+        }
+      },
+      "after": {
+        "tier": 4,
+        "deck": "opponent-123-tier-2",
+        "tier_decks": {
+          "1": "opponent-123-tier-2",
+          "2": "opponent-123-tier-3",
+          "4": "opponent-123-tier-4"
+        }
+      }
+    },
+    {
+      "opponent": 134,
+      "name": "The Vagabond",
+      "moves": [
+        {
+          "from_tier": 2,
+          "to_tier": 1,
+          "cpu_win": 9.6,
+          "duels": 54758
+        }
+      ],
+      "replaced_decks": [
+        "opponent-134-tier-1"
+      ],
+      "before": {
+        "tier": 4,
+        "deck": "opponent-134-tier-1",
+        "tier_decks": {
+          "1": "opponent-134-tier-1",
+          "2": "opponent-134-tier-2",
+          "4": "opponent-134-tier-4"
+        }
+      },
+      "after": {
+        "tier": 4,
+        "deck": "opponent-134-tier-1",
+        "tier_decks": {
+          "1": "opponent-134-tier-2",
+          "4": "opponent-134-tier-4"
+        }
+      }
+    },
+    {
+      "opponent": 213,
+      "name": "Ryou Bakura",
+      "moves": [
+        {
+          "from_tier": 1,
+          "to_tier": 2,
+          "cpu_win": 26.6,
+          "duels": 45999
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 1,
+        "deck": "opponent-213-tier-1",
+        "tier_decks": {
+          "1": "opponent-213-tier-1",
+          "3": "opponent-213-tier-3"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "opponent-213-tier-1",
+        "tier_decks": {
+          "2": "opponent-213-tier-1",
+          "3": "opponent-213-tier-3"
+        }
+      }
+    },
+    {
+      "opponent": 224,
+      "name": "Orichalcos Soldier",
+      "moves": [
+        {
+          "from_tier": 3,
+          "to_tier": 2,
+          "cpu_win": 8.1,
+          "duels": 21861
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 3,
+        "deck": "opponent-224-tier-3",
+        "tier_decks": {
+          "3": "opponent-224-tier-3"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "opponent-224-tier-3",
+        "tier_decks": {
+          "2": "opponent-224-tier-3"
+        }
+      }
+    },
+    {
+      "opponent": 339,
+      "name": "Dinosaur Extinction Event",
+      "moves": [
+        {
+          "from_tier": 3,
+          "to_tier": 2,
+          "cpu_win": 9.0,
+          "duels": 2670
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 3,
+        "deck": "opponent-339-tier-3",
+        "tier_decks": {
+          "3": "opponent-339-tier-3"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "opponent-339-tier-3",
+        "tier_decks": {
+          "2": "opponent-339-tier-3"
+        }
+      }
+    },
+    {
+      "opponent": 352,
+      "name": "Manawyddan fab Llyr",
+      "moves": [
+        {
+          "from_tier": 3,
+          "to_tier": 2,
+          "cpu_win": 9.9,
+          "duels": 2468
+        }
+      ],
+      "replaced_decks": [
+        "opponent-352-tier-2"
+      ],
+      "before": {
+        "tier": 3,
+        "deck": "opponent-352-tier-3",
+        "tier_decks": {
+          "2": "opponent-352-tier-2",
+          "3": "opponent-352-tier-3"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "opponent-352-tier-3",
+        "tier_decks": {
+          "2": "opponent-352-tier-3"
+        }
+      }
+    },
+    {
+      "opponent": 358,
+      "name": "Nitemare",
+      "moves": [
+        {
+          "from_tier": 3,
+          "to_tier": 2,
+          "cpu_win": 9.4,
+          "duels": 2603
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 3,
+        "deck": "opponent-358-tier-3",
+        "tier_decks": {
+          "3": "opponent-358-tier-3"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "opponent-358-tier-3",
+        "tier_decks": {
+          "2": "opponent-358-tier-3"
+        }
+      }
+    },
+    {
+      "opponent": 361,
+      "name": "People Running About",
+      "moves": [
+        {
+          "from_tier": 1,
+          "to_tier": 2,
+          "cpu_win": 26.4,
+          "duels": 5391
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 1,
+        "deck": "opponent-361-tier-1",
+        "tier_decks": {
+          "1": "opponent-361-tier-1"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "opponent-361-tier-1",
+        "tier_decks": {
+          "2": "opponent-361-tier-1"
+        }
+      }
+    },
+    {
+      "opponent": 368,
+      "name": "Ushio",
+      "moves": [
+        {
+          "from_tier": 1,
+          "to_tier": 2,
+          "cpu_win": 31.2,
+          "duels": 5345
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 1,
+        "deck": "opponent-368-tier-1",
+        "tier_decks": {
+          "1": "opponent-368-tier-1"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "opponent-368-tier-1",
+        "tier_decks": {
+          "2": "opponent-368-tier-1"
+        }
+      }
+    },
+    {
+      "opponent": 371,
+      "name": "Villager 3",
+      "moves": [
+        {
+          "from_tier": 1,
+          "to_tier": 2,
+          "cpu_win": 27.2,
+          "duels": 5390
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 1,
+        "deck": "opponent-371-tier-1",
+        "tier_decks": {
+          "1": "opponent-371-tier-1"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "opponent-371-tier-1",
+        "tier_decks": {
+          "2": "opponent-371-tier-1"
+        }
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "opponent": 2,
+      "reason": "fixed opponent (one deck in each of Tiers 1-3)",
+      "moves": [
+        [
+          2,
+          1,
+          8.7,
+          52374
+        ]
+      ]
+    },
+    {
+      "opponent": 8,
+      "reason": "fixed opponent (one deck in each of Tiers 1-3)",
+      "moves": [
+        [
+          2,
+          1,
+          9.8,
+          48270
+        ]
+      ]
+    },
+    {
+      "opponent": 9,
+      "reason": "fixed opponent (one deck in each of Tiers 1-3)",
+      "moves": [
+        [
+          2,
+          1,
+          9.0,
+          47692
+        ]
+      ]
+    },
+    {
+      "opponent": 15,
+      "reason": "fixed opponent (one deck in each of Tiers 1-3)",
+      "moves": [
+        [
+          1,
+          2,
+          26.1,
+          85243
+        ]
+      ]
+    },
+    {
+      "opponent": 18,
+      "reason": "fixed opponent (one deck in each of Tiers 1-3)",
+      "moves": [
+        [
+          2,
+          1,
+          9.6,
+          48032
+        ],
+        [
+          3,
+          2,
+          8.0,
+          28961
+        ]
+      ]
+    },
+    {
+      "opponent": 232,
+      "name": "The Bistro Butcher",
+      "reason": "already moved on main"
+    },
+    {
+      "opponent": 333,
+      "name": "A Peculiar Trio",
+      "reason": "already moved on main"
+    },
+    {
+      "opponent": 365,
+      "name": "Sebek",
+      "reason": "already moved on main"
+    }
+  ],
+  "second_batch": {
+    "_guide": "Dox (210) was put back in Tier 2 the same day (user, 2026-12-27: \"keep dox in T2\"); his entry below is history only. Applied after 'moved' (user, 2026-12-27: Tier 2 decks over 27.5% CPU wins up to Tier 3, except Strings and Yami Marik). Rewind this batch first, then 'moved'.",
+    "moved": [
+      {
+        "opponent": 229,
+        "name": "Bone Tower",
+        "moves": [
+          {
+            "from_tier": 2,
+            "to_tier": 3,
+            "cpu_win": 29.6,
+            "duels": 33766
+          }
+        ],
+        "replaced_decks": [],
+        "before": {
+          "tier": 2,
+          "deck": "opponent-229-tier-2",
+          "tier_decks": {
+            "2": "opponent-229-tier-2"
+          }
+        },
+        "after": {
+          "tier": 3,
+          "deck": "opponent-229-tier-2",
+          "tier_decks": {
+            "3": "opponent-229-tier-2"
+          }
+        }
+      },
+      {
+        "opponent": 57,
+        "name": "Aknadin",
+        "moves": [
+          {
+            "from_tier": 2,
+            "to_tier": 3,
+            "cpu_win": 29.2,
+            "duels": 63105
+          }
+        ],
+        "replaced_decks": [
+          "wct2004-aknadin"
+        ],
+        "before": {
+          "tier": 3,
+          "deck": "wct2004-aknadin",
+          "tier_decks": {
+            "2": "wct2004-aknadin-tier2",
+            "3": "wct2004-aknadin"
+          }
+        },
+        "after": {
+          "tier": 3,
+          "deck": "wct2004-aknadin-tier2",
+          "tier_decks": {
+            "3": "wct2004-aknadin-tier2"
+          }
+        }
+      },
+      {
+        "opponent": 210,
+        "name": "Dox",
+        "moves": [
+          {
+            "from_tier": 2,
+            "to_tier": 3,
+            "cpu_win": 28.9,
+            "duels": 33918
+          }
+        ],
+        "replaced_decks": [],
+        "before": {
+          "tier": 2,
+          "deck": "opponent-210-tier-2",
+          "tier_decks": {
+            "2": "opponent-210-tier-2"
+          }
+        },
+        "after": {
+          "tier": 3,
+          "deck": "opponent-210-tier-2",
+          "tier_decks": {
+            "3": "opponent-210-tier-2"
+          }
+        }
+      }
+    ],
+    "skipped": [
+      {
+        "opponent": 60,
+        "name": "Strings",
+        "reason": "user: except Strings",
+        "cpu_win": 28.3
+      },
+      {
+        "opponent": 11,
+        "name": "Yami Marik",
+        "reason": "user: except Yami Marik (also a fixed opponent)",
+        "cpu_win": 29.7
+      },
+      {
+        "opponent": 75,
+        "name": "Obelisk the Tormentor",
+        "reason": "the 29.1% Tier 2 rate was its old Tier 2 deck, replaced in the first batch"
+      },
+      {
+        "opponent": 225,
+        "name": "Ultimate Baseball Kid",
+        "reason": "already moved on main"
+      },
+      {
+        "opponent": 337,
+        "name": "Darknite",
+        "reason": "already moved on main"
+      },
+      {
+        "opponent": 351,
+        "name": "Mage Soldier",
+        "reason": "already moved on main"
+      }
+    ]
+  }
+}

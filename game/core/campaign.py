@@ -27,16 +27,25 @@ BY_NAME = {}
 TYPE_MONSTER = 0x1
 # Types that keep a monster out of a starting deck: TYPE_FUSION 0x40, TYPE_RITUAL 0x80 and TYPE_SPSUMMON 0x2000000
 # (monsters that need a Special Summon).
+TYPE_FUSION = 0x40
 NOT_STARTER_TYPES = 0x40 | 0x80 | 0x2000000
 MAX_COPIES = 3  # the usual copy limit of one card name
 # Largest Main and Extra Deck of a fixed player deck (legal_fixed_cards).
 FIXED_MAIN_MAX = 60
 FIXED_EXTRA_MAX = 15
-# auto_score: Extra Deck cards are never auto-picked; Normal-Summonable starters come first (stronger first), then
-# Spells and Traps, then other monsters (their ATK minus the Spell/Trap score).
+# auto_score, about the ATK a card is worth: a starter counts its ATK (or DEF_SHARE of its DEF), a Spell or Trap
+# SPELL_TRAP_SCORE, a monster that needs Tributes its ATK minus TRIBUTE_COST for each, and one that cannot be Normal
+# Summoned its ATK minus SPECIAL_ONLY_COST. Every price tier above or below the usual one (single_prices.py) moves it by
+# TIER_STEP. Extra Deck cards are never auto-picked.
 EXTRA_DECK_SCORE = -10000
-STARTER_SCORE = 3000
-SPELL_TRAP_SCORE = 2500
+SPELL_TRAP_SCORE = 1500
+DEF_SHARE = 0.6
+TRIBUTE_COST = 900
+SPECIAL_ONLY_COST = 3000
+USUAL_TIER = 2
+TIER_STEP = 250
+# auto_order puts this share of the Main Deck's minimum in starters first, so the deck can always play a monster.
+STARTER_SHARE = 0.4
 
 
 def deck(run: Run):
@@ -53,6 +62,25 @@ EXTRA_DECK_TYPES = 0x40 | 0x2000 | 0x800000 | 0x4000000
 def is_extra(cid: int):
     """Whether the card goes in the Extra Deck (checks only TYPE_FUSION)."""
     return bool(BY_ID[cid]["data"]["type"] & EXTRA_DECK_TYPES)
+
+
+TYPE_MONSTER, TYPE_RITUAL = 0x1, 0x80
+
+
+def ritual_set_aside(run: Run, cid: int):
+    """Whether Thousand-Hand Rite puts this card in its Extra Deck for the Duel (a Ritual Monster), so it does not count
+    toward the Main Deck minimum (user, 2026-12-27: an all-Ritual Deck with the five Exodia pieces drew Exodia at once).
+    Keep in step with android/web/src/deck/deck-minimum.js ritualSetAside."""
+    from approved_relics import copies
+
+    kind = BY_ID[cid]["data"]["type"]
+    ritual_monster = kind & TYPE_MONSTER and kind & TYPE_RITUAL
+    return bool(ritual_monster) and copies(run, "thousand_hand_rite") > 0
+
+
+def main_deck_count(run: Run, cards):
+    """How many of these card IDs count as the Main Deck: not Extra Deck cards, nor Ritual Monsters set aside."""
+    return sum(not is_extra(cid) and not ritual_set_aside(run, cid) for cid in cards)
 
 
 def card_identity(cid: int):
@@ -95,8 +123,8 @@ def legal_fixed_cards(main, extra):
 def validate(run: Run):
     """None if the run's deck is legal, else the sentence telling the player what is wrong."""
     cards = deck(run)
-    main = sum(not is_extra(cid) for cid in cards)
-    extra = len(cards) - main
+    main = main_deck_count(run, cards)
+    extra = sum(is_extra(cid) for cid in cards)
     # Mods' deck rules (mod_deck_rules.py): the Main Deck maximum, Extra Deck size and a Forbidden/Limited list.
     import mod_deck_rules
     from approved_relics import minimum
@@ -150,33 +178,71 @@ def auto_deck(run: Run) -> None:
         list(range(len(run["guaranteed"]))),
         Counter(limit_identity(cid) for cid in run["guaranteed"]),
     )
-    options = list(range(len(chosen), len(run["pool"])))
-    score = lambda i: auto_score(run, i)
-    for i in sorted(options, key=score, reverse=True):
+    options = range(len(chosen), len(run["pool"]))
+    for i in auto_order(run, chosen, options):
         cid = run["pool"][i]
         limit = __import__("approved_relics").card_limit(run, cid)
         if (limit is None or counts[limit_identity(cid)] < limit) and not is_extra(cid):
             chosen.append(i)
             counts[limit_identity(cid)] += 1
-        if sum(not is_extra(run["pool"][j]) for j in chosen) >= __import__(
+        if main_deck_count(run, [run["pool"][j] for j in chosen]) >= __import__(
             "approved_relics"
         ).minimum(run):
             break
     run["selected"] = sorted(chosen)
 
 
-# A playable draft needs enough low-level monsters, then useful spells/traps.
 def auto_score(run: Run, i):
+    """What the card at pool index i is worth to an auto-built deck (the constants above)."""
+    from single_prices import tier
+
     card = BY_ID[run["pool"][i]]
     if is_extra(card["id"]):
         return EXTRA_DECK_SCORE
+    bonus = (tier(card["id"]) - USUAL_TIER) * TIER_STEP
+    if not card["data"]["type"] & TYPE_MONSTER:
+        return SPELL_TRAP_SCORE + bonus
+    if normal_starter(card["id"]):
+        return max(card["atk"], card["defense"] * DEF_SHARE) + bonus
+    if (
+        card["data"]["type"] & NOT_STARTER_TYPES
+        or "cannot be normal summoned" in card.get("desc", "").lower()
+    ):
+        return card["atk"] - SPECIAL_ONLY_COST + bonus
+    tributes = 1 if card["level"] <= 6 else 2
+    return card["atk"] - TRIBUTE_COST * tributes + bonus
+
+
+def needs_fusion_monster(cid: int) -> bool:
+    """A Spell or Trap that is only good with a Fusion Monster: Polymerization, Fusion Sage, Metamorphosis..."""
+    card = BY_ID[cid]
     if card["data"]["type"] & TYPE_MONSTER:
-        return (
-            STARTER_SCORE + max(card["atk"], card["defense"])
-            if normal_starter(card["id"])
-            else card["atk"] - SPELL_TRAP_SCORE
-        )
-    return SPELL_TRAP_SCORE
+        return False
+    text = f"{card['name']} {card.get('desc', '')}"
+    return any(words in text for words in ("Polymerization", "Fusion Monster"))
+
+
+def auto_order(run: Run, chosen, options):
+    """The pool indices `options`, best first for a deck that already holds `chosen`: the strongest starters until the
+    deck has its share of them, then everything by auto_score (Discord, Dec 25: a 400 ATK monster went in before any
+    Spell or Trap). Fusion Spells come last while the deck has no Fusion Monster (Discord, Dec 28).
+    """
+    from approved_relics import minimum
+
+    fusions = any(BY_ID[run["pool"][i]]["data"]["type"] & TYPE_FUSION for i in chosen)
+    ranked = sorted(
+        options,
+        key=lambda i: (
+            fusions or not needs_fusion_monster(run["pool"][i]),
+            auto_score(run, i),
+        ),
+        reverse=True,
+    )
+    starters = [i for i in ranked if normal_starter(run["pool"][i])]
+    held = sum(normal_starter(run["pool"][i]) for i in chosen)
+    first = starters[: max(0, round(minimum(run) * STARTER_SHARE) - held)]
+    taken = set(first)
+    return first + [i for i in ranked if i not in taken]
 
 
 # Auto-fill (user, 2026-11-23): the pool indices that bring the Main Deck up to its minimum, best first by auto_deck's
@@ -191,11 +257,8 @@ def fill_picks(run: Run):
     counts = Counter(limit_identity(run["pool"][i]) for i in chosen)
     need = minimum(run) - sum(not is_extra(run["pool"][i]) for i in chosen)
     picks = []
-    for i in sorted(
-        (i for i in range(len(run["pool"])) if i not in chosen),
-        key=lambda i: auto_score(run, i),
-        reverse=True,
-    ):
+    options = [i for i in range(len(run["pool"])) if i not in chosen]
+    for i in auto_order(run, chosen, options):
         if need <= 0:
             break
         cid = run["pool"][i]

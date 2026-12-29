@@ -3,7 +3,8 @@
 // panel in landscape, a sheet from the bottom in portrait. The filter row is the deck editors' own (deck-bar.js boxes,
 // quick Monster/Spell/Trap buttons, search box, clear buttons and the effect search window, all in card-search.js
 // searches[LOOKUP_KEY]), with an Owned box in place of Deck status and the same Sort. A tap opens the card window, with
-// Where to Find. Packs this shop sells are outlined, and the row counts them.
+// Where to Find. Packs this shop sells are outlined, and the tile counts them. The cards stand in a grid with large art
+// (user, 2026-12-25: art is recognised faster than names); the packs lie over the art's text box.
 // Cost: nothing until opened. The pack index is built once per card list (one pass over the packs; a pack holds a card
 // when it holds one with the same name, as campaign.print_identity). The list draws in pages (deck-paging.js) and the
 // order is cached until a filter, the sort or the collection changes.
@@ -32,7 +33,7 @@ const OWNED = [
 ];
 // The two Millennium Puzzle packs hold nearly every Monster / every card: they go after the others on a row.
 const BROAD_PACKS = new Set(["WC4-22", "WC4-23"]);
-const MAX_THUMBS = 5;
+const MAX_THUMBS = 3;
 const ATTRIBUTE_ORDER = [
   "LIGHT",
   "DARK",
@@ -181,6 +182,7 @@ const filtered = () =>
   view.owned !== "Any" ||
   view.sort !== "Default";
 
+// One card's tile: its art with the packs that hold it, "in deck / owned" when the run has it, and its name.
 function row(c, counts, cards, shop) {
   const packs = packsHolding(c, cards, deps.packs(), deps.card),
     n = counts.owned.get(c.id) || 0,
@@ -197,10 +199,12 @@ function row(c, counts, cards, shop) {
     ],
     thumbs = shown.slice(0, MAX_THUMBS),
     more = shown.length - thumbs.length;
-  const owned = n
-    ? `<b>×${n}</b> <span>owned</span>${inDeck ? ` · <b>${inDeck}</b> <span>in deck</span>` : ""}`
-    : "<span>Not owned</span>";
-  return `<button type="button" class="lookup-row${n ? "" : " not-owned"}" data-lookup-card="${c.id}" aria-label="${esc(c.name)}"><img class="lookup-art" src="${deps.image(c.id)}" loading="lazy" alt="" draggable="false"><span class="lookup-text"><span class="lookup-name">${esc(c.name)}</span><small class="lookup-owned">${owned}</small><span class="lookup-packs">${thumbs.map((id) => `<img class="lookup-pack${shop.packs.has(id) ? " in-shop" : ""}" src="assets/packs/${esc(id)}.jpg" loading="lazy" alt="" title="${esc(deps.packName(id))}" draggable="false">`).join("")}${more > 0 ? `<small class="lookup-more">+${more}</small>` : ""}${packs.length ? "" : '<small class="lookup-none">No pack</small>'}${inShop ? `<small class="lookup-shop"><b>${inShop}</b> <span>in this shop</span></small>` : ""}</span></span></button>`;
+  const owned = n ? `<small class="lookup-owned">${inDeck}/${n}</small>` : "";
+  const packRow = `<span class="lookup-packs">${thumbs.map((id) => `<img class="lookup-pack${shop.packs.has(id) ? " in-shop" : ""}" src="assets/packs/${esc(id)}.jpg" loading="lazy" alt="" title="${esc(deps.packName(id))}" draggable="false">`).join("")}${more > 0 ? `<small class="lookup-more">+${more}</small>` : ""}${packs.length ? "" : '<small class="lookup-none">No pack</small>'}</span>`;
+  const shopLine = inShop
+    ? `<small class="lookup-shop"><b>${inShop}</b> <span>in this shop</span></small>`
+    : "";
+  return `<button type="button" class="lookup-row${n ? "" : " not-owned"}" data-lookup-card="${c.id}" aria-label="${esc(c.name)}"><span class="lookup-picture"><img class="lookup-art" src="${deps.image(c.id)}" loading="lazy" alt="" draggable="false">${owned}${packRow}</span><span class="lookup-text"><span class="lookup-name">${esc(c.name)}</span>${shopLine}</span></button>`;
 }
 
 function shopStock() {

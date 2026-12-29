@@ -34,6 +34,8 @@ MAIN_MIN_START = 20
 MAIN_MIN_PER_BOSS = 10
 MAIN_MIN_TOP = 40
 DEFAULT_COPIES = 3  # the game's copies per card
+# Relics that change the deck size or copy limit; the deck editor must know when a mod replaced their effect.
+DECK_RELICS = ("cursed_collectors_burden", "cursed_singleton_pact", "deck_thinning")
 DUELS_PER_LOOP = 9  # an Endless loop is 9 duels
 DUELS_PER_BOSS = 3  # every 3rd duel is a boss
 _entries = None  # [(mod name, checked data)] once loaded; None until the first use
@@ -272,14 +274,19 @@ def card_limit(run: Run, cid: int, general):
 
 
 def client(run: Run):
-    """run['deck_rules'] for the deck editors (deck-minimum.js): the same numbers Python checks, and the listed cards by
-    ID (every card of the pool whose name a list limits) so the editor marks them."""
-    rules = current(run)
-    if not rules:
-        return None
+    """run['deck_rules'] for the deck editors (deck-minimum.js): the same numbers Python checks, the listed cards by ID
+    (every card of the pool whose name a list limits) so the editor marks them, and the deck relics a mod replaced.
+    """
+    import approved_relics
     import campaign as g
 
+    rules = current(run)
+    replaced = [key for key in DECK_RELICS if key in approved_relics.REPLACED]
+    if not rules and not replaced:
+        return None
     view = {field: rules[field] for field in (*FIELDS, "banlist") if field in rules}
+    if replaced:
+        view["replaced"] = replaced
     limits = rules.get("limits") or {}
     if limits:
         ids = set(run.get("pool") or [])
@@ -300,7 +307,7 @@ def attach(run: Run | None):
     """Called before a run goes to the client (mobile_backend.state, tag view)."""
     if not run:
         return run
-    view = client(run) if _load() else None
+    view = client(run)
     if view:
         run["deck_rules"] = view
     else:

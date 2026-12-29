@@ -165,6 +165,8 @@ async function matchRegistry(Kind = DraftRegistry) {
       idFromName: (n) => n,
       get: () => ({ fetch: async () => new Response("hub") }),
     },
+    // The Ultimate Collector season is open for these tests (collector.mjs seasonOpen).
+    COLLECTOR_SEASON: "open",
   };
   let ready;
   const r = new Kind(

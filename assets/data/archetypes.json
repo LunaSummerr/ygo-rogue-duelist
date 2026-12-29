@@ -67,6 +67,12 @@
    "name_changer": false
   },
   {
+   "setcode": 2497,
+   "name": "Clown",
+   "monsters": 9,
+   "name_changer": true
+  },
+  {
    "setcode": 147,
    "name": "Cyber",
    "monsters": 5,

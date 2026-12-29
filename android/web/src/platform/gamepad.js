@@ -353,7 +353,8 @@ export function rowWrap(el, list, dx) {
 // the main-menu carousel; autoPress/cursorClass/cursorAnchor/jump/confirmJump/aButton/startButton/settingsButton/steer/snap
 // per-screen overrides for where the selection starts or goes; toggleDetails (Y in the deck editor); legend(top, focus)
 // the button hints to show; covers() panels that hide what lies under them; hold() a control that takes all input;
-// screenBack/back/inspect handle B and X; home() the start spot of a view; tabs()/page() RB/LB and LT/RT.
+// screenBack/back/inspect handle B and X; home() the start spot of a view; tabs()/page() RB/LB and LT/RT (page returns
+// the element to select on the new page, if any).
 export function installGamepad({
   screen = () => "",
   phaseButton = () => null,
@@ -1215,8 +1216,14 @@ export function installGamepad({
           else followTab(tabs(way, focus?.isConnected ? focus : null));
         }
       }
-    if (down(RT)) page(1);
-    if (down(LT)) page(-1);
+    for (const [button, way] of [
+      [RT, 1],
+      [LT, -1],
+    ])
+      if (down(button)) {
+        const first = page(way);
+        if (first) setFocus(first, { scroll: false });
+      }
     // Re-renders replace elements; find the same control again, and follow layout shifts a few times a second.
     // A dialog opening or closing moves the selection into the new top layer.
     // A card's action menu (Summon, Set, ...) takes the selection when it opens.

@@ -106,10 +106,15 @@ def each_card(var, group):
     """The opening and closing Lua around a per-card loop that registers effects on the player's cards. In a Tag Duel the core
     keeps the partner's Deck, hand and Extra Deck aside until their turn, so a loop run once when the script loads never reaches
     them (behaviour flag 5a313fbb, 2026-11-18: Dragon Lord's Decree never offered to the second duelist). The loop runs again at
-    the start of every Draw Phase and handles each card once."""
+    the start of every Draw Phase and handles each card once. It also runs when a card reaches the hand, for cards made during
+    the turn (Discord, 2026-12-25: a Guardian that Guardian's Armory added in turn 1 could not use Guardian's Call).
+    """
     return (
         f"local given={{}} local function give() for {var} in {group}:Iter() do if not given[{var}] then given[{var}]=true",
-        " end end end give() " + event("EVENT_PHASE_START|PHASE_DRAW", "give()"),
+        " end end end give() "
+        + event("EVENT_PHASE_START|PHASE_DRAW", "give()")
+        + " "
+        + event("EVENT_TO_HAND", "give()"),
     )
 
 
@@ -131,6 +136,11 @@ BERSERK_LABEL = (
 # attack can still declare one, the relic's second attack included, and none from Main Phase 1 while one could attack.
 BERSERK_MUST_ATTACK = "do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_MUST_ATTACK) e:SetTargetRange(LOCATION_MZONE,0) Duel.RegisterEffect(e,0) end"
 BERSERK_ATTACK = f"""do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_EXTRA_ATTACK) e:SetLabel({BERSERK_LABEL}) e:SetTargetRange(LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsFaceup() end) e:SetValue(function(e,c) local n=0 for _,x in ipairs({{c:GetCardEffect(EFFECT_EXTRA_ATTACK)}}) do if x~=e and x:GetLabel()~={BERSERK_LABEL} then local v=x:GetValue() if type(v)=='function' then v=v(x,c) end if type(v)=='number' and v>n then n=v end end end return n+1 end) Duel.RegisterEffect(e,0) end"""
+# Gray Wing's own second attack needs a monster with no extra attack yet. The Pact's does not count there: the card could not
+# be activated at all, and the Pact's attack is on top of the monster's own (flag 9b4070b6, 2026-12-27).
+BERSERK_NOT_COUNTED = f"""do local count=Card.GetEffectCount
+Card.GetEffectCount=function(c,code,...) local n=count(c,code,...) if code~=EFFECT_EXTRA_ATTACK or n==0 then return n end
+ for _,x in ipairs({{c:GetCardEffect(EFFECT_EXTRA_ATTACK)}}) do if x:GetLabel()=={BERSERK_LABEL} then n=n-1 end end return math.max(n,0) end end"""
 
 # Infinite Cards (Discord, 2026-11-25): "There is no limit to the hand size of each player." Every relic, shadow relic and
 # curse hand limit is written here, and none applies while a face-up Infinite Cards whose effect is not negated is on
@@ -510,6 +520,7 @@ Duel.RegisterEffect(e,0) end"""
         out.extend(
             [
                 BERSERK_ATTACK,
+                BERSERK_NOT_COUNTED,
                 BERSERK_MUST_ATTACK,
                 player_rule("EFFECT_CANNOT_EP", "1"),
                 player_rule("EFFECT_CANNOT_MSET", "1"),
@@ -1466,9 +1477,10 @@ end end"""
 JUNK_PACK = "CUSTOM-STINKERS"  # id of the pack the Junk curse draws its cards from
 
 
-def junk_cards(run: Run, count):
+def junk_cards(run: Run, count, salt="junk"):
     """Junk's cards for this duel: random cards of the Stinkers pack (all Normal Monsters), different ones while the pack
     has enough, the same for every attempt at this duel. Locked cards (unlocks.card_allowed) are left out like in packs.
+    `salt` gives another user its own pick (Naughty or Nice, relics_dec26).
     """
     import random
 
@@ -1490,7 +1502,7 @@ def junk_cards(run: Run, count):
     if not pool or count <= 0:
         return []
     rng = random.Random(
-        f"{run.get('started_at')}:{run.get('loop', 0)}:{run.get('round', 0)}:junk"
+        f"{run.get('started_at')}:{run.get('loop', 0)}:{run.get('round', 0)}:{salt}"
     )
     return (
         rng.sample(pool, count)

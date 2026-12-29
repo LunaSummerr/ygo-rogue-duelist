@@ -12,6 +12,8 @@ import {
   summonWayCard,
 } from "./prompt-sources.js";
 import { statCapRules, statText } from "./stat-cap.js";
+import { activationLine, lossLine } from "./log-lines.js";
+import { effectChoice, isEffectChoice } from "./effect-choices.js";
 import {
   startRecording,
   recordResponse,
@@ -205,13 +207,15 @@ export function parseRelicStats(lines) {
 export function loadDuelResources() {
   return Promise.all([loadEngineData(), loadScripts()]);
 }
+const LOG_LINES = 70; // the text log keeps this many of the newest lines
 // One duel. Use: new DuelEngine(cards).init(resources), start(...) to begin, respond(answer) to continue.
 // Fields: pending = the prompt waiting for an answer (an EDOPro SELECT_*/ANNOUNCE_* message), finished = the WIN message,
-// logs = newest-first text log (70 lines), lp = [mine, theirs]. Subclasses/callers hook onMessage(m) and the static onScriptError.
+// logs = newest-first text log (LOG_LINES lines), logCodes = per line the codes of its cards when one is randomized, lp = [mine, theirs]. Subclasses/callers hook onMessage(m) and the static onScriptError.
 export class DuelEngine {
   constructor(cards) {
     this.cards = new Map(cards.map((card) => [card.id, card]));
     this.logs = [];
+    this.logCodes = [];
     this.errors = [];
     this.turn = 0;
     this.phase = 0;
@@ -287,6 +291,7 @@ export class DuelEngine {
     this.relicFx = String(passives || "").includes("ShadowRelicFx");
     this.lp = [lp, enemyLP];
     this.logs = [];
+    this.logCodes = [];
     this.errors = [];
     this.finished = null;
     this.turn = 0;
@@ -369,6 +374,16 @@ export class DuelEngine {
     this.core.loadScript(this.h, "shadow-stat-cap.lua", statCapRules);
     return this.advance();
   }
+  // Adds a line to the text log. A randomized card shares its name with a real card, so a line that names one also keeps
+  // its code (logCodes): the Duel log window shows that card's picture (Discord, Dec 25).
+  addLog(text, codes = []) {
+    const random = codes.filter(
+      (code) =>
+        this.cards.get(code)?.randomized && text.includes(this.name(code)),
+    );
+    this.logs.unshift(text);
+    this.logCodes.unshift(random.length ? random : null);
+  }
   // Card name for a code (a placeholder if the card is unknown).
   name(code) {
     return this.cards.get(code)?.name || "Card " + code;
@@ -378,6 +393,7 @@ export class DuelEngine {
   description(id) {
     if (id === undefined || id === null) return "";
     const number = BigInt(id);
+    if (isEffectChoice(number)) return effectChoice(this, number).text;
     const way = summonWayCard(id);
     if (way)
       return `${way.set ? "Set" : "Normal Summon"} (${this.name(way.code)})`;
@@ -411,6 +427,10 @@ export class DuelEngine {
     const legacy = this.cards.get(Number(number >> 4n));
     return legacy?.strings?.[Number(number & 15n)] || "";
   }
+  // What the LP damage being dealt comes from, for the log: "" here, MobileDuel knows the attack and the effect.
+  lossCause() {
+    return "";
+  }
   // Runs the core until it needs an answer (up to MAX_STEPS steps), processing each message into LP, turn, phase, log and
   // pending. An unanswerable optional chain is declined automatically. Returns the new snapshot.
   advance() {
@@ -435,20 +455,22 @@ export class DuelEngine {
         if (m.type === M.NEW_TURN) {
           this.turn++;
           this.player = m.player;
-          this.logs.unshift(
+          this.addLog(
             `Turn ${this.turn} · ${m.player === 0 ? "Your turn" : "Opponent’s turn"}`,
           );
         }
         if (m.type === M.NEW_PHASE) this.phase = m.phase;
         if (m.type === M.DAMAGE || m.type === M.PAY_LPCOST) {
           this.lp[m.player] = Math.max(0, this.lp[m.player] - m.amount);
-          this.logs.unshift(
-            `${m.player === 0 ? "You" : "Opponent"} ${m.type === M.DAMAGE ? "take" : "pay"}${m.player === 0 ? "" : "s"} ${statText(m.amount)} LP.`,
+          this.addLog(
+            m.type === M.DAMAGE
+              ? lossLine(m.player, statText(m.amount), this.lossCause())
+              : `${m.player === 0 ? "You pay" : "Opponent pays"} ${statText(m.amount)} LP.`,
           );
         }
         if (m.type === M.RECOVER) {
           this.lp[m.player] += m.amount;
-          this.logs.unshift(
+          this.addLog(
             `${m.player === 0 ? "You recover" : "Opponent recovers"} ${m.amount} LP.`,
           );
         }
@@ -477,12 +499,20 @@ export class DuelEngine {
                   ? "Tribute"
                   : "Normal";
           this.summonTributes = 0;
-          this.logs.unshift(
-            `${m.controller === 0 ? `You ${kind} Summon` : `Opponent ${kind} Summons`} ${this.maskedMonsters?.isMasked(m, L) ? "a monster" : this.name(m.code)}.`,
+          const masked = this.maskedMonsters?.isMasked(m, L);
+          this.addLog(
+            `${m.controller === 0 ? `You ${kind} Summon` : `Opponent ${kind} Summons`} ${masked ? "a monster" : this.name(m.code)}.`,
+            masked ? [] : [m.code],
           );
         }
         if (m.type === M.CHAINING)
-          this.logs.unshift(`${this.name(m.code)} activates.`);
+          this.addLog(
+            activationLine(
+              m.triggering_controller ?? m.player ?? m.controller,
+              this.name(m.code),
+            ),
+            [m.code],
+          );
         // Dec 23b: a win by a card effect carries the cards that won and the animation the script named (win-source.js).
         if (m.type === M.WIN) {
           const w = this.winSource;
@@ -502,7 +532,8 @@ export class DuelEngine {
         )
           this.pending = m;
       }
-      this.logs = this.logs.slice(0, 70);
+      this.logs = this.logs.slice(0, LOG_LINES);
+      this.logCodes = this.logCodes.slice(0, LOG_LINES);
       this.winSource = null; // Dec 23b: a Duel.Win that EFFECT_CANNOT_LOSE_EFFECT stopped names nothing later
       if (this.finished || status === 0) return this.snapshot();
       if (status === 1) {
@@ -550,18 +581,29 @@ export class DuelEngine {
     return this.relicProbe(relicForecastProbe(player, location, sequence));
   }
   relicProbe(code) {
-    if (!this.relicFx || !this.h || typeof this.core?.loadScript !== "function")
-      return [];
+    if (!this.relicFx) return [];
+    return parseRelicStats(this.askLua("shadow-relic-stats.lua", code));
+  }
+  // Runs Lua that changes nothing in the duel and returns the lines it writes with Debug.Message.
+  askLua(name, code) {
+    if (!this.h || typeof this.core?.loadScript !== "function") return [];
     const lines = [];
     this.probe = lines;
     try {
-      this.core.loadScript(this.h, "shadow-relic-stats.lua", code);
+      this.core.loadScript(this.h, name, code);
     } catch {
       return [];
     } finally {
       this.probe = null;
     }
-    return parseRelicStats(lines);
+    return lines;
+  }
+  // Whether player 0's monster in Monster Zone `sequence` can attack directly past the opponent's monsters.
+  attacksDirectly(sequence) {
+    return this.askLua(
+      "shadow-attacks-directly.lua",
+      `local c=Duel.GetFieldCard(0,LOCATION_MZONE,${Number(sequence)}) if c and c:IsHasEffect(EFFECT_DIRECT_ATTACK) and not c:IsHasEffect(EFFECT_CANNOT_DIRECT_ATTACK) then Debug.Message("yes") end`,
+    ).some((line) => String(line).includes("yes"));
   }
   // The cards in one zone as objects (code, position, attack, defense, level, counters, status, ...) plus controller,
   // location and sequence; empty zones are null.
@@ -1012,6 +1054,22 @@ export class DuelEngine {
   sumSelection(prompt, avoid = () => false) {
     let result = null,
       nodes = 0;
+    // The least a card can count for. The least the chosen cards add up to only grows as cards join, so a branch past
+    // the limit is cut: 26 monsters for one Ritual Summon used up every node (flag 9225c015, 2026-12-27).
+    const least = (card) =>
+      card.amount >>> 16
+        ? Math.min(card.amount & 65535, card.amount >>> 16)
+        : card.amount & 65535;
+    const tooMuch = (indices) => {
+      const values = [
+        ...(prompt.selects_must || []),
+        ...indices.map((i) => prompt.selects[i]),
+      ].map(least);
+      const sum = values.reduce((a, b) => a + b, 0);
+      return prompt.select_max
+        ? values.length > 0 && sum - Math.min(...values) >= prompt.amount
+        : sum > prompt.amount;
+    };
     // Tries each card in, then out, in list order; stops at the first valid set or after MAX_SUM_NODES nodes.
     const walk = (index, indices) => {
       if (result || ++nodes > MAX_SUM_NODES) return;
@@ -1021,6 +1079,7 @@ export class DuelEngine {
       }
       if (
         index >= prompt.selects.length ||
+        tooMuch(indices) ||
         (!prompt.select_max && indices.length >= prompt.max)
       )
         return;

@@ -1,5 +1,5 @@
 // The route screen's opponent cards (portraits that are reveal buttons, rewards, packs), the boss banner and reroll
-// controls, and the duel intro / boss reel cinematics. Imported by mobile.js and tag-ui.js.
+// controls, and the boss reel cinematic. Imported by mobile.js and tag-ui.js.
 import { freeJarUse, revealPrice } from "../relics/jar-relics.js";
 import { isBossRound, duelTier } from "./run-shape.js";
 import { rewardIcon } from "../rewards/reward-icons.js";
@@ -13,6 +13,7 @@ import {
   INTRO_MS,
 } from "../mods/mod-boss-intro.js";
 import { packStarMark } from "../cards/card-marks.js";
+import { asksReveal, revealQuestionMarkup } from "./reveal-question.js";
 // Favourite packs show a star on the opponent's guaranteed pack (Discord, Nov 15: players opened each pack to check).
 // Favourite packs show a star on the opponent's guaranteed pack (Discord, Nov 15: players opened each pack to check).
 // Under Blood Toll a reveal costs this many LP per coin of its price.
@@ -55,7 +56,7 @@ export function routeRelicChip(content, reward) {
   if (!info || !name) return "";
   return `<button type="button" class="route-relic-chip" data-do="route-relic" data-relic="${esc(key)}" aria-label="Shop relic: ${esc(name)}"><span class="route-relic-art" style="background-image:url('${relicImage(info.art)}')"></span></button>`;
 }
-const ucTag =
+export const collectorTag =
   '<span class="uc-opponent-tag" title="Ultimate Collector opponent" aria-label="Ultimate Collector opponent">UC</span>';
 // True when the run has Deck Spyglass, or a mirror relic copying it.
 export const hasSpyglass = (run) =>
@@ -92,7 +93,8 @@ export const revealCostLabel = (cost) =>
     : cost.unit === "LP"
       ? `<img class="price-lp" src="assets/icons/yugipedia/genres-reduce-life-points.png" alt="LP">${cost.amount}`
       : `<img src="assets/ui/coins.png" alt="coins">${cost.amount}`;
-// An unknown opponent's portrait is itself the reveal button, with the cost on the frame (2026-10-29).
+// An unknown opponent's portrait is itself the reveal button, with the cost on the frame (2026-10-29). Tapped, it asks
+// before anything is paid (reveal-question.js).
 // Tag passes tag:true so its own handler answers the reveal; data-do reached the solo one (Discord 2026-11-08).
 export function encounterPortrait(
   content,
@@ -108,9 +110,13 @@ export function encounterPortrait(
     hasSpyglass(run) ||
     (run.revealed_opponents || []).includes(opponent)
   )
-    return `<div data-tier="${tier}" class="duelist-hero encounter-hero" style="background-image:url('assets/${esc(character.background || "character-backgrounds/" + opponent + ".jpg")}')"><img src="assets/${esc(character.sprite)}" alt="${esc(character.name)}"><h2>${esc(character.name)}</h2>${character.ultimate_collector || run.fallen_routes?.[opponent] ? ucTag : ""}</div>`;
-  const cost = revealCost(run);
-  return `<button type="button" data-tier="${tier}" class="duelist-hero encounter-hero encounter-mystery encounter-reveal" ${tag ? "data-tag" : "data-do"}="reveal-opponent" ${revealAttr}="${opponent}" ${!cost.can || disabled ? "disabled" : ""} aria-label="Unknown opponent. Reveal for ${cost.amount === 0 ? "free" : cost.amount + " " + cost.unit}"><span>?</span><b class="reveal-cost"><span>Reveal</span><span class="reveal-sep"> · </span><span>${revealCostLabel(cost)}</span></b></button>`;
+    return `<div data-tier="${tier}" class="duelist-hero encounter-hero" style="background-image:url('assets/${esc(character.background || "character-backgrounds/" + opponent + ".jpg")}')"><img src="assets/${esc(character.sprite)}" alt="${esc(character.name)}"><h2>${esc(character.name)}</h2>${character.ultimate_collector || run.fallen_routes?.[opponent] ? collectorTag : ""}</div>`;
+  const cost = revealCost(run),
+    attrs = `${tag ? "data-tag" : "data-do"}="reveal-opponent" ${revealAttr}="${opponent}"`,
+    locked = !cost.can || disabled;
+  if (asksReveal(opponent))
+    return `<div data-tier="${tier}" class="duelist-hero encounter-hero encounter-mystery reveal-question" role="group">${revealQuestionMarkup(cost, attrs, locked)}</div>`;
+  return `<button type="button" data-tier="${tier}" class="duelist-hero encounter-hero encounter-mystery encounter-reveal" ${attrs} ${locked ? "disabled" : ""} aria-label="Unknown opponent. Reveal for ${cost.amount === 0 ? "free" : cost.amount + " " + cost.unit}"><span>?</span><b class="reveal-cost"><span>Reveal</span><span class="reveal-sep"> · </span><span>${revealCostLabel(cost)}</span></b></button>`;
 }
 // The crossed swords mark every "start the next duel" control; the rows show only the swords, the text stays for the
 // button's name.
@@ -171,17 +177,14 @@ export function bossControls(
   const cost = bossRerollPrice(run);
   return `<div class="boss-economy"><div class="boss-wallet" aria-label="${coinLabel(run.gold)} coins"><img src="assets/ui/coins.png" alt=""><div><small>YOUR COINS</small><strong>${coinLabel(run.gold)}</strong></div></div><button class="boss-reroll-shop" ${tag ? "data-tag" : "data-do"}="${action}" ${disabled || run.gold < cost ? "disabled" : ""} aria-label="Reroll ${tag ? "bosses" : "boss"} for ${cost} coins"><span class="boss-reroll-label"><span aria-hidden="true">↻</span> REROLL</span><span class="boss-reroll-price"><img src="assets/ui/coins.png" alt="Coins"><strong>${cost}</strong></span></button></div>`;
 }
-// The duel intro (versus) or, with `slot`, the boss reel; resolves when it ends or the player leaves. Every timer and
-// animation is owned by the overlay and cleaned up on navigation.
+// The boss reel; resolves when it ends or the player leaves. Every timer and animation is owned by the overlay and
+// cleaned up on navigation. (The versus card before a duel is duel-loading.js.)
 export async function playEncounterReveal({
   content,
   opponents,
   run = null,
   voice = () => {},
-  players = [0],
   collectors = {},
-  lp = [8000, 8000],
-  slot = false,
   sound = () => {},
   tickSound = () => {},
   stopTick = () => {},
@@ -189,31 +192,23 @@ export async function playEncounterReveal({
   reduced = matchMedia("(prefers-reduced-motion: reduce)").matches,
 }) {
   const overlay = document.createElement("section");
-  overlay.className =
-    "encounter-cinematic " + (slot ? "boss-reel" : "duel-intro");
+  overlay.className = "encounter-cinematic boss-reel";
   overlay.setAttribute("role", "status");
-  // A versus portrait; `uc` adds the Ultimate Collector tag.
-  const portrait = (characterId, uc = false) => {
-    const character = content.characters[characterId];
-    return `<div class="versus-portrait"><img src="assets/${esc(character.sprite)}" alt="${esc(character.name)}"><strong>${esc(character.name)}</strong>${uc ? ucTag : ""}</div>`;
-  };
-  const life = (side) =>
-    `<div class="versus-lp"><small>LP</small><strong>${Number(lp[side]).toLocaleString()}</strong></div>`;
-  overlay.innerHTML = `<div class="encounter-aura"></div><div class="cinematic-copy"><h1>${slot ? "FATE IS TURNING" : "IT’S TIME TO DUEL"}</h1></div>${slot ? `<div class="cinematic-reels">${opponents.map((_) => `<div class="cinematic-window slot-window"><img alt=""><strong></strong></div>`).join("")}</div>` : `<div class="versus-stage"><div class="versus-side versus-player"><div class="versus-portraits">${players.map((i) => portrait(i)).join("")}</div>${life(0)}</div><strong class="versus-mark">VS</strong><div class="versus-side versus-opponent" aria-hidden="true" style="visibility:hidden;opacity:0"><div class="versus-portraits">${opponents.map((i) => portrait(i, !!collectors[i])).join("")}</div>${life(1)}</div></div>`}<div class="cinematic-line"></div>`;
+  overlay.innerHTML = `<div class="encounter-aura"></div><div class="cinematic-copy"><h1>FATE IS TURNING</h1></div><div class="cinematic-reels">${opponents.map(() => `<div class="cinematic-window slot-window"><img alt=""><strong></strong></div>`).join("")}</div><div class="cinematic-line"></div>`;
   // Duel 9's boss comes out of the dark instead of the reel. The boss screen, and its reroll, follow as usual.
-  const finale = slot && run?.round === FINAL_ROUND && opponents.length === 1;
+  const finale = run?.round === FINAL_ROUND && opponents.length === 1;
   if (finale) {
     const character = content.characters[opponents[0]];
     overlay.classList.add("final-reveal");
     overlay.innerHTML = `<div class="encounter-aura"></div><h1 class="final-title">ONE LAST DUELIST</h1><div class="final-figure"><img src="assets/${esc(character.sprite)}" alt=""><img class="final-lit" src="assets/${esc(character.sprite)}" alt=""></div><strong class="final-name">${esc(character.name)}</strong>`;
   }
-  const concealed = slot
-    ? [...document.querySelectorAll(".page.boss .routes")].map((el) => ({
-        el,
-        visibility: el.style.visibility,
-        hidden: el.getAttribute("aria-hidden"),
-      }))
-    : [];
+  const concealed = [...document.querySelectorAll(".page.boss .routes")].map(
+    (el) => ({
+      el,
+      visibility: el.style.visibility,
+      hidden: el.getAttribute("aria-hidden"),
+    }),
+  );
   for (const routes of concealed) {
     routes.el.style.visibility = "hidden";
     routes.el.setAttribute("aria-hidden", "true");
@@ -232,15 +227,12 @@ export async function playEncounterReveal({
     });
   // A mod's boss intro (bosses.json "intro", mod-boss-intro.js) shows when the reel lands and holds the reveal longer.
   const intro =
-      slot && opponents.length === 1
-        ? modBossIntro(content, opponents[0])
-        : null,
+      opponents.length === 1 ? modBossIntro(content, opponents[0]) : null,
     introTimer = intro
       ? showModBossIntro(overlay, intro, reduced ? 0 : finale ? 2100 : 1450)
       : 0;
   const duration =
-      (reduced ? 1500 : finale ? 4000 : slot ? 2300 : 2800) +
-      (intro ? INTRO_MS : 0),
+      (reduced ? 1500 : finale ? 4000 : 2300) + (intro ? INTRO_MS : 0),
     playBossVoice = () => {
       const file = bossVoice(
         content,
@@ -251,19 +243,16 @@ export async function playEncounterReveal({
       if (file) voice(file);
     };
   try {
-    sound(
-      slot && !finale ? "diceroll" : "nextturn",
-      slot && !finale ? 0.18 : 0.25,
-      slot && !finale ? 1450 : 0,
-    );
+    if (finale) sound("nextturn", 0.25, 0);
+    else sound("diceroll", 0.18, 1450);
     // The reels start on other characters, never on the opponents they land on.
     const initial = (
       content.playable || content.characters.map((_, i) => i)
     ).filter((i) => !opponents.includes(i));
     show(
-      slot && !reduced
-        ? opponents.map((_, position) => initial[position % initial.length])
-        : opponents,
+      reduced
+        ? opponents
+        : opponents.map((_, position) => initial[position % initial.length]),
     );
     if (finale && !reduced) {
       animations.push(
@@ -280,7 +269,7 @@ export async function playEncounterReveal({
         sound("specialsummon", 0.3);
         playBossVoice();
       }, 2100);
-    } else if (slot && !reduced) {
+    } else if (!reduced) {
       let tick = 0;
       const pool = (
           content.playable || content.characters.map((_, i) => i)
@@ -321,59 +310,14 @@ export async function playEncounterReveal({
         overlay.classList.add("landed");
         windows.forEach((reelWindow, position) => {
           if (collectors[opponents[position]])
-            reelWindow.insertAdjacentHTML("beforeend", ucTag);
+            reelWindow.insertAdjacentHTML("beforeend", collectorTag);
         });
         sound("specialsummon", 0.3);
         playBossVoice();
       }, 1450);
     } else {
       overlay.classList.add("landed");
-      if (slot) playBossVoice();
-      if (!slot) {
-        const left = overlay.querySelector(".versus-player"),
-          right = overlay.querySelector(".versus-opponent");
-        if (!reduced)
-          animations.push(
-            left.animate(
-              [
-                { opacity: 0, transform: "translateX(-90px)" },
-                { opacity: 1, transform: "translateX(0)" },
-              ],
-              { duration: 450, fill: "both", easing: "ease-out" },
-            ),
-          );
-        timer = setTimeout(
-          () => {
-            right.style.visibility = "visible";
-            right.style.opacity = "1";
-            right.removeAttribute("aria-hidden");
-            if (!reduced)
-              animations.push(
-                right.animate(
-                  [
-                    {
-                      opacity: 0,
-                      transform: "translateX(110px) scale(.85)",
-                      filter: "brightness(3)",
-                    },
-                    {
-                      opacity: 1,
-                      transform: "translateX(0) scale(1)",
-                      filter: "brightness(1)",
-                    },
-                  ],
-                  {
-                    duration: 550,
-                    fill: "both",
-                    easing: "cubic-bezier(.16,1,.3,1)",
-                  },
-                ),
-              );
-            sound("specialsummon", 0.3);
-          },
-          reduced ? 350 : 850,
-        );
-      }
+      playBossVoice();
     }
     if (!reduced)
       animations.push(

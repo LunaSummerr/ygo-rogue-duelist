@@ -27,11 +27,15 @@ def git(*args):
     ).stdout
 
 
+# Release commits are titled "Release v0.2.64" up to 0.2.64 and "Release 0.2.65" since; "Release notes ..." is not one.
+RELEASE_SUBJECT = r"^Release v?[0-9]"
+
+
 def last_release():
-    """(hash, subject) of the newest commit whose message starts with "Release v"."""
-    line = git("log", "--grep=^Release v", "-1", "--format=%H %s").strip()
+    """(hash, subject) of the newest release commit (see RELEASE_SUBJECT)."""
+    line = git("log", "-E", f"--grep={RELEASE_SUBJECT}", "-1", "--format=%H %s").strip()
     if not line:
-        raise SystemExit('No "Release v..." commit found; pass --since <commit>.')
+        raise SystemExit('No "Release X.Y.Z" commit found; pass --since <commit>.')
     return line.split(" ", 1)
 
 

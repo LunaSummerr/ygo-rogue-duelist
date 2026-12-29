@@ -5,7 +5,7 @@ import { replayVersion } from "../generated/replay-version.js";
 // Uploads only ever start from a player's tap, so a used-up daily allowance stops the current upload, not later ones.
 import { quotaExhausted } from "../core/quota-pause.js";
 import { modsActive, uploadAllowed } from "../mods/mod-loader.js";
-// Local, lossless duel journals. Uploads are initiated by players in Settings or Flag behaviour.
+// Local, lossless duel journals. Uploads are initiated by players in Settings or with Send a Flag.
 // The address comes from multiplayer-config.json, through the generated official-build.js (SELF-HOSTING.md).
 import { servers } from "../core/servers.js";
 export const REPLAY_ENDPOINT = servers.replays + "/v1/replays";
@@ -31,7 +31,7 @@ const DUEL_SCRIPT_ARG = 8;
 // IndexedDB version of "ygo-duel-replays" (3 added the "flags" store).
 const DB_VERSION = 3;
 // Duel rows kept on the device; older ones are deleted.
-const KEPT_DUELS = 100;
+export const KEPT_DUELS = 100;
 // A duel is saved this long (ms) after its last response.
 const SAVE_DELAY_MS = 500;
 // Replays per upload bundle, and the bundle's base64 budget (characters) under the Worker's 280 kB body.
@@ -41,7 +41,7 @@ const BUNDLE_BUDGET_CHARS = 250000;
 const BATCH_TIMEOUT_MS = 60000;
 const UPLOAD_TIMEOUT_MS = 20000;
 // Longest behaviour description, in characters.
-const MAX_DESCRIPTION_CHARS = 2000;
+export const MAX_DESCRIPTION_CHARS = 2000;
 let database,
   saveQueue = Promise.resolve(),
   uploadBusy = false;
@@ -169,6 +169,25 @@ export async function replayRows() {
     request.onerror = () => reject(request.error);
   });
 }
+// How many duels are kept on this device and when the oldest one was played (0 without any), for Settings › Replays & Stats.
+export async function replayCount() {
+  const kept = { count: 0, oldest: 0 };
+  if (!globalThis.indexedDB) return kept;
+  await saveQueue;
+  const replayDb = await db();
+  return new Promise((resolve, reject) => {
+    const tx = replayDb.transaction("duels"),
+      store = tx.objectStore("duels");
+    store.count().onsuccess = (event) => {
+      kept.count = event.target.result;
+    };
+    store.index("at").openKeyCursor().onsuccess = (event) => {
+      kept.oldest = event.target.result?.key || 0;
+    };
+    tx.oncomplete = () => resolve(kept);
+    tx.onerror = () => reject(tx.error);
+  });
+}
 // meta links a duel to its run for Run History playback; it stays on this device and is never uploaded.
 // Mods on (2026-12-01): duels are kept for Run History and the viewer, marked modded, and never uploaded.
 // Dec 23b (itch.io, Fumiri): Settings › Replays & Stats can turn off keeping duels on this device. Off, new duels are not
@@ -290,6 +309,9 @@ export function startRecording(engine, args) {
     ...(randomCards.length ? { randomCards } : {}),
   };
 }
+// Whether a card number is a randomized card's.
+export const randomIdRange = (id) =>
+  Number.isInteger(id) && id >= 191000000 && id < 201000000;
 // Randomized cards (ids 191000000+, random-cards.js) exist only in the engine of their run: the replay keeps the ones its
 // duel uses (decks, relic script, and ids those cards' scripts name), so Run History and flag review can replay it later.
 // Without them the replay viewer stopped at the first randomized card's effect (flag 10b84ca9, Discord, Dec 13).
@@ -298,7 +320,7 @@ export function randomCardsUsed(engine, args) {
     out = [],
     add = (c) => {
       const n = Number(c);
-      if (Number.isInteger(n) && n >= 191000000 && n < 201000000) ids.add(n);
+      if (randomIdRange(n)) ids.add(n);
     };
   const scan = (text) => {
     for (const m of String(text || "").matchAll(/\b(?:19[1-9]|200)\d{6}\b/g))
@@ -485,7 +507,7 @@ export async function uploadReplays(progress = () => {}) {
   }
 }
 
-// Snapshot of the duel record plus the context the player was looking at, taken when "Flag behaviour" is opened.
+// Snapshot of the duel record plus the context the player was looking at, taken when "Send a Flag" is opened.
 export function captureBehaviour(record, context = {}) {
   if (!record) throw Error("No replay is available for this duel yet.");
   const copy = clone(record);

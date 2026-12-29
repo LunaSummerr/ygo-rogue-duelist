@@ -178,12 +178,16 @@ async function draftRegistry(Kind = DraftRegistry) {
     };
   storage.transaction = (fn) => fn(storage);
   let ready;
-  const r = new Kind({
-    storage,
-    blockConcurrencyWhile: (fn) => {
-      ready = fn();
+  // The Ultimate Collector season is open for these tests (collector.mjs seasonOpen).
+  const r = new Kind(
+    {
+      storage,
+      blockConcurrencyWhile: (fn) => {
+        ready = fn();
+      },
     },
-  });
+    { COLLECTOR_SEASON: "open" },
+  );
   await ready;
   return r;
 }

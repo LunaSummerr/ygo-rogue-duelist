@@ -1,0 +1,1055 @@
+{
+ "de": {
+  "locale": "de",
+  "phraseFrom": [
+   ";",
+   ", then",
+   ".",
+   ", and if you do,"
+  ],
+  "strip": {
+   ";": [
+    "[;.:]$"
+   ],
+   ".": [
+    "[;.:]$"
+   ],
+   ", then": [
+    ", dann$"
+   ],
+   ", and if you do,": [
+    ", und falls du dies tust,$"
+   ]
+  },
+  "close": {
+   ";": ";",
+   ".": ".",
+   ":": ":",
+   ",": ",",
+   ", then": ", dann",
+   ", and if you do,": ", und falls du dies tust,"
+  },
+  "afterSentence": {
+   ";": ";",
+   ", then": ", dann",
+   ", and if you do,": ", und falls du dies tust,"
+  },
+  "youCan": "^Du kannst ",
+  "youCanBeforeAnd": [],
+  "comma": ", ",
+  "and": [
+   [
+    "",
+    " und "
+   ]
+  ],
+  "andCondition": [
+   [
+    "",
+    " und "
+   ]
+  ],
+  "if": {
+   "start": [
+    "^[Ff]alls "
+   ],
+   "end": [
+    "[:.]$"
+   ]
+  },
+  "conditionBeforeAnd": [],
+  "frames": {
+   "if": [
+    [
+     "",
+     "falls {c}"
+    ]
+   ],
+   "onlyIf": [
+    [
+     "",
+     "Aktiviere nur, falls {c}."
+    ]
+   ]
+  },
+  "beforeOrder": ", ",
+  "beforeStatement": ": ",
+  "coinCall": {
+   "right": "Falls du richtig vorausgesagt hast",
+   "wrong": "Falls du falsch vorausgesagt hast"
+  },
+  "plus": " + ",
+  "youCanApply": "Du kannst diesen Effekt anwenden: {e}"
+ },
+ "es": {
+  "locale": "es",
+  "phraseFrom": [
+   ";",
+   ", then",
+   ".",
+   ", and if you do,"
+  ],
+  "strip": {
+   ";": [
+    "[;.:]$"
+   ],
+   ".": [
+    "[;.:]$"
+   ],
+   ", then": [
+    " y después$"
+   ],
+   ", and if you do,": [
+    " y, si lo haces,$"
+   ]
+  },
+  "close": {
+   ";": ";",
+   ".": ".",
+   ":": ":",
+   ",": ",",
+   ", then": " y después",
+   ", and if you do,": " y, si lo haces,"
+  },
+  "afterSentence": {
+   ";": ";",
+   ", then": " y después",
+   ", and if you do,": " y, si lo haces,"
+  },
+  "youCan": "^Puedes ",
+  "youCanBeforeAnd": [],
+  "comma": ", ",
+  "and": [
+   [
+    "^h?i(?!e)",
+    " e "
+   ],
+   [
+    "",
+    " y "
+   ]
+  ],
+  "andCondition": [
+   [
+    "^h?i(?!e)",
+    " e "
+   ],
+   [
+    "",
+    " y "
+   ]
+  ],
+  "if": {
+   "start": [
+    "^[Ss]i "
+   ],
+   "end": [
+    "[:.]$"
+   ]
+  },
+  "conditionBeforeAnd": [],
+  "frames": {
+   "if": [
+    [
+     "",
+     "si {c}"
+    ]
+   ],
+   "onlyIf": [
+    [
+     "",
+     "Actívala solo si {c}."
+    ]
+   ]
+  },
+  "beforeOrder": ", ",
+  "beforeStatement": ", ",
+  "coinCall": {
+   "right": "Si aciertas la predicción",
+   "wrong": "Si fallas la predicción"
+  },
+  "plus": " + ",
+  "youCanApply": "Puedes aplicar este efecto: {e}"
+ },
+ "fr": {
+  "locale": "fr",
+  "phraseFrom": [
+   ";",
+   ", then",
+   ".",
+   ", and if you do,"
+  ],
+  "strip": {
+   ";": [
+    "[;.:]$"
+   ],
+   ".": [
+    "[;.:]$"
+   ],
+   ", then": [
+    ", puis$"
+   ],
+   ", and if you do,": [
+    ", et si vous le faites,$"
+   ]
+  },
+  "close": {
+   ";": ";",
+   ".": ".",
+   ":": ":",
+   ",": ",",
+   ", then": ", puis",
+   ", and if you do,": ", et si vous le faites,"
+  },
+  "afterSentence": {
+   ";": ";",
+   ", then": ", puis",
+   ", and if you do,": ", et si vous le faites,"
+  },
+  "youCan": "^Vous pouvez ",
+  "youCanBeforeAnd": [],
+  "comma": ", ",
+  "and": [
+   [
+    "",
+    " et "
+   ]
+  ],
+  "andCondition": [
+   [
+    "^[aeiouéê]",
+    " et qu'"
+   ],
+   [
+    "",
+    " et que "
+   ]
+  ],
+  "if": {
+   "start": [
+    "^(?:[Ss]i |[Ss]')"
+   ],
+   "end": [
+    "[:.]$"
+   ]
+  },
+  "conditionBeforeAnd": [],
+  "frames": {
+   "if": [
+    [
+     "^ils?\\b",
+     "s'{c}"
+    ],
+    [
+     "",
+     "si {c}"
+    ]
+   ],
+   "onlyIf": [
+    [
+     "^ils?\\b",
+     "Activez uniquement s'{c}."
+    ],
+    [
+     "",
+     "Activez uniquement si {c}."
+    ]
+   ]
+  },
+  "beforeOrder": ", ",
+  "beforeStatement": ", ",
+  "coinCall": {
+   "right": "Si vous l'appelez bien",
+   "wrong": "Si vous l'appelez mal"
+  },
+  "plus": " + ",
+  "youCanApply": "Vous pouvez appliquer cet effet: {e}"
+ },
+ "it": {
+  "locale": "it",
+  "phraseFrom": [
+   ";",
+   ", then",
+   ".",
+   ", and if you do,"
+  ],
+  "strip": {
+   ";": [
+    "[;.:]$"
+   ],
+   ".": [
+    "[;.:]$"
+   ],
+   ", then": [
+    ", poi$"
+   ],
+   ", and if you do,": [
+    " e, se lo fai,$"
+   ]
+  },
+  "close": {
+   ";": ";",
+   ".": ".",
+   ":": ":",
+   ",": ",",
+   ", then": ", poi",
+   ", and if you do,": " e, se lo fai,"
+  },
+  "afterSentence": {
+   ";": ";",
+   ", then": ", poi",
+   ", and if you do,": " e, se lo fai,"
+  },
+  "youCan": "^Puoi ",
+  "youCanBeforeAnd": [],
+  "comma": ", ",
+  "and": [
+   [
+    "^[eè]",
+    " ed "
+   ],
+   [
+    "",
+    " e "
+   ]
+  ],
+  "andCondition": [
+   [
+    "^[eè]",
+    " ed "
+   ],
+   [
+    "",
+    " e "
+   ]
+  ],
+  "if": {
+   "start": [
+    "^[Ss]e "
+   ],
+   "end": [
+    "[:.]$"
+   ]
+  },
+  "conditionBeforeAnd": [],
+  "frames": {
+   "if": [
+    [
+     "",
+     "se {c}"
+    ]
+   ],
+   "onlyIf": [
+    [
+     "",
+     "Attiva solo se {c}."
+    ]
+   ]
+  },
+  "beforeOrder": ", ",
+  "beforeStatement": ", ",
+  "coinCall": {
+   "right": "Se indovini",
+   "wrong": "Se sbagli"
+  },
+  "plus": " + ",
+  "youCanApply": "Puoi applicare questo effetto: {e}"
+ },
+ "pt": {
+  "locale": "pt",
+  "phraseFrom": [
+   ";",
+   ", then",
+   ".",
+   ", and if you do,"
+  ],
+  "strip": {
+   ";": [
+    "[;.:]$"
+   ],
+   ".": [
+    "[;.:]$"
+   ],
+   ", then": [
+    " e, depois,$"
+   ],
+   ", and if you do,": [
+    " e, se isso acontecer,$"
+   ]
+  },
+  "close": {
+   ";": ";",
+   ".": ".",
+   ":": ":",
+   ",": ",",
+   ", then": " e, depois,",
+   ", and if you do,": " e, se isso acontecer,"
+  },
+  "afterSentence": {
+   ";": ";",
+   ", then": " e, depois,",
+   ", and if you do,": " e, se isso acontecer,"
+  },
+  "youCan": "^Você pode ",
+  "youCanBeforeAnd": [],
+  "comma": ", ",
+  "and": [
+   [
+    "",
+    " e "
+   ]
+  ],
+  "andCondition": [
+   [
+    "",
+    " e "
+   ]
+  ],
+  "if": {
+   "start": [
+    "^[Ss]e "
+   ],
+   "end": [
+    "[:.]$"
+   ]
+  },
+  "conditionBeforeAnd": [],
+  "frames": {
+   "if": [
+    [
+     "",
+     "se {c}"
+    ]
+   ],
+   "onlyIf": [
+    [
+     "",
+     "Ative somente se {c}."
+    ]
+   ]
+  },
+  "beforeOrder": ", ",
+  "beforeStatement": ", ",
+  "coinCall": {
+   "right": "Se você acertar",
+   "wrong": "Se você errar"
+  },
+  "plus": " + ",
+  "youCanApply": "Você pode aplicar este efeito: {e}"
+ },
+ "ja": {
+  "locale": "ja",
+  "phraseFrom": [
+   ", then",
+   ", and if you do,",
+   "."
+  ],
+  "strip": {
+   ", then": [],
+   ", and if you do,": [
+    "そうした場合、$"
+   ],
+   ".": []
+  },
+  "close": {
+   ":": "、",
+   ",": "、",
+   ", then": "",
+   ", and if you do,": "そうした場合、"
+  },
+  "afterSentence": {
+   ";": "。",
+   ", then": "。その後、",
+   ", and if you do,": "。そうした場合、"
+  },
+  "youCan": "(?!)",
+  "youCanBeforeAnd": [],
+  "comma": "",
+  "and": [
+   [
+    "",
+    ""
+   ]
+  ],
+  "andCondition": [
+   [
+    "",
+    ""
+   ]
+  ],
+  "if": {
+   "start": [
+    "(?!)"
+   ],
+   "end": [
+    "場合[、:]$"
+   ]
+  },
+  "conditionBeforeAnd": [
+   [
+    "(?:である|の)$",
+    "で、かつ"
+   ],
+   [
+    "存在する$",
+    "存在し、かつ"
+   ],
+   [
+    "存在しない$",
+    "存在せず、かつ"
+   ],
+   [
+    "ていない$",
+    "ておらず、かつ"
+   ],
+   [
+    "ない$",
+    "なく、かつ"
+   ],
+   [
+    "ある$",
+    "あり、かつ"
+   ],
+   [
+    "多い$",
+    "多く、かつ"
+   ],
+   [
+    "て(?:いる|いた)$",
+    "ており、かつ"
+   ],
+   [
+    "った$",
+    "っており、かつ"
+   ],
+   [
+    "する$",
+    "し、かつ"
+   ],
+   [
+    "できる$",
+    "でき、かつ"
+   ]
+  ],
+  "frames": {
+   "if": [
+    [
+     "",
+     "{c}場合"
+    ]
+   ],
+   "onlyIf": [
+    [
+     "",
+     "{c}場合にのみ発動できる。"
+    ]
+   ]
+  },
+  "beforeOrder": "、",
+  "beforeStatement": "、",
+  "coinCall": {
+   "right": "当たった場合",
+   "wrong": "ハズレの場合"
+  },
+  "plus": "＋",
+  "youCanApply": "以下の効果を適用できる。{e}"
+ },
+ "ko": {
+  "locale": "ko",
+  "phraseFrom": [
+   ", then",
+   ", and if you do,",
+   "."
+  ],
+  "strip": {
+   ", then": [],
+   ", and if you do,": [
+    " ?그렇게 .*$"
+   ],
+   ".": []
+  },
+  "close": {
+   ":": ",",
+   ",": ",",
+   ", then": "",
+   ", and if you do,": " 그렇게 했을 경우,"
+  },
+  "afterSentence": {
+   ";": ".",
+   ", then": ". 그 후,",
+   ", and if you do,": ". 그렇게 했을 경우,"
+  },
+  "youCan": "(?!)",
+  "youCanBeforeAnd": [],
+  "comma": " ",
+  "and": [
+   [
+    "",
+    " "
+   ]
+  ],
+  "andCondition": [
+   [
+    "",
+    ""
+   ]
+  ],
+  "if": {
+   "start": [
+    "(?!)"
+   ],
+   "end": [
+    " 경우[,:]$"
+   ]
+  },
+  "conditionBeforeAnd": [
+   [
+    "했을$",
+    "했고, "
+   ],
+   [
+    "었을$",
+    "었고, "
+   ],
+   [
+    "았을$",
+    "았고, "
+   ],
+   [
+    "할$",
+    "하고, "
+   ],
+   [
+    "을$",
+    "고, "
+   ],
+   [
+    "닐$",
+    "니고, "
+   ],
+   [
+    "일$",
+    "이고, "
+   ],
+   [
+    "뀔$",
+    "뀌고, "
+   ]
+  ],
+  "frames": {
+   "if": [
+    [
+     "",
+     "{c} 경우"
+    ]
+   ],
+   "onlyIf": [
+    [
+     "",
+     "{c} 경우에만 발동할 수 있다."
+    ]
+   ]
+  },
+  "beforeOrder": ", ",
+  "beforeStatement": ", ",
+  "coinCall": {
+   "right": "맞혔을 경우",
+   "wrong": "틀렸을 경우"
+  },
+  "plus": " + ",
+  "youCanApply": "다음 효과를 적용할 수 있다. {e}"
+ },
+ "zh": {
+  "locale": "zh",
+  "phraseFrom": [
+   ", then",
+   ", and if you do,",
+   "."
+  ],
+  "strip": {
+   ", then": [],
+   ", and if you do,": [
+    "(?:如果)?这样做的场合，$"
+   ],
+   ".": []
+  },
+  "close": {
+   ":": "，",
+   ",": "，",
+   ", then": "",
+   ", and if you do,": "这样做的场合，"
+  },
+  "afterSentence": {
+   ";": "。",
+   ", then": "。那之后，",
+   ", and if you do,": "。这样做的场合，"
+  },
+  "youCan": "^可以",
+  "youCanBeforeAnd": [],
+  "comma": "",
+  "and": [
+   [
+    "",
+    ""
+   ]
+  ],
+  "andCondition": [
+   [
+    "",
+    "，并且"
+   ]
+  ],
+  "if": {
+   "start": [
+    "(?!)"
+   ],
+   "end": [
+    "的场合[，:]$"
+   ]
+  },
+  "conditionBeforeAnd": [],
+  "frames": {
+   "if": [
+    [
+     "",
+     "{c}的场合"
+    ]
+   ],
+   "onlyIf": [
+    [
+     "",
+     "只有{c}的场合才能发动。"
+    ]
+   ]
+  },
+  "beforeOrder": "，",
+  "beforeStatement": "，",
+  "coinCall": {
+   "right": "猜中的场合",
+   "wrong": "猜错的场合"
+  },
+  "plus": "+",
+  "youCanApply": "可以适用以下效果。{e}"
+ },
+ "zh-tw": {
+  "locale": "zh-TW",
+  "phraseFrom": [
+   ", then",
+   ", and if you do,",
+   "."
+  ],
+  "strip": {
+   ", then": [],
+   ", and if you do,": [
+    "(?:如果)?這樣做的場合，$"
+   ],
+   ".": []
+  },
+  "close": {
+   ":": "，",
+   ",": "，",
+   ", then": "",
+   ", and if you do,": "這樣做的場合，"
+  },
+  "afterSentence": {
+   ";": "。",
+   ", then": "。那之後，",
+   ", and if you do,": "。這樣做的場合，"
+  },
+  "youCan": "^可以",
+  "youCanBeforeAnd": [],
+  "comma": "",
+  "and": [
+   [
+    "",
+    ""
+   ]
+  ],
+  "andCondition": [
+   [
+    "",
+    "，並且"
+   ]
+  ],
+  "if": {
+   "start": [
+    "(?!)"
+   ],
+   "end": [
+    "的場合[，:]$"
+   ]
+  },
+  "conditionBeforeAnd": [],
+  "frames": {
+   "if": [
+    [
+     "",
+     "{c}的場合"
+    ]
+   ],
+   "onlyIf": [
+    [
+     "",
+     "只有{c}的場合才能發動。"
+    ]
+   ]
+  },
+  "beforeOrder": "，",
+  "beforeStatement": "，",
+  "coinCall": {
+   "right": "猜中的場合",
+   "wrong": "猜錯的場合"
+  },
+  "plus": "+",
+  "youCanApply": "可以適用以下效果。{e}"
+ },
+ "ar": {
+  "locale": "ar",
+  "phraseFrom": [
+   ";",
+   ", then",
+   ".",
+   ", and if you do,"
+  ],
+  "strip": {
+   ";": [
+    "[;؛.،]$"
+   ],
+   ".": [
+    "[;؛.،]$"
+   ],
+   ", then": [
+    "[،.]? ?(?:ثم|إذن|بعد ذلك)$"
+   ],
+   ", and if you do,": [
+    "،? وإذا .*$"
+   ]
+  },
+  "close": {
+   ";": "؛",
+   ".": ".",
+   ":": ":",
+   ",": "،",
+   ", then": "، ثم",
+   ", and if you do,": "، وإذا قمت بذلك،"
+  },
+  "afterSentence": {
+   ";": "؛",
+   ", then": "، ثم",
+   ", and if you do,": "، وإذا قمت بذلك،"
+  },
+  "youCan": "^يمكنك ",
+  "youCanBeforeAnd": [],
+  "comma": "، ",
+  "and": [
+   [
+    "",
+    " و"
+   ]
+  ],
+  "andCondition": [
+   [
+    "",
+    " و"
+   ]
+  ],
+  "if": {
+   "start": [
+    "^إذا "
+   ],
+   "end": [
+    "[:؛.،]$"
+   ]
+  },
+  "conditionBeforeAnd": [],
+  "frames": {
+   "if": [
+    [
+     "",
+     "إذا {c}"
+    ]
+   ],
+   "onlyIf": [
+    [
+     "",
+     "قم بالتنشيط فقط إذا {c}."
+    ]
+   ]
+  },
+  "beforeOrder": "، ",
+  "beforeStatement": "، ",
+  "coinCall": {
+   "right": "إذا كان تخمينك صحيحًا",
+   "wrong": "إذا كان تخمينك خاطئًا"
+  },
+  "plus": " + ",
+  "youCanApply": "يمكنك تطبيق هذا التأثير: {e}"
+ },
+ "tr": {
+  "locale": "tr",
+  "phraseFrom": [
+   ";",
+   ", then",
+   ".",
+   ", and if you do,"
+  ],
+  "strip": {
+   ";": [
+    "[;.:]$"
+   ],
+   ".": [
+    "[;.:]$"
+   ],
+   ", then": [
+    "[,.]? ?(?:ve )?(?:ardından|o zaman|sonra|bu durumda)$"
+   ],
+   ", and if you do,": [
+    " ve (?:eğer |bunu ).*$",
+    ",? eğer .*$"
+   ]
+  },
+  "close": {
+   ";": ";",
+   ".": ".",
+   ":": ":",
+   ",": ",",
+   ", then": ", ardından",
+   ", and if you do,": " ve eğer bunu yaparsanız,"
+  },
+  "afterSentence": {
+   ";": ";",
+   ", then": ", ardından",
+   ", and if you do,": " ve eğer bunu yaparsanız,"
+  },
+  "youCan": "(?!)",
+  "youCanBeforeAnd": [
+   "(?<=[ae]bilir)s[iı]n(?:[iı]z)?$"
+  ],
+  "comma": ", ",
+  "and": [
+   [
+    "",
+    " ve "
+   ]
+  ],
+  "andCondition": [
+   [
+    "",
+    " ve "
+   ]
+  ],
+  "if": {
+   "start": [
+    "^[Ee]ğer "
+   ],
+   "end": [
+    "[:.]$"
+   ]
+  },
+  "conditionBeforeAnd": [],
+  "frames": {
+   "if": [
+    [
+     "",
+     "{c}"
+    ]
+   ],
+   "onlyIf": [
+    [
+     "",
+     "Yalnızca {c} etkinleştirin."
+    ]
+   ]
+  },
+  "beforeOrder": ", ",
+  "beforeStatement": ", ",
+  "coinCall": {
+   "right": "Eğer doğru söylerseniz",
+   "wrong": "Eğer yanlış söylerseniz"
+  },
+  "plus": " + ",
+  "youCanApply": "Şu etkiyi uygulayabilirsiniz: {e}"
+ },
+ "id": {
+  "locale": "id",
+  "phraseFrom": [
+   ";",
+   ", then",
+   ".",
+   ", and if you do,"
+  ],
+  "strip": {
+   ";": [
+    "[;.:]$"
+   ],
+   ".": [
+    "[;.:]$"
+   ],
+   ", then": [
+    ", lalu$"
+   ],
+   ", and if you do,": [
+    ", dan jika kamu melakukannya,$"
+   ]
+  },
+  "close": {
+   ";": ";",
+   ".": ".",
+   ":": ":",
+   ",": ",",
+   ", then": ", lalu",
+   ", and if you do,": ", dan jika kamu melakukannya,"
+  },
+  "afterSentence": {
+   ";": ";",
+   ", then": ", lalu",
+   ", and if you do,": ", dan jika kamu melakukannya,"
+  },
+  "youCan": "^Kamu dapat ",
+  "youCanBeforeAnd": [],
+  "comma": ", ",
+  "and": [
+   [
+    "",
+    " dan "
+   ]
+  ],
+  "andCondition": [
+   [
+    "",
+    " dan "
+   ]
+  ],
+  "if": {
+   "start": [
+    "^[Jj]ika "
+   ],
+   "end": [
+    "[:.]$"
+   ]
+  },
+  "conditionBeforeAnd": [],
+  "frames": {
+   "if": [
+    [
+     "",
+     "jika {c}"
+    ]
+   ],
+   "onlyIf": [
+    [
+     "",
+     "Aktifkan hanya jika {c}."
+    ]
+   ]
+  },
+  "beforeOrder": ", ",
+  "beforeStatement": ", ",
+  "coinCall": {
+   "right": "Jika tebakanmu benar",
+   "wrong": "Jika tebakanmu salah"
+  },
+  "plus": " + ",
+  "youCanApply": "Kamu dapat menerapkan efek ini: {e}"
+ }
+}

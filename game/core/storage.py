@@ -207,6 +207,10 @@ def record_run_start(run: Run) -> None:
         write(ROOT / "profile.json", player_profile)
 
 
+# The characterSettings row with every character's shared marks (the same name in src/campaign/character-settings.js).
+SHARED_MARKS = "all"
+
+
 # Character settings (itch.io request, user 2026-11-18): per character, saved card marks ({card id: 1 or -1}) that every
 # new run of that character starts with, and whether marks set during a run are saved back here (keepRunMarks).
 def character_settings(raw):
@@ -215,11 +219,13 @@ def character_settings(raw):
     if not isinstance(raw, dict):
         return out
     for key, row in list(raw.items())[:200]:
+        # SHARED_MARKS: one list of marks for every character, used while settings.sharedMarks is on (Discord, Dec 25).
+        shared = key == SHARED_MARKS
         # "<character>@<loadout>": that loadout's own saved marks, when the character keeps marks per loadout (perLoadout;
         # Dean, Discord Dec 18; user, Dec 19: "make the separate card markings optional with a toggle").
         base, _, loadout = str(key).partition("@")
         try:
-            index = int(base)
+            index = 0 if shared else int(base)
             loadout = int(loadout) if loadout else 0
         except (TypeError, ValueError):
             continue
@@ -236,6 +242,9 @@ def character_settings(raw):
                 continue
             if 0 < cid < 2**31 and mark in (-1, 1):
                 marks[str(cid)] = mark
+        if shared:
+            out[SHARED_MARKS] = {"marks": marks}
+            continue
         if loadout:
             if marks:
                 out[f"{index}@{loadout}"] = {"marks": marks}
@@ -292,7 +301,10 @@ def hotkeys_setting(raw):
 
 def saved_marks(character, variant=0):
     """The card marks ({card id: 1 or -1}) every new run of this duelist starts with."""
-    rows = settings().get("characterSettings", {})
+    saved = settings()
+    rows = saved.get("characterSettings", {})
+    if saved.get("sharedMarks"):
+        return dict(rows.get(SHARED_MARKS, {}).get("marks") or {})
     row = rows.get(str(character), {})
     if row.get("perLoadout") and variant:
         return dict(rows.get(f"{character}@{int(variant)}", {}).get("marks") or {})
@@ -305,7 +317,7 @@ def saved_marks(character, variant=0):
 # more cards per row (card-search.js DECK_SPLIT_MIN), so small screens are unchanged. Same rule as Auto-Placement:
 # only deckSplitSet (written by the toggle) makes a saved deckSplit=False count.
 # notchSpace (Discord 2026-11-29, Hambone): on keeps the screen's safe-area insets (phone notches) free; off uses the whole screen.
-# The player's tracks per screen (mobile.js SCREEN_MUSIC): known screens only, each a list of up to 60 track ids.
+# The player's tracks per screen (music-picker.js SCREEN_MUSIC): known screens only, each a list of up to 60 track ids.
 SCREEN_MUSIC_KEYS = (
     "title",
     "characters",
@@ -340,9 +352,11 @@ def _screen_music(value):
     return out
 
 
-def settings():
-    """The player's settings with every value checked and bounded; bad or missing values fall back to the defaults."""
-    saved = read(ROOT / "settings.json", {})
+def settings(saved=None):
+    """The player's settings with every value checked and bounded; bad or missing values fall back to the defaults.
+    `saved` stands in for settings.json (default_settings)."""
+    if saved is None:
+        saved = read(ROOT / "settings.json", {})
     if not isinstance(saved, dict):
         saved = {}
 
@@ -365,7 +379,10 @@ def settings():
     return dict(
         pauseWhenHidden=bool(saved.get("pauseWhenHidden", True)),
         holdToRead=bool(saved.get("holdToRead", True)),
+        sharedMarks=bool(saved.get("sharedMarks", False)),
         doubleClickPlay=bool(saved.get("doubleClickPlay", False)),
+        legacyChainSometimes=bool(saved.get("legacyChainSometimes", False)),
+        autoToss=bool(saved.get("autoToss", False)),
         performanceMode=bool(saved.get("performanceMode", False)),
         fasterAnimations=bool(saved.get("fasterAnimations", False)),
         skipPackAnimations=bool(saved.get("skipPackAnimations", False)),
@@ -463,7 +480,12 @@ def settings():
         resolution=resolution,
         fullscreen=bool(saved.get("fullscreen", False)),
         master=volume("master", 100),
+        # The levels the speaker buttons and Mute all sounds bring back (src/audio/sound-lines.js).
         unmuteMaster=volume("unmuteMaster", 100),
+        unmuteMusic=volume("unmuteMusic", 40),
+        unmuteSound=volume("unmuteSound", 30),
+        unmuteVoice=volume("unmuteVoice", 30),
+        unmuteMenu=volume("unmuteMenu", 30),
         music=volume("music", 40),
         sound=volume("sound", 30),
         voice=volume("voice", volume("sound", 30)),
@@ -492,9 +514,16 @@ def settings():
         cpuDelay=bounded("cpuDelay", 0, 0, 1000),
         sleeve=sleeve_setting(saved.get("sleeve")),
         sleeveUnlockedFirst=bool(saved.get("sleeveUnlockedFirst", False)),
+        # Cosmetics › Card Style (2026-12-25): "standard" or "anime".
+        cardStyle="anime" if saved.get("cardStyle") == "anime" else "standard",
         characterSettings=character_settings(saved.get("characterSettings")),
         hotkeys=hotkeys_setting(saved.get("hotkeys")),
     )
+
+
+def default_settings():
+    """Every setting at its default; the Settings screen marks what a player changed (src/ui/setting-defaults.js)."""
+    return settings({})
 
 
 def sleeve_setting(value):
@@ -640,6 +669,7 @@ def run_slots():
                     "loop",
                     "stage",
                     "lp",
+                    "gold",
                     "challenge_level",
                     "easy",
                     "last_played_at",
@@ -649,11 +679,14 @@ def run_slots():
             if isinstance(run, dict)
             else None
         )
-        # A mod's run timeline (run_timeline.py): the slot shows "Duel n/<its length>" (run-shape.js runLength reads it).
+        # A mod's run timeline (run_timeline.py): the slot shows "Duel n/<its length>" and its own bosses (run-shape.js).
         if summary and run.get("journey"):
             import run_timeline
 
             summary["length"] = run_timeline.length(run)
+            if journey := run_timeline.journey(run):
+                duels = [{"boss": bool(duel.get("boss"))} for duel in journey["duels"]]
+                summary["journey"] = {"duels": duels}
         slots.append(
             dict(slot=slot, run=summary, occupied=occupied and run is not None)
         )
@@ -755,6 +788,7 @@ def archive_run(run: Run) -> None:
             "started_at",
             "finished_at",
             "active_seconds",
+            "completed_seconds",
             "stats",
             "loss",
             "artifacts",
@@ -900,18 +934,25 @@ def merge_online_records(a, b):
 SHINY_CHANCE = 0.01
 
 
-def roll_shiny(p, codes, rng: Rng | None = None):
-    import random
-
-    rng = rng or random.SystemRandom()
+def not_shiny(p, codes) -> list[int]:
+    """The real cards among `codes` that are not shiny yet, each once."""
     owned = set(p.get("shiny_cards") or [])
-    pool = sorted(
+    return sorted(
         {
             int(c)
             for c in codes
             if str(c).isdigit() and int(c) > 0 and int(c) not in owned
         }
     )
+
+
+def roll_shiny(p, codes, collection=(), rng: Rng | None = None):
+    """Roll for a new shiny card of the Deck `codes`; one of `collection` (the run's card pool) when the whole Deck is shiny
+    already (user, Dec 26). Returns its passcode, or None."""
+    import random
+
+    rng = rng or random.SystemRandom()
+    pool = not_shiny(p, codes) or not_shiny(p, collection)
     if not pool or rng.random() >= SHINY_CHANCE:
         return None
     code = rng.choice(pool)
@@ -1094,6 +1135,7 @@ def merge_desktop_profile(raw, metrics=()):
             "finished_at",
             "started_at",
             "active_seconds",
+            "completed_seconds",
             "round",
             "loop",
             "lp",

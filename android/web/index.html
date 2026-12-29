@@ -31,6 +31,7 @@
           alt="Time Wizard"
         />
         <p id="loading-status">Preparing the offline campaign…</p>
+        <button type="button" class="loading-tip"></button>
         <p id="loading-count" role="status" aria-live="polite">
           Checking game files…
         </p>
@@ -44,10 +45,11 @@
     </main>
     <dialog id="modal"></dialog>
     <div id="toast" role="status"></div>
-    <!-- Plain scripts that must run before the game module: animation speed, frame cap and the startup status text. -->
+    <!-- Plain scripts that must run before the game module: animation speed, frame cap, the startup status text and the loading tips. -->
     <script src="animation-speed.js"></script>
     <script src="frame-cap.js"></script>
     <script src="startup-status.js"></script>
+    <script src="loading-tips.js"></script>
     <!-- The game. Keep this tag last in the body: tools/web_artwork_bundles.py swaps it together with the pwa.js tag that tools/build_pwa.py inserts there. -->
     <script type="module" src="mobile.js?v=reward-persistent-1"></script>
   </body>

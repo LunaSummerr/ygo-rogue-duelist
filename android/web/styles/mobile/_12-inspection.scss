@@ -85,12 +85,12 @@
     > .relics:has(> .shop-product:nth-child(4)) {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
-  /* 6+ relic offers (extra-relic shops) stay one full-height row you swipe sideways; two
-    rows made each tile too small to tap past its lock and banish buttons (Discord, Dec 14). */
+  /* 5+ relic offers stay one full-height row you swipe sideways (user, 2026-12-27); two rows made each tile
+    too small to tap past its lock and banish buttons (Discord, Dec 14). */
   .shop-compact
     .shop-layout
     > aside
-    > .relics:has(> .shop-product:nth-child(6)) {
+    > .relics:has(> .shop-product:nth-child(5)) {
     grid-auto-flow: column;
     grid-template-columns: none;
     grid-template-rows: minmax(0, 1fr);
@@ -104,14 +104,28 @@
     scroll-snap-type: x proximity;
     scrollbar-width: thin;
   }
-  /* Shop items allow only vertical panning ([data-shop-item] pan-y), which blocked this sideways swipe (Discord Dec 16).
-    Scrolling already cancels a tap or hold in shop-gestures.js. */
+  /* Shop items allow only vertical panning ([data-shop-item] pan-y). A browser pans only the directions every element
+    from the finger up to the scroller allows, so the relic art and everything in it must allow sideways panning too,
+    or a swipe that starts on a relic does nothing (Discord Dec 16; user, 2026-12-27). Scrolling already cancels a tap
+    or hold in shop-gestures.js. */
   .shop-compact
     .shop-layout
     > aside
-    > .relics:has(> .shop-product:nth-child(6))
+    > .relics:has(> .shop-product:nth-child(5))
     > .shop-product {
     scroll-snap-align: start;
+  }
+  .shop-compact
+    .shop-layout
+    > aside
+    > .relics:has(> .shop-product:nth-child(5))
+    > .shop-product,
+  .shop-compact
+    .shop-layout
+    > aside
+    > .relics:has(> .shop-product:nth-child(5))
+    > .shop-product
+    * {
     touch-action: pan-x pan-y;
   }
 }
@@ -119,6 +133,142 @@
 /* Live level changes, including Waning Star, stay visible on the affected copy. */
 .duel .hand > button {
   position: relative;
+}
+/* Revealed cards (revealed-cards.js, UI idea 37.2): the chosen card large with its text beside it, several cards in a row
+   above; held upright, the text goes below the card. */
+.revealed-window {
+  width: min(680px, 80vw);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.revealed-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 32dvh;
+  padding: 3px;
+  overflow-y: auto;
+}
+.revealed-pick,
+.revealed-picture {
+  flex: none;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 0.685;
+    border-radius: inherit;
+  }
+}
+.revealed-pick {
+  width: 50px; // twelve cards in one row
+  opacity: 0.7;
+  &[aria-pressed="true"] {
+    opacity: 1;
+    outline: 3px solid var(--ui-accent);
+  }
+}
+.revealed-picture {
+  width: 200px;
+}
+.revealed-large {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+.revealed-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 14px;
+  h3 {
+    margin: 0;
+    font-size: 19px;
+  }
+  .stats {
+    font-weight: bold;
+  }
+  .card-text {
+    white-space: pre-line;
+    line-height: 1.5;
+  }
+}
+@media (max-height: 500px) {
+  .revealed-window {
+    gap: 8px;
+  }
+  .revealed-pick {
+    width: 40px;
+  }
+  .revealed-picture {
+    width: 130px;
+  }
+  .revealed-text {
+    gap: 4px;
+    font-size: 13px;
+    .card-text {
+      line-height: 1.35;
+    }
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .revealed-pick {
+    width: 48px;
+  }
+  .revealed-large {
+    flex-direction: column;
+    align-items: center;
+  }
+  .revealed-text {
+    align-self: stretch;
+  }
+}
+/* Raised hand cards (hand-raise.js, UI idea 34.3) are drawn above the field and the duelist beside it, never cut off at
+   the hand's edge: the card with its menu open, and cards picked in the hand. The hand itself lets taps through then,
+   because its empty ends lie over the corner buttons. */
+.duel .hand {
+  overflow: visible;
+}
+.duel-main > .hand.has-raised,
+.duel-main > .hand:has(> .target-picked) {
+  z-index: 16;
+  pointer-events: none;
+  > button {
+    pointer-events: auto;
+  }
+}
+.duel .hand > .hand-raised {
+  z-index: 6;
+  translate: 0 calc(-1 * var(--hand-raise, 0px));
+  outline: 0;
+  /* Around the picture, not the button: in a full hand (8 cards and more) the button is taller than its card. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    aspect-ratio: 0.685;
+    transform: translateY(-50%);
+    outline: 3px solid var(--ui-accent);
+    outline-offset: -1px;
+    border-radius: 4px;
+    box-shadow: 0 8px 20px #000c;
+    pointer-events: none;
+  }
+}
+/* The pile windows show pictures only (user, UI idea 38); the name is on the picture and in the card's own window. */
+.pile-pictures .cardbtn > span {
+  display: none;
+}
+.duel .hand.has-raised > button:not(.hand-raised) {
+  filter: brightness(0.5);
 }
 .duel .level-change {
   position: absolute;
@@ -160,6 +310,68 @@
 }
 .duel-options-grid button {
   min-height: 44px;
+}
+/* A button alone in the last row (Save and quit) takes the whole row. */
+.duel-options-grid > button.main-action:last-child {
+  grid-column: 1 / -1;
+}
+/* Music and Sound Effects above the buttons of a duel's Options window (UI idea 40.3). */
+.settings-v2.duel-options-sound {
+  display: block;
+  width: 340px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 0 14px;
+  padding: 0;
+}
+.settings-v2.duel-options-sound .set-row {
+  flex-wrap: nowrap;
+  min-width: 0;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+}
+/* The name stands above its slider: beside the speaker button both would not fit on a phone. */
+.settings-v2.duel-options-sound .set-slider {
+  flex-wrap: wrap;
+  gap: 0;
+}
+.duel-options-sound .set-slider .set-text,
+.duel-options-sound .set-control {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.duel-options-sound input[type="range"] {
+  min-width: 0;
+  height: 34px;
+}
+.duel-options-sound output {
+  min-width: 44px;
+}
+/* Phones held sideways: both sliders in one row and the buttons in three columns, so nothing has to be scrolled. */
+@media (max-height: 520px) and (min-width: 600px) {
+  .settings-v2.duel-options-sound {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 24px;
+    width: 620px;
+  }
+  .settings-v2.duel-options-sound label.set-row {
+    grid-column: 1 / -1;
+  }
+  .duel-options-sound + .duel-options-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* Surrender: "Keep dueling" and the button that has to be held (UI idea 46.3). */
+.surrender-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.surrender-actions > button {
+  min-height: 48px;
 }
 .duel-room-code {
   align-self: center;
@@ -293,32 +505,36 @@
     overflow: visible;
   }
 }
-/* Keep inspection height explicit and viewport-bounded across rotation and long-press. */
+/* Keep inspection size explicit and viewport-bounded across rotation and long-press. It opens in the middle of the
+   visible part of the page in every window shape (user, 2026-12-25). */
 #modal.card-inspect-modal[open] {
-  height: min(
-    720px,
-    calc(
-      var(--modal-viewport-height, 100dvh) - max(12px, var(--safe-top)) - max(
-          12px,
-          var(--safe-bottom)
-        )
-    )
-  );
-  box-sizing: border-box;
-  inset: auto;
-  top: calc(var(--modal-top, 0px) + max(12px, var(--safe-top)));
-  left: calc(var(--modal-left, 0px) + 12px);
-  right: auto;
-  bottom: auto;
-  margin: 0;
-  width: calc(var(--modal-viewport-width, 100vw) - 24px);
-  max-width: 850px;
-  max-height: calc(
+  /* The free size inside a 12 px margin (or the notch), then the window's own size in it. */
+  --inspect-room-x: calc(var(--modal-viewport-width, 100vw) - 24px);
+  --inspect-room-y: calc(
     var(--modal-viewport-height, 100dvh) - max(12px, var(--safe-top)) - max(
         12px,
         var(--safe-bottom)
       )
   );
+  --inspect-width: min(850px, var(--inspect-room-x));
+  --inspect-height: min(720px, var(--inspect-room-y));
+  height: var(--inspect-height);
+  box-sizing: border-box;
+  inset: auto;
+  top: calc(
+    var(--modal-top, 0px) + max(12px, var(--safe-top)) +
+      (var(--inspect-room-y) - var(--inspect-height)) / 2
+  );
+  left: calc(
+    var(--modal-left, 0px) + 12px +
+      (var(--inspect-room-x) - var(--inspect-width)) / 2
+  );
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  width: var(--inspect-width);
+  max-width: none;
+  max-height: none;
   min-width: 0;
   min-height: 0;
   transform: none;
@@ -735,10 +951,36 @@ body.room-code-shown {
   }
 }
 
-/* Behaviour description box, duel selection dialog, chain cue and chain toggle. */
+/* "Send a Flag" window (flag-window.js), duel selection dialog, chain cue and chain toggle. */
+.flag-kinds,
+.flag-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.flag-kinds {
+  margin-bottom: 14px;
+}
+.flag-kinds > button {
+  flex: 1 1 auto;
+  min-height: 42px;
+  border-radius: 21px;
+}
+.flag-kinds > button[aria-pressed="true"] {
+  background: var(--ui-accent);
+  border-color: transparent;
+  color: #0b2230;
+}
+.flag-actions > button {
+  min-height: 42px;
+}
+#behaviour-status:empty {
+  display: none;
+}
 #behaviour-description {
   display: block;
   width: 100%;
+  min-width: min(440px, 76vw);
   max-width: 100%;
   min-height: 110px;
   margin: 10px 0;

@@ -3,8 +3,9 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-width: min(520px, 86vw);
-  max-width: 94vw;
+  /* Never wider than the dialog's inside: it is at most 90vw (_01-base.scss), less 44px of padding and border and 16px
+     for a scrollbar. */
+  min-width: min(520px, calc(90vw - 60px));
 }
 .draft-host-window h3 {
   margin: 6px 0 0;
@@ -62,6 +63,102 @@
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 4px;
+}
+/* Tag Duels' Host window (tag-host.js; user, 2026-12-25, UI idea 51.2) uses the rows above and adds the save slots. */
+.tag-host-window {
+  gap: 12px;
+}
+.tag-host-window .draft-host-group {
+  gap: 12px;
+}
+.tag-host-window .draft-host-choices > button,
+.tag-level-row .draft-host-choices > button {
+  min-width: 42px;
+  min-height: 40px;
+}
+.tag-level-row .draft-host-choices {
+  gap: 5px;
+}
+.tag-level-row .draft-host-choices > button {
+  min-width: 40px;
+  padding: 6px;
+}
+.tag-level-note {
+  flex-basis: 100%;
+  color: #bcdff6;
+}
+.tag-host-window .room-name-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 10px;
+  box-sizing: border-box;
+  background: #0b1b24;
+  border: 1px solid #537e8b;
+  border-radius: 5px;
+  color: #ffffff;
+  font-size: 16px;
+}
+.tag-host-window .room-name-input::placeholder {
+  color: #9fb8bf;
+}
+.tag-host-window .room-name-input:disabled {
+  opacity: 0.5;
+}
+.tag-host-slots-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  color: #ffffff;
+}
+.tag-host-slots-heading small {
+  color: #bcdff6;
+}
+.tag-host-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.tag-host-slot {
+  display: grid;
+  grid-template-rows: auto 52px auto;
+  align-content: start;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  font-size: 13px;
+}
+.tag-host-slot-portraits {
+  display: flex;
+  justify-content: center;
+  height: 52px;
+}
+.tag-host-slot-portraits img {
+  width: 48px;
+  height: 52px;
+  object-fit: contain;
+  object-position: bottom;
+}
+.tag-host-slot small {
+  color: inherit;
+  font-weight: 400;
+}
+#modal .tag-host-slot[aria-pressed="true"] {
+  background: #bcdff6;
+  border-color: #bcdff6;
+  color: #0b2230;
+}
+.tag-host-saved p {
+  margin: 0 0 8px;
+}
+.tag-host-saved .draft-host-note {
+  margin: 8px 0 0;
+}
+.tag-host-open {
+  position: sticky;
+  bottom: 0;
+  min-height: 48px;
+  font-size: 17px;
 }
 #draft-deck-clock {
   position: fixed;
@@ -166,6 +263,13 @@
   .draft-host-row {
     grid-template-columns: 1fr;
   }
+  /* A long "Show in room list" (French, Italian) puts the room name on its own line instead of squeezing it. */
+  .draft-host-choices .room-listing {
+    flex-wrap: wrap;
+  }
+  .draft-host-choices .room-name-input {
+    flex: 1 1 110px;
+  }
 }
 /* Shiny cards (user, 2026-12-19; shiny-cards.js): look A from the foil demo. A red glow off the top-left and a blue glow
    off the bottom-right of the picture box (outward only, the picture stays clean), plus a blue-to-lilac sweep every 4.5 s.
@@ -231,6 +335,19 @@
       max(1px, 1.3 * var(--u)) #4daefff2,
     max(2px, 3.3 * var(--u)) max(2px, 3.3 * var(--u)) max(5px, 9 * var(--u))
       max(1px, 1.3 * var(--u)) #3d8cffa6;
+}
+/* Anime style cards: their picture reaches the card's edges, so the glow sits around that window (anime-card-art.js). */
+.anime-cards .shiny-foil > b::before {
+  top: 1.5%;
+  left: 2.3%;
+  width: 95.4%;
+  height: 65.8%;
+  box-shadow:
+    inset max(1px, 1.3 * var(--u)) max(1px, 1.3 * var(--u))
+      max(3px, 6 * var(--u)) max(1px, 1.3 * var(--u)) #ff4d6ef2,
+    inset calc(-1 * max(1px, 1.3 * var(--u)))
+      calc(-1 * max(1px, 1.3 * var(--u))) max(3px, 6 * var(--u))
+      max(1px, 1.3 * var(--u)) #4daefff2;
 }
 .shiny-foil > b::after {
   top: -25%;
@@ -312,7 +429,8 @@
 }
 
 /* Card lookup (user, Dec 19; card-lookup.js): a side panel in landscape, a sheet from the bottom in portrait.
-   Pastel blue accents, never gold (basic UI rule). Rows are plain flex boxes; pack thumbnails are small lazy images. */
+   Pastel blue accents, never gold (basic UI rule). The cards are a grid of tiles with large art; art and pack
+   thumbnails are lazy images. */
 dialog.card-lookup {
   position: fixed;
   inset: 0 0 0 auto;
@@ -384,6 +502,9 @@ dialog.card-lookup::backdrop {
   margin: 0;
 }
 .card-lookup .lookup-filter-row select {
+  flex: 1 1 74px;
+  min-width: 0;
+  padding-inline: 4px 2px;
   min-height: 32px;
   max-width: 9.5em;
 }
@@ -396,21 +517,27 @@ dialog.card-lookup::backdrop {
 }
 .card-lookup .lookup-list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+/* Phones held sideways: one more card per row, so more than one row is in view. */
+@media (max-height: 500px) {
+  .card-lookup .lookup-list {
+    grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  }
 }
 .card-lookup .lookup-row {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 6px 8px;
-  text-align: start;
-  background: #183f507d;
-  border: 1px solid #537e8b;
-  border-radius: 10px;
-  color: inherit;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
   min-height: 0;
+  padding: 5px;
+  text-align: center;
+  background: #183f507d;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: inherit;
 }
 .card-lookup .lookup-row:hover,
 .card-lookup .lookup-row:focus-visible,
@@ -418,61 +545,76 @@ dialog.card-lookup::backdrop {
   border-color: #bcdff6;
   background: #1e4d61;
 }
-.card-lookup .lookup-row.not-owned .lookup-art {
-  filter: saturate(0.55) brightness(0.85);
+.card-lookup .lookup-picture {
+  position: relative;
+  display: block;
+  width: 100%;
 }
 .card-lookup .lookup-art {
-  width: 52px;
+  display: block;
+  width: 100%;
   aspect-ratio: 59/86;
   object-fit: cover;
   border-radius: 3px;
-  flex: none;
 }
 .card-lookup .lookup-text {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
-  flex: 1;
 }
+/* Two lines at most, so a long name does not stretch its whole row. */
 .card-lookup .lookup-name {
-  font-weight: 700;
-  font-size: 14px;
-  line-height: 1.2;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.card-lookup .lookup-owned {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 700;
   font-size: 12px;
-  opacity: 0.85;
+  line-height: 1.2;
 }
+/* Copies in the deck / owned, on the art's corner. */
+.card-lookup .lookup-owned {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #bcdff6;
+  color: #0b2230;
+  font-size: 12px;
+  font-weight: 700;
+}
+/* The packs lie over the card's text box, which is too small to read here. */
 .card-lookup .lookup-packs {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 2px;
+  border-radius: 0 0 3px 3px;
+  background: #0b2230d9;
 }
 .card-lookup .lookup-pack {
-  width: 24px;
-  height: 36px;
+  width: 17px;
+  height: 26px;
   object-fit: cover;
   border-radius: 2px;
-  border: 1px solid #0008;
 }
 .card-lookup .lookup-pack.in-shop {
-  border: 2px solid #bcdff6;
-  box-shadow: 0 0 6px #bcdff6aa;
+  outline: 2px solid #bcdff6;
 }
 .card-lookup .lookup-more,
 .card-lookup .lookup-none {
   font-size: 12px;
-  opacity: 0.75;
 }
 .card-lookup .lookup-shop {
-  font-size: 12px;
+  font-size: 11px;
   color: #bcdff6;
-  margin-inline-start: 4px;
 }
 .card-lookup .lookup-empty {
   padding: 16px;
@@ -555,6 +697,9 @@ dialog.card-lookup::backdrop {
   background: #fff6;
   border-color: #0005;
 }
+:root[data-duel-theme="paper"] .card-lookup .lookup-packs {
+  background: #fffd;
+}
 /* Paper: the header sits on the paper too, and the small print ("2144 cards", "Not owned", "+7") is black, not pale blue (Discord Dec 20: white on white in Paper & Ink). */
 :root[data-duel-theme="paper"] .card-lookup .lookup-head {
   background: none;
@@ -586,16 +731,32 @@ dialog.card-lookup::backdrop {
   color: var(--paper-text, #111) !important;
   text-shadow: none !important;
 }
-:root[data-duel-theme="paper"] .duel-log .log-action {
+:root[data-duel-theme="paper"]
+  .duel-log
+  .log-action:not(.log-you, .log-opponent) {
   background: #fff6;
+}
+// The look clears the background of every text in a window; who acted stays visible.
+:root:not(#_)[data-duel-theme="paper"] #modal .log-event {
+  &.log-you {
+    background-color: #3b82d952 !important;
+  }
+  &.log-opponent {
+    background-color: #d1485752 !important;
+  }
+}
+:root[data-duel-theme="paper"] .revealed-text .badges {
+  color: var(--paper-text, #111) !important;
 }
 :root[data-duel-theme="paper"] .duel-log .log-action small {
   color: var(--paper-text, #111);
 }
 /* Activation glow, option A (user, Dec 20: "go with option A", in "more white-ish yellow" light; Discord item 35, KidCas):
    a near-white rim with a wider two-layer white-yellow glow on everything that can be used or activated now.
-   Same cost as before: box-shadow only, the same 2-step blink, no extra elements. The box-shadow is not !important (an
-   !important value beats the keyframes, so the blink never showed); the id-weighted selector already wins. Compatibility Mode and iOS web keep it still. */
+   Box-shadow only, no extra elements; the id-weighted selector wins. Compatibility Mode and iOS web keep it still.
+   The 2-step blink is the "act-dim" class on <html>, switched by src/duel/act-glow-blink.js once per state: a
+   box-shadow animation restyled every glowing element on every frame (perf, smoke test 2026-12-25). The
+   animation: none values keep switching off any other animation on these elements, as the old one did. */
 :root {
   --act-glow: #fff0b8;
   --act-glow-rgb: 255, 240, 184;
@@ -610,7 +771,19 @@ dialog.card-lookup::backdrop {
     0 0 18px 4px var(--act-glow),
     0 0 38px 10px rgba(var(--act-glow-rgb), 0.55),
     inset 0 0 16px rgba(var(--act-glow-rgb), 0.7);
-  animation: act-rim 1s steps(2) infinite alternate !important;
+  animation: none !important;
+  /* The buttons' own transition (_18-draft.scss) without box-shadow: the blink switches at once, as the animation did. */
+  transition:
+    filter 0.12s,
+    background-color 0.12s,
+    scale 0.22s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(#_) .duel .zone.selectable,
+  :root:not(#_) .duel .zone.reaction-available,
+  :root:not(#_) .duel .reaction-orb.reaction-available {
+    transition: none;
+  }
 }
 :root:not(#_) .duel .hand button.selectable,
 :root:not(#_) .hand button.reaction-available {
@@ -621,16 +794,19 @@ dialog.card-lookup::backdrop {
     0 0 18px 4px var(--act-glow),
     0 0 38px 10px rgba(var(--act-glow-rgb), 0.55),
     inset 0 0 16px rgba(var(--act-glow-rgb), 0.7);
-  animation: act-rim 1s steps(2) infinite alternate;
+  animation: none;
 }
-@keyframes act-rim {
-  to {
-    box-shadow:
-      0 0 0 1px var(--act-glow),
-      0 0 12px 2px var(--act-glow),
-      0 0 26px 6px rgba(var(--act-glow-rgb), 0.4),
-      inset 0 0 10px rgba(var(--act-glow-rgb), 0.55);
-  }
+/* The softer state: halfway between the strong glow and the old keyframes' end, which is what steps(2) showed. */
+:root:not(#_).act-dim .duel .zone.selectable,
+:root:not(#_).act-dim .duel .zone.reaction-available,
+:root:not(#_).act-dim .duel .reaction-orb.reaction-available,
+:root:not(#_).act-dim .duel .hand button.selectable,
+:root:not(#_).act-dim .hand button.reaction-available {
+  box-shadow:
+    0 0 0 1px var(--act-glow),
+    0 0 15px 3px var(--act-glow),
+    0 0 32px 8px rgba(var(--act-glow-rgb), 0.475),
+    inset 0 0 13px rgba(var(--act-glow-rgb), 0.625);
 }
 :root:not(#_) .active-relic-strip button.usable::after {
   box-shadow:

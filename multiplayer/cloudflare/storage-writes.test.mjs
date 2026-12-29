@@ -33,7 +33,7 @@ function harness(seed = []) {
 }
 test("timer-only updates write one small record; restart restores exact clocks and one pending alarm", async () => {
   const h = harness();
-  let r = new CollectorRegistry(h.ctx);
+  let r = new CollectorRegistry(h.ctx, { COLLECTOR_SEASON: "open" });
   await h.ready();
   r.data.rooms.TEST = {
     code: "TEST",
@@ -55,7 +55,7 @@ test("timer-only updates write one small record; restart restores exact clocks a
   await r.persist();
   assert.deepEqual(h.writes, ["collector:timing:TEST"]);
   const expected = structuredClone(r.data.rooms.TEST);
-  r = new CollectorRegistry(h.ctx);
+  r = new CollectorRegistry(h.ctx, { COLLECTOR_SEASON: "open" });
   await h.ready();
   assert.deepEqual(r.data.rooms.TEST, expected);
   h.writes.length = 0;

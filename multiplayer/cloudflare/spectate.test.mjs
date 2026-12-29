@@ -494,7 +494,7 @@ test("Draft: joining a full room with watch:true gives a ticket with the public 
 });
 
 test("Ultimate Collector: a full room is watchable the same way", async () => {
-  const reg = await registry(CollectorRegistry),
+  const reg = await registry(CollectorRegistry, { COLLECTOR_SEASON: "open" }),
     call = caller(reg, "collector");
   reg.validate = () => [];
   for (let i = 0; i < 3; i++)

@@ -55,6 +55,10 @@ import {
   relicRound,
   PICK_TIME_GRACE,
 } from "../../android/web/src/collector/collector-rules.js";
+import {
+  COLLECTOR_SEASON_OPEN,
+  SEASON_CLOSED_TEXT,
+} from "../../android/web/src/collector/collector-roster.js";
 import cards from "./collector-cards.json" with { type: "json" };
 import {
   isDuelAdmin,
@@ -68,6 +72,8 @@ import {
   ROOM_AWAY_HIDE,
 } from "./registry.mjs";
 import { DROP_GRACE } from "./hub.mjs";
+// Ultimate Collector requests refused between seasons (collector-roster.js COLLECTOR_SEASON_OPEN).
+const SEASON_CLOSED_OPS = new Set(["register", "host", "join"]);
 const DRAFT_RELIC_KEYS = new Set(DRAFT_RELICS);
 // Draft relics whose "When acquired, add ... to your card pool" happens at the Draft Screen pick (draftOp 'pick').
 // Since 2026-12-21 (user: "rework to 'from your deck' but also make it add 1 metalmorph to your collection") the relics that
@@ -90,6 +96,21 @@ const RELIC_POOL_CARDS = {
   machine_kings_coating: named("Metalmorph"),
   level_up_chain: named("Level Up!"),
   gadget_gadget: named("Stronghold the Moving Fortress"),
+  // "When you acquire this relic: Add 1 …" and the relics that do nothing without their card, as in solo runs
+  // (relics_dec24.CARD_GIFTS): Draft gave no The Sanctuary in the Sky (Discord 2026-12-27).
+  all_for_one_terrorking: named("Terrorking Archfiend"),
+  toon_premiere: named("Toon World"),
+  toon_kingdom: named("Toon World"),
+  pyramid_of_lightning: named("Pyramid of Light"),
+  chimera_sphinx: named("Pyramid of Light"),
+  harpies_call: named("Harpie Lady"),
+  harpie_nest: named("Harpie Lady"),
+  herald_of_heaven: named("The Sanctuary in the Sky"),
+  sanctuary_hymn: named("The Sanctuary in the Sky"),
+  blessing_of_mars: named("The Sanctuary in the Sky"),
+  heavenly_court: named("The Sanctuary in the Sky"),
+  agents_of_heaven: named("The Sanctuary in the Sky"),
+  sealed_fate: named("Destiny Board"),
 };
 // Room tool support: true for game versions 0.2.37 and later, which understand admin events (see room-admin.js).
 const adminClients = (version) => {
@@ -256,6 +277,8 @@ export class CollectorRegistry {
     this.validate = validateDeck;
     this.ctx = ctx;
     this.env = env;
+    // Tests, and a season opened before a client update, set the Worker variable COLLECTOR_SEASON to "open".
+    this.seasonOpen = COLLECTOR_SEASON_OPEN || env?.COLLECTOR_SEASON === "open";
     this.tail = Promise.resolve();
     // In memory only: liveAt = room code -> time of its last player hub connect (a late 'away' report older than it is
     // ignored); cache / timingCache = the stored text of each row, so persist() writes only rows that changed.
@@ -837,6 +860,10 @@ export class CollectorRegistry {
       const v = JSON.parse(raw),
         op = new URL(request.url).pathname.split("/").pop();
       this.expire();
+      // Between Ultimate Collector seasons nobody signs up or opens a room, whatever version asks; the leaderboard and the
+      // fallen duelists stay readable, and rooms already playing finish.
+      if (!this.draftMode && !this.seasonOpen && SEASON_CLOSED_OPS.has(op))
+        throw Error(SEASON_CLOSED_TEXT);
       let p = this.data.players[v.id];
       // Room list (user, 2026-11-26; built 2026-11-27): listed rooms still waiting for players, on the asker's version and
       // connection type only. Answered from memory with no player check and nothing stored.

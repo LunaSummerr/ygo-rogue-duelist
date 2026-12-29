@@ -1,0 +1,134 @@
+{
+ "ar": {
+  "You attack {0} with {1}.": "تهاجم {0} بـ {1}.",
+  "Opponent attacks {0} with {1}.": "يهاجم الخصم {0} بـ {1}.",
+  "You attack directly with {0}.": "تهاجم مباشرةً بـ {0}.",
+  "Opponent attacks directly with {0}.": "يهاجم الخصم مباشرةً بـ {0}.",
+  "{0} destroyed by battle": "دُمّر {0} في المعركة",
+  "Added {0} from the Deck": "أضاف {0} من المجموعة",
+  "a monster": "وحش",
+  "a face-down monster": "وحش مقلوب",
+  "If this device is linked to others (Link devices), it is unlinked too. The other devices keep their progress.": "إذا كان هذا الجهاز مرتبطًا بأجهزة أخرى (ربط الأجهزة)، فسيُلغى ربطه أيضًا. تحتفظ الأجهزة الأخرى بتقدّمها."
+ },
+ "de": {
+  "You attack {0} with {1}.": "Du greifst {0} mit {1} an.",
+  "Opponent attacks {0} with {1}.": "Gegner greift {0} mit {1} an.",
+  "You attack directly with {0}.": "Du greifst direkt mit {0} an.",
+  "Opponent attacks directly with {0}.": "Gegner greift direkt mit {0} an.",
+  "{0} destroyed by battle": "{0} durch Kampf zerstört",
+  "Added {0} from the Deck": "{0} aus dem Deck hinzugefügt",
+  "a monster": "ein Monster",
+  "a face-down monster": "ein verdecktes Monster",
+  "If this device is linked to others (Link devices), it is unlinked too. The other devices keep their progress.": "Ist dieses Gerät mit anderen verknüpft (Geräte verknüpfen), wird die Verknüpfung ebenfalls aufgehoben. Die anderen Geräte behalten ihren Fortschritt."
+ },
+ "es": {
+  "You attack {0} with {1}.": "Atacas a {0} con {1}.",
+  "Opponent attacks {0} with {1}.": "El adversario ataca a {0} con {1}.",
+  "You attack directly with {0}.": "Atacas directamente con {0}.",
+  "Opponent attacks directly with {0}.": "El adversario ataca directamente con {0}.",
+  "{0} destroyed by battle": "{0} destruido en batalla",
+  "Added {0} from the Deck": "Añadió {0} desde el Deck",
+  "a monster": "un monstruo",
+  "a face-down monster": "un monstruo boca abajo",
+  "If this device is linked to others (Link devices), it is unlinked too. The other devices keep their progress.": "Si este dispositivo está vinculado a otros (Vincular dispositivos), también se desvincula. Los otros dispositivos conservan su progreso."
+ },
+ "fr": {
+  "You attack {0} with {1}.": "Vous attaquez {0} avec {1}.",
+  "Opponent attacks {0} with {1}.": "L'adversaire attaque {0} avec {1}.",
+  "You attack directly with {0}.": "Vous attaquez directement avec {0}.",
+  "Opponent attacks directly with {0}.": "L'adversaire attaque directement avec {0}.",
+  "{0} destroyed by battle": "{0} détruit au combat",
+  "Added {0} from the Deck": "A ajouté {0} depuis le Deck",
+  "a monster": "un monstre",
+  "a face-down monster": "un monstre face verso",
+  "If this device is linked to others (Link devices), it is unlinked too. The other devices keep their progress.": "Si cet appareil est lié à d'autres (Lier des appareils), il est aussi délié. Les autres appareils gardent leur progression."
+ },
+ "id": {
+  "You attack {0} with {1}.": "Kamu menyerang {0} dengan {1}.",
+  "Opponent attacks {0} with {1}.": "Lawan menyerang {0} dengan {1}.",
+  "You attack directly with {0}.": "Kamu menyerang langsung dengan {0}.",
+  "Opponent attacks directly with {0}.": "Lawan menyerang langsung dengan {0}.",
+  "{0} destroyed by battle": "{0} hancur dalam pertarungan",
+  "Added {0} from the Deck": "Menambahkan {0} dari Deck",
+  "a monster": "sebuah monster",
+  "a face-down monster": "sebuah monster tertutup",
+  "If this device is linked to others (Link devices), it is unlinked too. The other devices keep their progress.": "Jika perangkat ini terhubung ke perangkat lain (Hubungkan perangkat), hubungannya juga diputus. Perangkat lain tetap menyimpan progresnya."
+ },
+ "it": {
+  "You attack {0} with {1}.": "Attacchi {0} con {1}.",
+  "Opponent attacks {0} with {1}.": "L'avversario attacca {0} con {1}.",
+  "You attack directly with {0}.": "Attacchi direttamente con {0}.",
+  "Opponent attacks directly with {0}.": "L'avversario attacca direttamente con {0}.",
+  "{0} destroyed by battle": "{0} distrutto in battaglia",
+  "Added {0} from the Deck": "Ha aggiunto {0} dal Deck",
+  "a monster": "un mostro",
+  "a face-down monster": "un mostro coperto",
+  "If this device is linked to others (Link devices), it is unlinked too. The other devices keep their progress.": "Se questo dispositivo è collegato ad altri (Collega dispositivi), viene scollegato anche lui. Gli altri dispositivi mantengono i loro progressi."
+ },
+ "ja": {
+  "You attack {0} with {1}.": "あなたは{1}で{0}を攻撃した。",
+  "Opponent attacks {0} with {1}.": "相手は{1}で{0}を攻撃した。",
+  "You attack directly with {0}.": "あなたは{0}で直接攻撃した。",
+  "Opponent attacks directly with {0}.": "相手は{0}で直接攻撃した。",
+  "{0} destroyed by battle": "{0}は戦闘で破壊された",
+  "Added {0} from the Deck": "デッキから{0}を手札に加えた",
+  "a monster": "モンスター",
+  "a face-down monster": "裏側表示モンスター",
+  "If this device is linked to others (Link devices), it is unlinked too. The other devices keep their progress.": "この端末が他の端末とリンクしている場合（端末をリンク）、リンクも解除されます。他の端末の進行状況はそのまま残ります。"
+ },
+ "ko": {
+  "You attack {0} with {1}.": "당신이 {1}(으)로 {0}을(를) 공격했습니다.",
+  "Opponent attacks {0} with {1}.": "상대가 {1}(으)로 {0}을(를) 공격했습니다.",
+  "You attack directly with {0}.": "당신이 {0}(으)로 직접 공격했습니다.",
+  "Opponent attacks directly with {0}.": "상대가 {0}(으)로 직접 공격했습니다.",
+  "{0} destroyed by battle": "{0}이(가) 전투로 파괴됨",
+  "Added {0} from the Deck": "덱에서 {0}을(를) 패에 넣었다",
+  "a monster": "몬스터",
+  "a face-down monster": "뒷면 표시 몬스터",
+  "If this device is linked to others (Link devices), it is unlinked too. The other devices keep their progress.": "이 기기가 다른 기기와 연결되어 있다면(기기 연결) 연결도 해제됩니다. 다른 기기는 진행 상황을 유지합니다."
+ },
+ "pt": {
+  "You attack {0} with {1}.": "Você ataca {0} com {1}.",
+  "Opponent attacks {0} with {1}.": "O oponente ataca {0} com {1}.",
+  "You attack directly with {0}.": "Você ataca diretamente com {0}.",
+  "Opponent attacks directly with {0}.": "O oponente ataca diretamente com {0}.",
+  "{0} destroyed by battle": "{0} destruído em batalha",
+  "Added {0} from the Deck": "Adicionou {0} do Deck",
+  "a monster": "um monstro",
+  "a face-down monster": "um monstro com a face para baixo",
+  "If this device is linked to others (Link devices), it is unlinked too. The other devices keep their progress.": "Se este dispositivo estiver vinculado a outros (Vincular dispositivos), ele também é desvinculado. Os outros dispositivos mantêm o progresso."
+ },
+ "tr": {
+  "You attack {0} with {1}.": "{1} ile {0} kartına saldırdın.",
+  "Opponent attacks {0} with {1}.": "Rakip {1} ile {0} kartına saldırdı.",
+  "You attack directly with {0}.": "{0} ile doğrudan saldırdın.",
+  "Opponent attacks directly with {0}.": "Rakip {0} ile doğrudan saldırdı.",
+  "{0} destroyed by battle": "{0} savaşta yok edildi",
+  "Added {0} from the Deck": "Desteden {0} eklendi",
+  "a monster": "bir canavar",
+  "a face-down monster": "yüzü kapalı bir canavar",
+  "If this device is linked to others (Link devices), it is unlinked too. The other devices keep their progress.": "Bu cihaz başka cihazlara bağlıysa (Cihazları bağla), bağlantısı da kaldırılır. Diğer cihazlar ilerlemelerini korur."
+ },
+ "zh": {
+  "You attack {0} with {1}.": "你用{1}攻击了{0}。",
+  "Opponent attacks {0} with {1}.": "对方用{1}攻击了{0}。",
+  "You attack directly with {0}.": "你用{0}直接攻击。",
+  "Opponent attacks directly with {0}.": "对方用{0}直接攻击。",
+  "{0} destroyed by battle": "{0}被战斗破坏",
+  "Added {0} from the Deck": "从卡组将{0}加入手卡",
+  "a monster": "一只怪兽",
+  "a face-down monster": "一只里侧表示怪兽",
+  "If this device is linked to others (Link devices), it is unlinked too. The other devices keep their progress.": "如果此设备已与其他设备连接（连接设备），连接也会解除。其他设备会保留各自的进度。"
+ },
+ "zh-tw": {
+  "You attack {0} with {1}.": "你用{1}攻擊了{0}。",
+  "Opponent attacks {0} with {1}.": "對方用{1}攻擊了{0}。",
+  "You attack directly with {0}.": "你用{0}直接攻擊。",
+  "Opponent attacks directly with {0}.": "對方用{0}直接攻擊。",
+  "{0} destroyed by battle": "{0}被戰鬥破壞",
+  "Added {0} from the Deck": "從牌組將{0}加入手牌",
+  "a monster": "一隻怪獸",
+  "a face-down monster": "一隻裡側表示怪獸",
+  "If this device is linked to others (Link devices), it is unlinked too. The other devices keep their progress.": "如果此裝置已與其他裝置連接（連接裝置），連接也會解除。其他裝置會保留各自的進度。"
+ }
+}

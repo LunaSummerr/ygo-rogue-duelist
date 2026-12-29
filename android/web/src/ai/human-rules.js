@@ -1,13 +1,26 @@
-// CPU rules learned from the 1,000 most recent player replays (Dec 14): what players do differently from the CPU in the
-// same position. Each rule can be switched per seat for the ON/OFF deck sims: e.cpuReviewRules[name]=[seat0,seat1]
-// (or true/false for both seats); otherwise its default below applies. Rules the sims could not tell apart from the old
-// play stay in the code switched off, for the user to decide. e.ruleFired?.(name,p) lets a sim count how often one acts.
+// CPU rules learned from player replays (1,000 on Dec 14, the last 10,000 and 100,000 on Dec 25): what players do differently from the
+// CPU in the same position. Each rule can be switched per seat for the ON/OFF deck sims:
+// e.cpuReviewRules[name]=[seat0,seat1] (or true/false for both seats); otherwise its default below applies. A rule is on
+// when the CPU won as often or more often with it in those sims. e.ruleFired?.(name,p) lets a sim count how often one acts.
 export const HUMAN_RULES = {
-  lockTrapHold: false,
+  lockTrapHold: true,
   endPhaseRemoval: false,
   stallTrapHold: false,
   equipHold: false,
-  rebornHold: false,
+  rebornHold: true,
+  probeOrder: true,
+  drawbackLast: true,
+  swordsFirst: true,
+  trunadeHold: true,
+  ownDrawRemoval: true,
+  heartHold: true,
+  reloadStuckHand: true,
+  ownDrawHold: true,
+  theirDrawHold: true,
+  librarySet: true,
+  relinquishedAttack: true,
+  unitedAlone: true,
+  fieldFirst: true,
 };
 export function humanRule(e, p, name) {
   const v = e?.cpuReviewRules?.[name],
@@ -41,6 +54,35 @@ const STALL_TRAPS = new Set([
   "Secret Barrel",
 ]);
 const END_REMOVAL = new Set(["Mystical Space Typhoon", "Dust Tornado"]);
+// Set cards the CPU flipped at the first open window of its own turn, in the Draw or Standby Phase (last 100,000 replays:
+// Poison of the Old Man 559 of 576 times). Players almost never do: in Main Phase 1 the card of the turn is known.
+const OWN_DRAW_HELD = new Set([
+  "Poison of the Old Man",
+  "Magical Dimension",
+  "Reckless Greed",
+  "Graceful Dice",
+  "Call of the Haunted",
+  "Just Desserts",
+  "Phoenix Wing Wind Blast",
+  "Raigeki Break",
+  "Compulsory Evacuation Device",
+  "Book of Moon",
+  "Gravity Bind",
+  "Secret Barrel",
+]);
+// The same on the opponent's turn: players wait at least for their Main Phase 1, when there is more to answer.
+const THEIR_DRAW_HELD = new Set([
+  "Dust Tornado",
+  "Mystical Space Typhoon",
+  "Reckless Greed",
+  "Jar of Greed",
+  "Magical Dimension",
+  "Poison of the Old Man",
+  "Phoenix Wing Wind Blast",
+  "Raigeki Break",
+  "Compulsory Evacuation Device",
+  "Secret Barrel",
+]);
 
 // True when a timing rule holds this activation for a later window. Only open windows are held: an answer to a link on
 // the chain (their removal on our Set card, their Spell) goes through as before.
@@ -81,5 +123,120 @@ export function humanTimingHold(e, p, c, n, faceUp, L) {
       return true;
     }
   }
+  // Only the second half of that rule (last 10,000 replays): on our own turn a Set one waits for Main Phase 1, with the
+  // card of the turn drawn. The CPU fired it in its own Draw Phase in two of three cases, players almost never.
+  if (
+    END_REMOVAL.has(n) &&
+    ours &&
+    e.phase < PH_MAIN1 &&
+    humanRule(e, p, "ownDrawRemoval")
+  ) {
+    ruleFired(e, "ownDrawRemoval", p);
+    return true;
+  }
+  if (e.phase < PH_MAIN1 && c.location === L.SZONE && !faceUp) {
+    const rule = ours ? "ownDrawHold" : "theirDrawHold";
+    if (
+      (ours ? OWN_DRAW_HELD : THEIR_DRAW_HELD).has(n) &&
+      humanRule(e, p, rule)
+    ) {
+      ruleFired(e, rule, p);
+      return true;
+    }
+  }
   return false;
+}
+
+const POS_FACEUP = 0x5;
+const MAX_FREE_LEVEL = 4; // no Tribute needed
+const MIN_LEAD_ATTACK = 1000; // a weaker monster than this is no attacker to send ahead
+
+// Attackers with a price for attacking: turned to Defense Position (Goblin Attack Force, Giant Orc) or half our LP on a
+// coin (Jirai Gumo).
+const PAYS_TO_ATTACK =
+  /if this card attacks[^.]*(?:changed? to|is changed)[^.]*Defense Position|declares an attack: Toss a coin/i;
+// Players bring those out last: another attacker that also wins its battle goes first.
+// options: every monster worth summoning now, strongest first (asked for only when the chosen one pays to attack).
+export function drawbackLast(e, p, smart, { options, chosen, threat }) {
+  if (!humanRule(e, p, "drawbackLast") || !chosen) return chosen;
+  const pays = (x) => PAYS_TO_ATTACK.test(e.cards.get(x.c.code)?.desc || "");
+  if (!pays(chosen)) return chosen;
+  const other = options().find(
+    (x) =>
+      !pays(x) &&
+      (e.data[x.c.code]?.level || 0) <= MAX_FREE_LEVEL &&
+      smart.projectedAttack(x.c) > Math.max(threat, MIN_LEAD_ATTACK),
+  );
+  if (!other) return chosen;
+  ruleFired(e, "drawbackLast", p);
+  return other;
+}
+
+// Relinquished comes out in Attack Position when it can take a monster worth attacking with this turn (last 100,000 replays:
+// players almost always). In Defense Position it cannot be turned before the Battle Phase.
+const RELINQUISHED = "Relinquished";
+export function relinquishedAttack(e, p, code, { enemy, effectsOn }) {
+  if (
+    e.name(code) !== RELINQUISHED ||
+    e.player !== p ||
+    e.phase !== PH_MAIN1 ||
+    !effectsOn ||
+    !enemy.some(
+      (c) => c.position & POS_FACEUP && (c.attack || 0) >= MIN_LEAD_ATTACK,
+    ) ||
+    !humanRule(e, p, "relinquishedAttack")
+  )
+    return null;
+  ruleFired(e, "relinquishedAttack", p);
+  return true;
+}
+
+// Giant Trunade waits for a push (last 10,000 replays): players had about twice the ATK on the field and the opponent
+// under 5000 LP when they cast it; the CPU returned the Set cards with a weaker board and lost the card for nothing.
+export function trunadeHold(e, p, L) {
+  if (!humanRule(e, p, "trunadeHold") || e.player !== p) return false;
+  const total = (side) =>
+    e
+      .query(side, L.MZONE)
+      .reduce(
+        (sum, c) =>
+          sum + (c && c.position & POS_FACEUP ? Math.max(0, c.attack || 0) : 0),
+        0,
+      );
+  const ours = total(p);
+  if (ours > 0 && ours > total(1 - p)) return false;
+  ruleFired(e, "trunadeHold", p);
+  return true;
+}
+
+// Change of Heart waits for an attacker of ours to follow it (last 10,000 replays): players cast it with twice the ATK on
+// the field the CPU had. Alone, the borrowed monster only trades one hit for the card. paysOff: it wins the Duel or pays for
+// a Tribute Summon this turn, so there is nothing to wait for.
+export function heartHold(e, p, own, paysOff) {
+  if (!humanRule(e, p, "heartHold") || paysOff) return false;
+  if (own.some((c) => c.position & POS_FACEUP && (c.attack || 0) > 0))
+    return false;
+  ruleFired(e, "heartHold", p);
+  return true;
+}
+
+// Attack order into an empty field with Set back-row (last 10,000 replays): players send the weakest attacker first, so a
+// Set Trap takes that one. attackers: [{i, power}] that may attack directly. Returns the attack index, or -1.
+export function probeOrderPick(e, p, { attackers, theirBack, chosen }) {
+  if (!humanRule(e, p, "probeOrder") || attackers.length < 2) return -1;
+  if (!theirBack.some((c) => c && !(c.position & POS_FACEUP))) return -1;
+  const first = attackers.reduce((a, b) => (b.power < a.power ? b : a));
+  if (first.i === chosen) return -1;
+  ruleFired(e, "probeOrder", p);
+  return first.i;
+}
+
+// Index in `sets` to Set the monster chosen for a Normal Summon instead, or -1 (Royal Magical Library only).
+const LIBRARY = "Royal Magical Library";
+export function librarySetIndex(e, p, chosen, sets) {
+  if (!chosen || e.name(chosen.code) !== LIBRARY) return -1;
+  const index = sets.findIndex((c) => c.code === chosen.code);
+  if (index < 0 || !humanRule(e, p, "librarySet")) return -1;
+  ruleFired(e, "librarySet", p);
+  return index;
 }

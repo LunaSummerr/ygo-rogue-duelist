@@ -101,6 +101,7 @@ def vetoed(point, **context) -> bool:
 # game's save is handed over. A failing command is reported and answered with {"error": ...}; the game carries on.
 # Largest mod save ModSave.write accepts, in characters of compact JSON (about 2 MB).
 MOD_SAVE_LIMIT = 2_000_000
+ATTRIBUTE_DIVINE = 0x40  # the core's constant
 # Mod id -> its imported commands.py module (imported at its first command).
 _command_modules = {}
 
@@ -2726,6 +2727,8 @@ def summon_spec(card: Card, spec, game, randomizer):
     "Dragon"}) and engine numbers in the script; each gets its card text, as randomized Fusions. Returns a problem or None.
     """
     if spec["frame"] == "fusion":
+        # Dealt cards never ask for DIVINE; a mod's Fusion Monster may (IvanTheRysavy, Discord 2026-12-27).
+        material_attributes = {**randomizer.ATTRIBUTES, "DIVINE": ATTRIBUTE_DIVINE}
         materials = []
         for material in card.get("materials") or []:
             kind, value = material.get("k"), material.get("v")
@@ -2761,7 +2764,7 @@ def summon_spec(card: Card, spec, game, randomizer):
                     }
                 )
             elif kind == "attr" and (
-                value in randomizer.ATTRIBUTES or isinstance(value, int)
+                value in material_attributes or isinstance(value, int)
             ):
                 name = (
                     value
@@ -2769,7 +2772,7 @@ def summon_spec(card: Card, spec, game, randomizer):
                     else next(
                         (
                             known_name
-                            for known_name, bit in randomizer.ATTRIBUTES.items()
+                            for known_name, bit in material_attributes.items()
                             if bit == value
                         ),
                         str(value),
@@ -2778,7 +2781,7 @@ def summon_spec(card: Card, spec, game, randomizer):
                 materials.append(
                     {
                         "k": "attr",
-                        "v": randomizer.ATTRIBUTES.get(value, value),
+                        "v": material_attributes.get(value, value),
                         "text": f"1 {name} monster",
                     }
                 )

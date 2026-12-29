@@ -835,6 +835,21 @@ from relics_dec24 import CURSED as _DEC24_CURSED
 from relics_dec24 import CURSED_PARTS as _DEC24_PARTS
 
 CURSED += _DEC24_CURSED
+# The 150K + Christmas poll's wish shadow relics the user picked on 2026-12-25 (relics_dec25.py).
+from relics_dec25 import CURSED as _DEC25_CURSED
+from relics_dec25 import CURSED_PARTS as _DEC25_PARTS
+
+CURSED += _DEC25_CURSED
+# The 150K poll's wish shadow relics the user picked on 2026-12-26 from the top-30 sheet (relics_dec26.py).
+from relics_dec26 import CURSED as _DEC26_CURSED
+from relics_dec26 import CURSED_PARTS as _DEC26_PARTS
+
+CURSED += _DEC26_CURSED
+# The randomizer relic picks of 2026-12-27: Corrupted Ink (relics_dec27.py).
+from relics_dec27 import CURSED as _DEC27_CURSED
+from relics_dec27 import CURSED_PARTS as _DEC27_PARTS
+
+CURSED += _DEC27_CURSED
 # Keys of all shadow relics.
 CURSED_IDS = tuple("cursed_" + r[1] for r in CURSED)
 # How the shadow relic screen splits a relic into its upside and drawback, where the rules text alone does not
@@ -901,6 +916,9 @@ CURSED_PARTS = {
     # "One item per reroll" read as "only after you reroll" (crimsonvarkid on itch, 2026-12-07): the first stock counts too.
     **_DEC9B_PARTS,
     **_DEC24_PARTS,
+    **_DEC25_PARTS,
+    **_DEC26_PARTS,
+    **_DEC27_PARTS,
     "cursed_cursed_restock": (
         "You get 2 free rerolls per shop.",
         "You can only buy 1 item from each shop stock: the first stock, and each new stock after a reroll.",
@@ -1195,20 +1213,28 @@ BLACK_MARKET_SEAL_PACK_PRICE = 1.4
 
 def price_mult(run: Run):
     """The shop-wide price multiplier from relics (discounts below 1, markups above 1)."""
+    import relics_dec25
+
     return (
         (WOUNDED_MERCHANT_PRICE ** copies(run, "cursed_wounded_merchant"))
         * (RUSTED_COMPASS_PRICE ** copies(run, "cursed_rusted_compass"))
         * (GRAND_BAZAAR_PRICE ** copies(run, "grand_bazaar"))
+        * relics_dec25.price_factor(run)  # Spin to Win's Reel 3, this shop only
     )
 
 
 def price(run: Run, kind: str, value):
     """A shop price after relics; `kind` is 'single' or 'pack' (some relics only change one of them). At least 1 coin."""
+    import relics_dec26
+
+    if relics_dec26.costs_one_coin(run, kind):
+        return 1
     mult = price_mult(run)
     if kind == "single":
         mult *= 1.5 ** copies(run, "cursed_cursed_refund") * 0.6 ** copies(
             run, "cursed_black_market_seal"
         )
+        mult *= __import__("relics_dec27").price_factor(run)  # Corrupted Ink
     if kind == "pack":
         mult *= BLACK_MARKET_SEAL_PACK_PRICE ** copies(run, "cursed_black_market_seal")
     return max(1, round(value * mult))
@@ -1233,9 +1259,11 @@ def eligible(run: Run, key: str) -> bool:
     from content import CHARACTERS, copies_deck, fixed_deck
 
     character = CHARACTERS[run.get("character", 0)]
+    # Set It Up picks a card of a deck Copycat replaces every Duel (Discord Dec 25: buying it locked the game).
     if (copies_deck(run) or character.get("engine_deck")) and key in {
         "cursed_cursed_refund",
         "cursed_black_market_seal",
+        "cursed_set_it_up",
     }:
         return False
     # Mystery Party (relics_dec24) changes the shop's packs: not for decks that never buy packs or already buy only Random
@@ -1318,7 +1346,11 @@ def eligible(run: Run, key: str) -> bool:
     # Set It Up's card is chosen from one Deck; Tag players each have their own, and the relics are shared (2026-12-09).
     if key == "cursed_set_it_up" and run.get("history_mode") == "tag":
         return False
-    return True
+    # Corrupted Ink (relics_dec27) needs a run that buys real cards, and no Tag.
+    if __import__("relics_dec27").eligible(run, key) is False:
+        return False
+    # The Dec 26 wish shadow relics: Millennium Puzzlebox, Deck Master and Disposable Cards are not for every character.
+    return __import__("relics_dec26").eligible(run, key)
 
 
 # Relic coin payouts after a duel, per relic copy.

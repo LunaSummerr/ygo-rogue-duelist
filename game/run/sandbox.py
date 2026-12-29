@@ -29,9 +29,10 @@ Duel.SkipPhase(1,PHASE_BATTLE,RESET_PHASE+PHASE_END,1)"""
 
 
 def relics():
-    """Every Draft Duel relic plus the fused relics whose script changes a duel (user, 2026-11-25: "Draft list + fused").
+    """Every Draft Duel relic plus the fused relics whose script changes a duel (user, 2026-11-25: "Draft list + fused"),
+    and the shadow relics, which only online Drafts leave out (user, 2026-12-28).
     Shop, coin and deck-building relics stay out: they do nothing in a single duel."""
-    keys = list(draft_relics.eligible())
+    keys = list(draft_relics.eligible(online=False))
     # Blank lines don't count: Bottomless Purse and Grand Bazaar (coins and shop only) add nothing else to the script.
     strip = lambda s: "\n".join(
         line for line in AI_LINE.sub("", s).splitlines() if line.strip()

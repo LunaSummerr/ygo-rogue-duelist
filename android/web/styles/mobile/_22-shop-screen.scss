@@ -119,10 +119,6 @@
   align-content: start;
   grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
 }
-/* Collection rows keep the tiles' own height on a tall window (Discord 2026-11-28: a maximized PC window stretched them). */
-.collection-nav ~ .cardgrid {
-  align-content: start;
-}
 .deck-preview-overlay > .deck-inspect {
   display: grid;
   grid-template-columns: minmax(80px, 28%) minmax(0, 1fr);
@@ -929,51 +925,33 @@
   font-size: 12px;
 }
 
-/* Color-shift repeated boss-curse symbols so each curse is easier to pick out. */
-.curse-icon.curse-hunger img {
-  filter: hue-rotate(72deg) saturate(1.25);
-}
-.curse-icon.curse-enemy_power img {
-  filter: hue-rotate(144deg) saturate(1.25);
-}
-.curse-icon.curse-brittle img {
-  filter: hue-rotate(216deg) saturate(1.25);
-}
-.curse-icon.curse-mirror_stats img {
-  filter: hue-rotate(288deg) saturate(1.25);
-}
-.curse-icon.curse-drain img {
-  filter: hue-rotate(120deg) saturate(1.2);
-}
-.curse-icon.curse-exposed img {
-  filter: invert(1) hue-rotate(35deg) saturate(1.15);
-}
-.curse-icon.curse-fireproof_vest img {
-  filter: hue-rotate(150deg) saturate(1.25);
-}
-.curse-icon.curse-spell_jammer img {
-  filter: hue-rotate(120deg) saturate(1.25);
-}
-.curse-icon.curse-trap_jammer img {
-  filter: hue-rotate(240deg) saturate(1.25);
-}
-.curse-icon.curse-monster_jammer img {
-  filter: hue-rotate(40deg) saturate(1.25);
-}
-.curse-icon.curse-hand_limiter img {
-  filter: hue-rotate(200deg) saturate(1.25);
-}
-.curse-icon.curse-effect_reverser img {
-  filter: invert(1) hue-rotate(270deg) saturate(1.25);
-}
-.curse-icon.curse-time_limit img {
-  filter: hue-rotate(185deg) saturate(1.3);
-}
-.curse-icon.curse-junk img {
-  filter: hue-rotate(95deg) saturate(1.25);
-}
-.curse-icon.curse-tribute_payment img {
-  filter: hue-rotate(275deg) saturate(1.25);
+/* Color-shift repeated boss-curse symbols so each curse is easier to pick out. A .curse-tint tile (the 150K poll's
+   curse picks) uses the same colours as the curse's .curse-icon. run-card.js CURSE_TINTS keeps the same values.
+   The Jammers wear their card type's frame colour (Dec 27, item 20: the Trap Jammer read as a monster): sepia()
+   first turns the red-and-purple icon one colour, so Trap Jammer is Trap magenta and Monster Jammer Effect Monster
+   orange, with no pink left on it. */
+$curse-tints: (
+  "hunger": "hue-rotate(72deg) saturate(1.25)",
+  "enemy_power": "hue-rotate(144deg) saturate(1.25)",
+  "brittle": "hue-rotate(216deg) saturate(1.25)",
+  "mirror_stats": "hue-rotate(288deg) saturate(1.25)",
+  "drain": "hue-rotate(120deg) saturate(1.2)",
+  "exposed": "invert(1) hue-rotate(35deg) saturate(1.15)",
+  "fireproof_vest": "hue-rotate(150deg) saturate(1.25)",
+  "spell_jammer": "hue-rotate(120deg) saturate(1.25)",
+  "trap_jammer": "sepia(1) hue-rotate(290deg) saturate(3)",
+  "monster_jammer": "sepia(1) hue-rotate(-20deg) saturate(2.5)",
+  "hand_limiter": "hue-rotate(200deg) saturate(1.25)",
+  "effect_reverser": "invert(1) hue-rotate(270deg) saturate(1.25)",
+  "time_limit": "hue-rotate(185deg) saturate(1.3)",
+  "junk": "hue-rotate(95deg) saturate(1.25)",
+  "tribute_payment": "hue-rotate(275deg) saturate(1.25)",
+);
+@each $key, $filter in $curse-tints {
+  .curse-icon.curse-#{$key} img,
+  .curse-tint.curse-#{$key} img {
+    filter: #{$filter};
+  }
 }
 
 .active-modifier-list {
@@ -996,9 +974,7 @@
   place-items: center;
   flex: none;
 }
-.active-modifier-art .curse-icon {
-  margin: 0;
-}
+
 .active-modifier-art .relic-artwork {
   width: 56px;
   height: 56px;
@@ -1016,27 +992,7 @@
   width: 34px;
   height: 34px;
 }
-.modifier-level-image {
-  width: 54px;
-  height: 60px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  padding: 3px;
-}
-.modifier-level-image > span {
-  font-size: 9px;
-}
-.modifier-level-image img {
-  width: 16px;
-  height: 16px;
-  object-fit: contain;
-}
-.modifier-level-image strong {
-  font-size: 20px;
-}
+
 .active-modifier-copy {
   min-width: 0;
 }

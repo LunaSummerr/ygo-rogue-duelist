@@ -5,6 +5,7 @@ import { CPUViewer } from "../replays/cpu-viewer.js";
 import { relicImage, relicArtwork } from "../cosmetics/ui-art.js";
 import { relicCard } from "../relics/relic-inspect.js";
 import { randomSeat } from "./free-tag-duel.js";
+import { deckSize, tierTabs } from "../replays/cpu-setup-view.js";
 import {
   loadTournament,
   saveTournament,
@@ -270,8 +271,22 @@ export class SandboxSetup extends CPUViewer {
       info = this.content.artifactInfo?.[key];
     return `<span class="sandbox-relic-icon" title="${esc(artifact?.[0] || key)}">${relicArtwork(relicImage(info?.art), 'loading="lazy" decoding="async"')}</span>`;
   }
+  // The right column: one tab per seat, then the open seat's duelist, deck and relics.
+  seatPanel() {
+    const side = this.editSide,
+      id = this.characters[side],
+      character = this.content.characters[id],
+      own = this.ownDecks[side],
+      seats = this.seats();
+    const tab = (seat) =>
+      `<button data-cpu="side" data-side="${seat}" class="${side === seat ? "active" : ""}" aria-pressed="${side === seat}"><small>${this.seatLabel(seat)}</small><strong>${esc(this.ownDecks[seat]?.title || this.content.characters[this.characters[seat]].name)}</strong></button>`;
+    const deck = own
+      ? `<h3>${this.text.ownDeck}</h3><p class="cpu-own-title"><strong>${esc(own.title)}</strong></p><p class="cpu-own-pilot"><small>Played by</small> ${esc(character.name)}</p>`
+      : `<h3>Choose Deck</h3>${tierTabs(this.content.cpuDecks[id], this.tiers[side], side)}`;
+    return `<div class="cpu-side-tabs${seats.length > 2 ? " cpu-side-tabs-four" : ""}">${seats.map(tab).join("")}</div><aside class="char-details"><div class="duelist-hero" style="background-image:url('assets/${character.background || "character-backgrounds/" + id + ".jpg"}')"><img src="assets/${character.sprite}" alt="${esc(character.name)}"><h2>${esc(character.name)}</h2></div><div class="cpu-deck-select">${deck}<p>${deckSize(this.seatDeck(side))}</p><button data-cpu="deck">Inspect deck</button>${own ? ' <button data-cpu="clear-own">Use campaign deck</button>' : ""}</div>${this.relicButton(side)}</aside>`;
+  }
   // The relic button under a seat; relics belong to a team (side & 1), so partners share them.
-  seatExtra(side) {
+  relicButton(side) {
     // In a Tag Duel the relics are the team's: yours count for your partner too.
     const team = side & 1,
       list = this.relics[team],
@@ -439,9 +454,16 @@ export class SandboxSetup extends CPUViewer {
         };
     return you;
   }
-  showTournament(busy = "", options = {}) {
+  // The player's slot is filled by showTournament, and the opponents with fillRandomTiers.
+  drawLineup() {
     const t = this.tournament;
-    if (t && !t.started) {
+    t.size = settingsOf(t).size;
+    t.slots = Array(t.size).fill(null);
+  }
+  showTournament(busy = "", options = {}) {
+    if (!this.tournament) this.freshTournament();
+    const t = this.tournament;
+    if (!t.started) {
       const at = t.slots.findIndex(isYou);
       t.slots[at < 0 ? 0 : at] = this.yourEntry();
       if (!filled(t)) fillRandomTiers(t, this.content, this.ids);

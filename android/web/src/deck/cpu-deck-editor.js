@@ -16,6 +16,7 @@ import {
   compareCards,
 } from "../ai/cpu-deck-model.js";
 import { isExtraDeckCard } from "../engine/extra-deck.js";
+import { startCardList } from "../collection/card-list.js";
 import { saveDeckImage } from "./save-deck-image.js";
 import { renderDeckImage } from "./deck-image.js";
 import {
@@ -288,8 +289,6 @@ const MAIN_DECK_SIZE = 40;
 const MAX_COPIES = 3;
 // Undo steps kept per deck.
 const MAX_UNDO_STEPS = 20;
-// Cards per page of the All cards list.
-const PAGE_SIZE = 48;
 // Press and hold on a deck card: how long counts as a hold (ms), and how far the pointer may move (px).
 const HOLD_MS = 500;
 const HOLD_MOVE_PX = 10;
@@ -316,6 +315,8 @@ export class CPUDeckEditor {
       onTestDeck,
       testLabel,
     });
+    // The editor on screen, for the card window's − / + (mobile.js inspectDeck; CawsMeCal, Discord Dec 27).
+    CPUDeckEditor.open = this;
     this.cards = content.cards.filter((card) => !isRandomId(card.id));
     this.by = new Map(this.cards.map((card) => [card.id, card]));
     // rows: one per editable deck {key, title, label, original}: CPU decks have key "<character id>:<label>", custom decks "custom:<time>".
@@ -439,14 +440,14 @@ export class CPUDeckEditor {
       this.saved[key] ? savedDeckCards(this.saved[key]) : this.row.original,
     );
     this.undo = [];
-    this.page = 0;
+    this.poolFromTop = true;
     if (searches["cpu-editor"]) delete searches["cpu-editor"].q;
     this.pane = "deck";
     deckBarHost("cpu-editor", {
       cards: () => this.cards,
       render: () => {
         if (!this.dead) {
-          this.page = 0;
+          this.poolFromTop = true;
           this.render();
         }
       },
@@ -482,6 +483,16 @@ export class CPUDeckEditor {
     return [...this.deck.main, ...this.deck.extra].filter(
       (cardId) => this.by.get(cardId)?.name === name,
     ).length;
+  }
+  // The card window's − / + for one card: copies of this print in the deck, copies of its name, and whether each button
+  // works. Null when the card is not one this editor can use.
+  deckStep(id) {
+    if (!this.by.has(id)) return null;
+    const prints = [...this.deck.main, ...this.deck.extra].filter(
+        (cardId) => cardId === id,
+      ).length,
+      named = this.count(id);
+    return { prints, named, canAdd: named < MAX_COPIES, canRemove: prints > 0 };
   }
   // Adds (+1) or removes (-1) one copy; Fusion cards (TYPE_FUSION) go to the Extra Deck. Keeps MAX_UNDO_STEPS undo steps.
   change(id, delta) {
@@ -571,12 +582,12 @@ export class CPUDeckEditor {
       });
     });
   }
-  // Redraws the whole editor, keeping the scroll position of its three scrolling panes.
+  // Redraws the whole editor, keeping the scroll position of its two scrolling panes.
   render() {
     if (this.dead) return;
     this.cancelHold();
     const scrollState = {};
-    for (const selector of [".cde-library", ".cde-pool", ".cde-deck"]) {
+    for (const selector of [".cde-deck"]) {
       const el = this.root.querySelector(selector);
       if (el) scrollState[selector] = [el.scrollTop, el.scrollLeft];
     }
@@ -590,8 +601,10 @@ export class CPUDeckEditor {
       filtered = this.cards
         .filter((card) => matchesSearch(card, "cpu-editor"))
         .sort((a, b) => compareCards(a, b, this.sort, this.direction)),
-      pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    this.page = Math.min(this.page, pages - 1);
+      // A new search or sort order starts the list of all cards at its top; other redraws keep its place.
+      place = this.poolFromTop ? null : this.poolList?.place();
+    this.poolFromTop = false;
+    this.poolList?.stop();
     this.root.innerHTML = `<section class="cde"><header><strong>Deck editor</strong><div class="cde-header-actions"><button data-edit="new">New blank deck</button><button class="navigation-icon-button cde-exit" data-edit="back" aria-label="Back" title="Back"><svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></header><div class="cde-select"><button class="cde-selected-deck" data-edit="choose" aria-label="Choose character and deck tier">${this.row.portrait ? `<img src="assets/${esc(this.row.portrait)}" alt="">` : ""}<span><strong>${esc(this.row.title)}</strong><small>${esc(this.row.label)} · Change deck</small></span></button>${this.row.key.startsWith("custom:") ? '<button data-edit="rename">Rename</button><button class="cde-delete" data-edit="delete">Delete</button>' : ""}<button class="primary cde-save" data-edit="save" ${this.busy ? "disabled" : ""}>${this.justSaved ? "Saved ✓" : "Save deck"}</button><button data-edit="undo" ${!this.undo.length ? "disabled" : ""}>Undo</button><button data-edit="reset">Reset</button></div><small>Local suggestions only · ${this.storageFailed ? "Not saved" : "Drafts saved automatically"}</small>${this.notice ? `<p role="status">${esc(this.notice)}</p>` : ""}${this.saved[this.row.key]?.source && this.saved[this.row.key].source !== fingerprint(this.row.original) ? "<small>The original deck changed since this draft was created. Reset to load the current deck.</small>" : ""}<nav><button data-edit="deck">My deck (${this.deck.main.length} + ${this.deck.extra.length})</button><button data-edit="pool">All cards</button></nav><div class="cde-panes" data-pane="${this.pane}"><section class="cde-deck"><h3 class="cde-deck-head">Main deck · ${this.deck.main.length} cards${this.deck.main.length ? this.breakdown() : ""}</h3><div class="cde-grid cde-deck-grid">${this.deckTiles("main") || '<p class="cde-empty">Add cards from All cards.</p>'}</div>${this.deck.extra.length ? `<h3 class="cde-deck-head">Extra deck · ${this.deck.extra.length} cards</h3><div class="cde-grid cde-deck-grid">${this.deckTiles("extra")}</div>` : ""}</section><section class="cde-pool"><div class="cde-search deck-bar-row">${deckBarBoxes("cpu-editor")}${deckBarClear("cpu-editor")}${deckBarSearch("cpu-editor")}</div><div class="cde-sort"><label>Sort <select aria-label="Sort cards">${[
       ["frame", "Frame / type / level / name"],
       ["name", "Alphabetical"],
@@ -606,12 +619,13 @@ export class CPUDeckEditor {
       )
       .join(
         "",
-      )}</select></label><button data-edit="direction" aria-label="Reverse sort order">${this.direction === 1 ? "Ascending ↑" : "Descending ↓"}</button></div><div class="cde-library cde-grid">${filtered
-      .slice(this.page * PAGE_SIZE, (this.page + 1) * PAGE_SIZE)
-      .map((card) => this.tile(card.id, true))
-      .join(
-        "",
-      )}</div><div class="cde-pagination"><button data-edit="prev" ${!this.page ? "disabled" : ""}>‹</button><span>${this.page + 1}/${pages} · ${filtered.length} cards</span><button data-edit="next" ${this.page >= pages - 1 ? "disabled" : ""}>›</button></div></section></div><footer><details class="${issues.errors.length ? "cde-checks-bad" : "cde-checks-ok"}"><summary>${issues.errors.length ? issues.errors.length + " deck checks" : "Deck size and copies OK"} · ${issues.warnings.length} UC restrictions</summary>${[...issues.errors, ...issues.warnings].map((message) => `<p>${esc(message)}</p>`).join("")}</details><button data-edit="export" ${this.busy ? "disabled" : ""}>Export</button></footer></section>`;
+      )}</select></label><button data-edit="direction" aria-label="Reverse sort order">${this.direction === 1 ? "Ascending ↑" : "Descending ↓"}</button><small>${filtered.length} cards</small></div><i data-list-end="start"></i><div class="cde-library cde-grid"></div><i data-list-end="end"></i></section></div><footer><details class="${issues.errors.length ? "cde-checks-bad" : "cde-checks-ok"}"><summary>${issues.errors.length ? issues.errors.length + " deck checks" : "Deck size and copies OK"} · ${issues.warnings.length} UC restrictions</summary>${[...issues.errors, ...issues.warnings].map((message) => `<p>${esc(message)}</p>`).join("")}</details><button data-edit="export" ${this.busy ? "disabled" : ""}>Export</button></footer></section>`;
+    this.poolList = startCardList(this.root.querySelector(".cde-pool"), {
+      count: filtered.length,
+      tile: (index) => this.tile(filtered[index].id, true),
+      grid: ".cde-library",
+      place,
+    });
     for (const [selector, [top, left]] of Object.entries(scrollState)) {
       const el = this.root.querySelector(selector);
       if (el) {
@@ -630,7 +644,7 @@ export class CPUDeckEditor {
         );
     this.root.querySelector(".cde-sort select").onchange = (e) => {
       this.sort = e.target.value;
-      this.page = 0;
+      this.poolFromTop = true;
       this.render();
     }; // Deck builder rework (Dec 15): the shared filter bar (deck-bar.js). Its effect box and clear-all button act here.
     // Typing redraws the editor, so the new search box gets the focus and caret back.
@@ -638,7 +652,7 @@ export class CPUDeckEditor {
       this.action("filters");
     this.root.querySelector("[data-effect-search-clear]").onclick = () => {
       clearSearch("cpu-editor");
-      this.page = 0;
+      this.poolFromTop = true;
       this.render();
     };
   }
@@ -844,7 +858,7 @@ export class CPUDeckEditor {
     }
     if (action === "direction") {
       this.direction *= -1;
-      this.page = 0;
+      this.poolFromTop = true;
       return this.render();
     }
     if (action === "back") return this.back();
@@ -916,16 +930,12 @@ export class CPUDeckEditor {
     if (action === "filters") {
       openSearch("cpu-editor", this.cards, () => {
         if (!this.dead) {
-          this.page = 0;
+          this.poolFromTop = true;
           this.render();
         }
       });
       this.searchDialog = document.querySelector("dialog.effect-search");
       return;
-    }
-    if (action === "prev" || action === "next") {
-      this.page += action === "prev" ? -1 : 1;
-      return this.render();
     }
     if (action === "export") {
       if (!this.deck.main.length && !this.deck.extra.length) {
@@ -1008,6 +1018,8 @@ export class CPUDeckEditor {
   // Removes every listener and dialog this editor added.
   destroy() {
     this.dead = true;
+    this.poolList?.stop();
+    if (CPUDeckEditor.open === this) CPUDeckEditor.open = null;
     clearTimeout(this.savedTimer);
     this.cancelHold();
     this.root.removeEventListener("pointerdown", this.deckDown);

@@ -16,7 +16,6 @@
 .cde-select,
 .cde-search,
 .cde footer,
-.cde-pagination,
 .cde nav {
   display: flex;
   align-items: center;
@@ -136,10 +135,6 @@
 .cde-card > div button {
   padding: 3px 10px;
   font-size: 20px;
-}
-.cde-pagination {
-  justify-content: center;
-  margin-top: 5px;
 }
 .cde footer details {
   flex: 1;
@@ -382,6 +377,12 @@
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  /* card-list.js keeps the cards in place itself when earlier ones are added. */
+  overflow-anchor: none;
+}
+.cde-pool > [data-list-end] {
+  flex: none;
+  height: 1px;
 }
 .cde-library {
   overflow: visible;

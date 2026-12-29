@@ -6,7 +6,8 @@ in patch notes or in-game.
   them." Shop only: each pack in the shop gets an X-Ray button (mobile.js), which asks for its cards (xray_pack below); the
   pack then opens to exactly those cards (campaign_expansion.buy).
 - #25 Send in the Clowns (Longshot) as the user changed it, its partner Safety Net (user's effect, my name) and their fused
-  relic Clown Party (user's name and effect). "Clown" monsters are the monsters with "Clown" in their names (CLOWNS).
+  relic Clown Party (user's name and effect). "Clown" monsters are the monsters with "Clown" in their names, and since
+  review Dec 25b (Discord, ripidion; user: "Yes") every monster once Name Changer's "Clown" pick (CLOWN_SETCODE) adds it.
 - #5 Bloodletting (Heartless's mod idea, user's effect): unlimited Normal Summons, 600 LP each.
 - #14 Mystery Party (UberTrainer3000): every booster slot of the shop stocks a Random Pack (campaign_expansion).
 - #26 Pot of Biblical Greed (Nagek) as the user changed it: one more card each time you draw, 200 LP per card drawn.
@@ -28,7 +29,7 @@ ROWS = [
         "send_in_the_clowns",
         "Send in the Clowns",
         80,
-        'Monsters you control with "Clown" in their original names gain 500 ATK/DEF.',
+        '"Clown" monsters you control gain 500 ATK/DEF.',
         "Saggi the Dark Clown",
         "offense",
     ),
@@ -36,7 +37,7 @@ ROWS = [
         "safety_net",
         "Safety Net",
         80,
-        'Once per turn, if a monster you control with "Clown" in its original name would be destroyed by battle, it is not destroyed.',
+        'Once per turn, if a "Clown" monster you control would be destroyed by battle, it is not destroyed.',
         "Peten the Dark Clown",
         "defense",
     ),
@@ -81,7 +82,7 @@ FUSED = [
     (
         "clown_party",
         "Clown Party",
-        'Monsters you control with "Clown" in their original names gain 600 ATK/DEF. Once per turn, if one of those monsters would be destroyed by battle or card effect, it is not destroyed. Once per Duel, during your Standby Phase, if you have a monster with "Clown" in its original name in your Deck: Add up to 3 of them to your hand at random.',
+        '"Clown" monsters you control gain 600 ATK/DEF. Once per turn, if one of those monsters would be destroyed by battle or card effect, it is not destroyed. Once per Duel, during your Standby Phase, if you have a "Clown" monster in your Deck: Add up to 3 of them to your hand at random.',
         "Crass Clown",
         ("send_in_the_clowns", "safety_net"),
     ),
@@ -116,6 +117,9 @@ CARD_GIFTS = (
 BLOODLETTING_COST = 600  # LP paid for each Normal Summon or Set
 GREED_LP_PER_CARD = 200  # LP lost for each card drawn with Pot of Biblical Greed
 CLOWN_PARTY_CARDS = 3  # Clown monsters Clown Party adds from the Deck
+# The "Clown" archetype has no EDOPro set code: this one is free in strings.conf and below the mods' own range (0xa00 on,
+# mod-merge.js NEW_ARCHETYPE_FIRST). Name Changer offers it (tools/generate_archetypes.py CUSTOM_ARCHETYPES).
+CLOWN_SETCODE = 0x9C1
 UNLIMITED_SUMMONS = 99  # Normal Summons per turn under Bloodletting
 
 
@@ -143,8 +147,9 @@ def install(artifact) -> None:
 
 # ---- duel scripts ------------------------------------------------------------------------------------------------------
 def _clown() -> str:
-    """Lua test of c: a Clown monster."""
-    return "c:IsOriginalCode(" + ",".join(map(str, clown_ids())) + ")"
+    """Lua test of c: a Clown monster (by its card, or by Name Changer's "Clown" set code)."""
+    codes = ",".join(map(str, clown_ids()))
+    return f"(c:IsOriginalCode({codes}) or c:IsSetCard({CLOWN_SETCODE:#x}))"
 
 
 def clown_boost(value) -> str:
@@ -201,10 +206,13 @@ e:SetOperation(function(e,tp) --[[relic-hint]] Duel.PayLPCost(tp,{cost}) end) Du
 
 def biblical_greed() -> str:
     """Each time you draw: draw 1 more, then lose 200 LP per card drawn (both draws). The relic's own draw (re==e) does not
-    draw again, and the opening hand is not drawn "each time you draw" (turn 0). passives.py puts a relic hint before Duel.Draw and Duel.SetLP, so neither may sit inside an expression.
+    draw again, and the opening hand is not drawn "each time you draw" (turn 0). Nor does a second copy answer it (Magic
+    Mirror): the two copies drew for each other until the Deck was empty (flags a406d9e6 and c8ff23fc, 2026-12-28).
+    passives.py puts a relic hint before Duel.Draw and Duel.SetLP, so neither may sit inside an expression.
     """
     return f"""do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_DRAW)
-e:SetCondition(function(e,tp,eg,ep,ev,re) return ep==0 and ev>0 and re~=e and Duel.GetTurnCount()>0 end)
+BIBLICAL_GREED=BIBLICAL_GREED or {{}} BIBLICAL_GREED[e]=true
+e:SetCondition(function(e,tp,eg,ep,ev,re) return ep==0 and ev>0 and not (re and BIBLICAL_GREED[re]) and Duel.GetTurnCount()>0 end)
 e:SetOperation(function(e,tp,eg,ep,ev) local before=Duel.GetFieldGroupCount(0,LOCATION_HAND,0)
  Duel.Draw(0,1,REASON_EFFECT)
  local n=ev+math.max(0,Duel.GetFieldGroupCount(0,LOCATION_HAND,0)-before) Duel.SetLP(0,math.max(0,Duel.GetLP(0)-{GREED_LP_PER_CARD}*n)) end)

@@ -4,7 +4,10 @@
 // copy; a card whose index moved (a Tag trade renumbers the pool) is found again by its id. Nothing runs while the window
 // is closed. Solo: mobile.js; Tag: tag-ui.js.
 import { isExtraDeckCard } from "../engine/extra-deck.js";
+import { keyCards } from "./key-cards.js";
 export const DECK_SLOTS = 3;
+// Cards shown of each saved deck.
+const SLOT_CARDS = 5;
 // SVG path data for the floppy icon beside the relics icon on the deck screen.
 export const floppyIcon =
   '<path d="M5.5 4h10.5l3.5 3.5v11a1.5 1.5 0 0 1-1.5 1.5h-12a1.5 1.5 0 0 1-1.5-1.5v-13a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M8 4v4.5h7V4"/><path d="M8 20v-6h8v6"/>';
@@ -70,7 +73,8 @@ export function withSlot(run, slotIndex, pairs) {
   return all;
 }
 
-// The window. `action(label, name, attrs)` makes a button for the host UI; `lookup(id)` gives a card, `image(id)` its art.
+// The window: the slots side by side, each with its deck's best cards (user, 2026-12-25). `action(label, name, attrs)`
+// makes a button for the host UI; `lookup(id)` gives a card, `image(id)` its art.
 export function deckSlotsMarkup({
   run,
   pool,
@@ -80,14 +84,33 @@ export function deckSlotsMarkup({
   action,
 }) {
   const isExtra = (id) => isExtraDeckCard(lookup(id));
+  const save = (label, slotIndex) =>
+    action(
+      label,
+      "deck-slot-save",
+      `data-slot="${slotIndex}" ${selected.length ? "" : "disabled"}`,
+    );
   const rows = deckSlots(run).map((slot, slotIndex) => {
+    const name = `<b>Deck ${slotIndex + 1}</b>`;
     if (!slot)
-      return `<div class="deck-slot empty"><span class="deck-slot-thumb"></span><span class="deck-slot-text"><b>Empty slot</b><span class="muted">Save the deck you are editing</span></span><span class="deck-slot-buttons">${action("Save", "deck-slot-save", `data-slot="${slotIndex}" ${selected.length ? "" : "disabled"}`)}</span></div>`;
+      return `<div class="deck-slot empty"><span class="deck-slot-text">${name}</span><span class="deck-slot-cards"><span class="muted">Empty slot</span></span><span class="deck-slot-buttons">${save("Save deck", slotIndex)}</span></div>`;
     const ids = deckFromSlot(pool, slot).map((index) => pool[index]),
-      extra = ids.filter(isExtra).length,
-      cover = ids.find((id) => !isExtra(id)) ?? ids[0],
+      main = ids.filter((id) => !isExtra(id)),
       same = sameDeck(pool, slot, selected);
-    return `<div class="deck-slot${same ? " current" : ""}"><span class="deck-slot-thumb">${cover != null ? `<img src="${esc(image(cover))}" alt="" loading="lazy" draggable="false">` : ""}</span><span class="deck-slot-text"><b>Deck ${slotIndex + 1}</b>${same ? '<span class="deck-slot-tag">Same as now</span>' : ""}<span class="deck-slot-counts"><span>${ids.length - extra} main</span> · <span>${extra} Extra</span></span></span><span class="deck-slot-buttons">${same ? "" : action("Load", "deck-slot-load", `data-slot="${slotIndex}" class="primary"`)}${action("Save", "deck-slot-save", `data-slot="${slotIndex}" ${selected.length ? "" : "disabled"}`)}</span></div>`;
+    const cards = keyCards(main.length ? main : ids, lookup, SLOT_CARDS)
+      .map(
+        (id) =>
+          `<img src="${esc(image(id))}" alt="" loading="lazy" draggable="false">`,
+      )
+      .join("");
+    const buttons = same
+      ? '<span class="deck-slot-tag">Same as now</span>'
+      : action(
+          "Load",
+          "deck-slot-load",
+          `data-slot="${slotIndex}" class="primary"`,
+        ) + save("Replace", slotIndex);
+    return `<div class="deck-slot${same ? " current" : ""}"><span class="deck-slot-text">${name}</span><span class="deck-slot-cards">${cards}</span><span class="deck-slot-counts"><span>${main.length} main</span> · <span>${ids.length - main.length} Extra</span></span><span class="deck-slot-buttons">${buttons}</span></div>`;
   });
   return `<div class="deck-slots"><p class="deck-slots-help">For this run only. A new run starts with empty slots.</p>${rows.join("")}</div>`;
 }

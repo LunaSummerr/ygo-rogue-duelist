@@ -4666,6 +4666,11 @@
   height: 100dvh;
   box-sizing: border-box;
 }
+/* Simple Backgrounds and Performance Mode make this screen the backdrop's host, whose position: relative
+   (vector-backgrounds.scss) moved it down by the notch and cut its bottom off (Farn Magi, Discord Dec 25). */
+section.duel-bets.game-vector-host {
+  position: fixed;
+}
 .db-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -5190,9 +5195,42 @@
   cursor: default;
   z-index: 2000;
 }
-/* Settings sections (2026-11-30): one panel per group; rows wrap and checkboxes get a finger-sized hit area on phones. */
+/* Settings sections (2026-11-30): one panel per group; rows wrap and checkboxes get a finger-sized hit area on phones.
+   Two balanced columns from 760px on, so the whole window shows without scrolling (Dec 26, UI idea 65.1). */
+.db-modal:has(.db-set-cols) {
+  width: min(1000px, 94vw);
+  max-width: none;
+  max-height: 94vh;
+}
+.db-modal-body:has(> .db-set-cols) {
+  padding-bottom: 0;
+}
+.db-set-cols {
+  padding-top: 6px;
+}
+@media (min-width: 760px) {
+  .db-set-cols {
+    columns: 2;
+    column-gap: 14px;
+  }
+}
+/* The standalone has more sections (its languages and links), so a wide screen gets a third column. */
+@media (min-width: 1200px) {
+  .db-modal:has(.db-langs) {
+    width: min(1240px, 96vw);
+  }
+  .db-set-cols:has(.db-langs) {
+    columns: 3;
+  }
+}
+@media (max-width: 759px) {
+  .db-modal:has(.db-set-cols) {
+    width: min(520px, 94vw);
+  }
+}
 .db-set-sec {
-  margin: 10px 0 0;
+  break-inside: avoid;
+  margin: 0 0 10px;
   padding: 4px 12px 10px;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -5214,6 +5252,9 @@
 .db-set-vols input[type="range"] {
   flex: 1;
   min-width: 90px;
+}
+.db-set-sec h3 + .db-set-hint {
+  margin-left: 0;
 }
 .db-set-sec .db-set-hint {
   margin: 0 0 6px 26px;

@@ -27,6 +27,7 @@ import {
   roomSize,
   teamOf,
   teamSeats,
+  teamRelics,
   turnLimitWinner,
   offerColumns,
 } from "../collector/collector-rules.js";
@@ -742,15 +743,10 @@ export class SpectateUI {
   async draftSetup(room) {
     if (!room.loop || !room.relics?.some((seatRelics) => seatRelics?.length))
       return {};
-    const teamRelics = (team) => [
-      ...new Set(
-        teamSeats(room, team).flatMap((seat) => room.relics?.[seat] || []),
-      ),
-    ];
     if (room.size === TEAM_ROOM_SIZE) {
       const order = duelOrder(room);
       return await this.backend("draft-duel-setup", {
-        relics: order.map((seats) => teamRelics(teamOf(room, seats[0]))),
+        relics: order.map((seats) => teamRelics(room, teamOf(room, seats[0]))),
         characters: order.map((seats) => room.players[seats[0]].character),
         decks: order.map((seats) => ({
           main: seats.flatMap((seat) => room.decks[seat].main || []),

@@ -19,10 +19,8 @@
   width: 100%;
   height: 100%;
 }
-/* A survey to answer or results to open: a small red dot on the bell, the chat badge's red (survey-50k.js has-survey,
-   survey-150k.js has-poll; 2026-12-10). The white rim keeps it apart from the logo's red characters, which reach the bell
-   on phones. */
-.title .patch-notes-button.has-survey::after,
+/* A poll to answer: a small red dot on the bell, the chat badge's red (survey-150k.js has-poll; 2026-12-10). The
+   white rim keeps it apart from the logo's red characters, which reach the bell on phones. */
 .title .patch-notes-button.has-poll::after {
   content: "";
   position: absolute;
@@ -582,7 +580,8 @@ button.start-run.start-run-unlock:disabled {
    deck box, with a still glow. One compositor-only loop (the 400% layer slides with transform, roster-rainbow, never
    repainted). It is a pseudo-element, which animation-speed.js does not slow, so it steps every 60 ms itself (6 s,
    steps(100)) and ambient-clock.js puts it on the shared idle ticks. It holds still under Reduce Motion, Performance
-   and Compatibility Mode, once sold and while a pack opens. */
+   and Compatibility Mode, once sold and while a pack opens. On phones and tablets it is a still background without
+   the extra layer or the picture's shadow (itch, 2026-12-28: an Android player's app closed in every shop with one). */
 .shop-product.shop-deck {
   isolation: isolate;
   padding: 6px;
@@ -640,6 +639,24 @@ html.performance-mode .shop-product.shop-deck::before,
 html.compatibility-mode .shop-product.shop-deck::before {
   animation: none;
   will-change: auto;
+}
+@media (pointer: coarse) {
+  .shop-product.shop-deck::before {
+    content: none;
+  }
+  .shop-product.shop-deck:not(.sold) {
+    background: linear-gradient(
+      90deg,
+      #ff4f8b,
+      #ff9f43,
+      #ffe45c,
+      #5cf08f,
+      #45c8ff
+    );
+  }
+  .shop-product.shop-deck .product-art > img {
+    filter: none;
+  }
 }
 
 /* Opponent deck viewer (Nori, Discord 2026-11-19): as wide as the pack view, so wide screens show more cards per row and

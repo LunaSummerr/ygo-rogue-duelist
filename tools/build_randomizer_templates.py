@@ -12,7 +12,9 @@ only cards marked full) and writes data/randomizer-templates.json, which ships w
   structure  per slot, the real share of always-on effects, and of activated effects with a timing, a condition or a
              cost; for Fusion / Ritual Monsters and Ritual Spells, the share of cards with an effect
 randomizer.py turns on every template except those in TEMPLATE_OFF (each one is tested in the duel engine first).
-  python/python.exe tools/build_randomizer_templates.py"""
+It also writes data/randomizer-real-effects.json: each real card's own whole effects, which Chimera Cards deals from
+(relics_dec27). With --real-effects-only it writes only that file.
+  python/python.exe tools/build_randomizer_templates.py [--real-effects-only]"""
 
 import collections
 import json
@@ -427,6 +429,9 @@ def build_deck(cards, named):
         )
 
     shells = []
+    real = (
+        {}
+    )  # real card id -> its slot, frame, kind tags and whole effects (REAL_EFFECTS_PATH)
     bags = collections.defaultdict(list)
     excluded = collections.Counter()
     for card in cards:
@@ -736,6 +741,20 @@ def build_deck(cards, named):
                     else "state"
                 )
                 bags[f"{effect_kind}|conds|{sub}"].append({**piece, "_s": slot})
+        # The card's own whole effects, for Chimera Cards (relics_dec27): a Chimera card takes them from the cards of its pack.
+        own = [
+            {
+                cat: [markar(cat, mark(piece)) for piece in effect.get(cat, [])]
+                for cat in DCATS
+            }
+            | {"kind": effect["kind"]}
+            for effect in card.get("effects", [])
+            if effect["kind"] in ("activated", "continuous")
+            and effect.get("acts")
+            and all(ok(cat, piece) for cat in DCATS for piece in effect.get(cat, []))
+        ]
+        if own:
+            real[str(card["id"])] = dict(s=slot, f=card.get("frame", ""), t=tags, e=own)
         if card["frame"] in ("normal", "effect", "fusion", "ritual"):
             era_card = next(era for era in json_era if era["id"] == card["id"])
             # a "?" ATK or DEF (-1/-2 in the card data) only means something with its card's own effect; dealt to another
@@ -749,6 +768,27 @@ def build_deck(cards, named):
         bags=dict(bags),
         excluded=dict(excluded),
         lua_rules=sorted(LUA_RULES),
+        real=real,
+    )
+
+
+# Chimera Cards (relics_dec27, user 2026-12-27): each real card's own whole effects, written beside the templates. With
+# REAL_EFFECTS_ONLY on the command line only this file is written (the templates stay as they are).
+REAL_EFFECTS_PATH = ROOT / "assets/data/randomizer-real-effects.json"
+REAL_EFFECTS_ONLY = "--real-effects-only"
+
+
+def write_real_effects(real) -> None:
+    """Writes REAL_EFFECTS_PATH: {real card id: {s slot, f frame, t kind tags, e [whole effects as deal pieces]}}."""
+    write_bytes(
+        REAL_EFFECTS_PATH,
+        (
+            json.dumps(real, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+            + "\n"
+        ).encode("utf8"),
+    )
+    print(
+        f"{len(real)} real cards with their own effects; {REAL_EFFECTS_PATH.stat().st_size // 1024} KB"
     )
 
 
@@ -919,6 +959,9 @@ def main():
         )
     split_cards, split_report = apply_splits(cards)
     deck = build_deck(split_cards, named)
+    write_real_effects(deck.pop("real"))
+    if REAL_EFFECTS_ONLY in sys.argv:
+        return
     deck["splits"] = split_report
     print("splits:", split_report)
     # the piece sets of every real effect ("conds|costs|acts" keys): a dealt effect that comes out as an exact copy of a

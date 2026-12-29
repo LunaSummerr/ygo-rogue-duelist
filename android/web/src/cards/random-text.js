@@ -7,6 +7,9 @@
 // separator decides its wording: Japanese "…時、" for a timing, "…発動できる。" before a semicolon.
 // A sentence with a clause the table lacks stays English as a whole: never a sentence half in one language.
 // No DOM here: i18n.js uses it for the screen, the tools and tests use it in Node.
+import { translateBlockClause } from "./block-text.js";
+import { composeClause } from "./random-compose.js";
+
 export const RACES = [
   "Beast-Warrior",
   "Winged Beast",
@@ -30,6 +33,8 @@ export const RACES = [
   "Reptile",
 ];
 export const ATTRIBUTES = ["EARTH", "WATER", "FIRE", "WIND", "LIGHT", "DARK"];
+// The full stop that ends a translated sentence.
+const CLOSING_STOP = /[.。]$/;
 const RACE_RX = new RegExp(`\\b(${RACES.join("|")})\\b`, "g"),
   ATTR_RX = new RegExp(`\\b(${ATTRIBUTES.join("|")})\\b`, "g");
 // Stands in for a quoted name while a line is cut (a character no card text holds).
@@ -152,13 +157,23 @@ export function translateLine(
       if (colon !== undefined)
         local = colon.replace(/:$/, ",").replace(/：$/, "，");
     }
-    if (local === undefined) {
+    // A choice of the Mod Maker's "or" block is a sentence without its full stop ("Draw 1 card").
+    if (local === undefined && /\w$|\}$/.test(clause.key))
+      local = units[clause.key + "."]?.replace(CLOSING_STOP, "");
+    const composed =
+      local === undefined
+        ? composeMissing(clause.text, table, name)
+        : undefined;
+    if (local === undefined && composed === undefined) {
       ok = false;
       miss(clause.key);
     }
     sentence.push({
       text: clause.text,
-      local: local === undefined ? "" : fill(local, clause.values, table, name),
+      local:
+        local === undefined
+          ? (composed ?? "")
+          : fill(local, clause.values, table, name),
     });
     if (clause.end) flush();
   }
@@ -177,17 +192,49 @@ export function translateLine(
     "",
   );
 }
-// Puts a clause's values back into its translation: numbers (full-width in Japanese), names, Types, Attributes.
+// A number as the language prints it: Japanese prints "１０００".
+const digitsIn = (table, value) =>
+  table.digits === "fullwidth"
+    ? value.replace(/\d/g, (digit) =>
+        String.fromCharCode(FULLWIDTH_ZERO + +digit),
+      )
+    : value;
+// A clause the table lacks, put together from what it has. A newer Mod Maker block names its cards in too many ways for
+// the table (block-text.js); conditions, costs and actions are joined in too many ways (random-compose.js).
+function composeMissing(text, table, name) {
+  const block =
+    table.blocks && translateBlockClause(text, table, blockTools(table, name));
+  if (block !== undefined || !table.grammar) return block;
+  return composeClause(text, table.grammar, (part) => {
+    const [clause, ...others] = clauses(part);
+    const local = others.length ? undefined : table.units[clause.key];
+    return local && fill(local, clause.values, table, name);
+  });
+}
+// What block-text.js borrows from here. lookup: a clause inside another one, from the table, without its closing mark.
+const blockTools = (table, name) => ({
+  name,
+  digits: (value) => digitsIn(table, value),
+  lookup(text) {
+    const [clause] = clauses(text + ".");
+    for (const key of [
+      clause.key,
+      clause.key.charAt(0).toUpperCase() + clause.key.slice(1),
+    ])
+      if (table.units[key] !== undefined)
+        return fill(table.units[key], clause.values, table, name).replace(
+          CLOSING_STOP,
+          "",
+        );
+    return undefined;
+  },
+});
+// Puts a clause's values back into its translation: numbers, names, Types, Attributes.
 function fill(local, values, table, name) {
   return local.replace(/\{([nqra])(\d+)\}/g, (_, kind, number) => {
     const value = values[kind][number - 1];
     if (value === undefined) return "";
-    if (kind === "n")
-      return table.digits === "fullwidth"
-        ? value.replace(/\d/g, (digit) =>
-            String.fromCharCode(FULLWIDTH_ZERO + +digit),
-          )
-        : value; // Japanese prints "１０００"
+    if (kind === "n") return digitsIn(table, value);
     if (kind === "q") return name(value) ?? value;
     return (kind === "r" ? table.types : table.attributes)?.[value] ?? value;
   });

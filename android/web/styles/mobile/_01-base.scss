@@ -469,6 +469,14 @@ dialog {
 dialog::backdrop {
   background: #020910b8;
 }
+/* Buttons placed side by side straight in a window, or in a row with no gap of its own, touched each other
+   (smoke test 2026-12-25: tutorial prompt, pause window, preload choice, update prompt, survey banner). */
+dialog > button + button,
+dialog .actions > button + button,
+.startup-choice .actions > button + button,
+.survey-banner-actions > button + button {
+  margin-inline-start: 8px;
+}
 .modal-head {
   display: flex;
   justify-content: space-between;
@@ -478,7 +486,8 @@ dialog::backdrop {
   top: -20px;
   background: #102732;
   z-index: 2;
-  padding: 10px;
+  /* No side padding: the title starts on the same line as the window's text (smoke test 2026-12-25, item 1). */
+  padding: 10px 0;
 }
 .modal-head h2 {
   font-size: 19px;
@@ -510,8 +519,36 @@ dialog::backdrop {
   padding: 8px;
   color: #b8d0d6;
 }
+/* Achievement tiles: picture, name, state and task, then the progress along the foot. One column on upright phones. */
+.achievement-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
 .achievement {
-  margin-bottom: 12px;
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto;
+  gap: 4px 12px;
+  padding: 10px 14px;
+}
+.achievement-text > h3 {
+  display: inline;
+  margin: 0 8px 0 0;
+  font-size: 16px;
+}
+.achievement-text > b {
+  font-size: 11px;
+  color: #b9d2da;
+}
+.achievement-text > p {
+  margin: 3px 0 0;
+  font-size: 14px;
+}
+.achievement > progress,
+.achievement > small {
+  grid-column: 1 / -1;
 }
 .achievement progress {
   width: 100%;

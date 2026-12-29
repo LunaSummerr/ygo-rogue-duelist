@@ -166,6 +166,16 @@
   color: #bcdff6;
   min-height: 1.2em;
 }
+.quick-match-choices {
+  max-width: 460px;
+}
+.quick-match-choices .draft-host-row {
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+.quick-match-choices .draft-host-choices {
+  justify-content: center;
+}
 .quick-match-hint {
   font-size: 12px;
   opacity: 0.75;

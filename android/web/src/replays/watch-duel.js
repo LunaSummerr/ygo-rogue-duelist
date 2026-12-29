@@ -116,6 +116,7 @@ export function watchSnapshot(
       materialSubject: null,
       attacker: null,
       logs: engine.logs,
+      logCodes: engine.logCodes,
       effect: engine.effect?.code ? { code: engine.effect.code } : null,
       resolvingChain: engine.resolvingChain || 0,
       forcedSource: engine.forcedSource || 0,
@@ -206,7 +207,7 @@ export function watchBarMarkup({
     `<button type="button" data-cpu="reveal">${reveal ? "Hide hands / sets" : "Reveal hands / sets"}</button>` +
     `<button type="button" data-cpu="log">Log</button>` +
     (canFlag
-      ? `<button type="button" data-cpu="flag">Flag behaviour</button>`
+      ? `<button type="button" data-cpu="flag">Send a Flag</button>`
       : "") +
     `<button type="button" data-cpu="restart">${replay ? "Restart" : "Replay seed"}</button>` +
     (bracket && skip && !finished

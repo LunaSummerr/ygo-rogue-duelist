@@ -4,6 +4,8 @@
 // every owned relic is visible at once and tapping an icon shows that relic.
 import { relicImage, relicArtwork } from "../cosmetics/ui-art.js";
 import { cursedMarkup, curseIconFile } from "../packs/experience-ui.js";
+import { effectSentences } from "./effect-lines.js";
+import { fusionProgress, startedFusionsMarkup } from "./fusion-progress.js";
 import {
   levelText,
   levelBadge,
@@ -35,6 +37,11 @@ const relicKind = (content, id) =>
     : content.fusionMaterials?.[id]
       ? "fused"
       : "";
+// Fused relics: each effect on its own line (effect-lines.js), already translated, so the list is not translated again.
+const effectLines = (text) =>
+  `<ul class="relic-effect-lines" data-no-i18n>${effectSentences(text)
+    .map((line) => `<li>${esc(line)}</li>`)
+    .join("")}</ul>`;
 // Fusion hints (yunluo596-droid, itch.io; user 2026-11-22): a relic names every fused relic it is a piece of, with its icon
 // and how many of its pieces this run owns. Undiscovered fusions (user 2026-11-23) show too, as a silhouette named "???",
 // so the player knows a fusion exists and how close they are, but not what it is. The app sets the state getter:
@@ -52,27 +59,14 @@ export function fusionHint(content, id, { link = true } = {}) {
   return Object.entries(content.fusionMaterials || {})
     .map(([resultKey, entry]) => {
       if (!entry?.pieces?.includes(id)) return "";
-      // A set with required pieces (Unstable DNA: DNA Rewrite + Kindred Bond + 1 Surgery) counts its other pieces only up
-      // to the slots the required ones leave (Discord 2026-11-24: Kindred Bond + 2 Surgeries read "3 of 3" and never fused).
       const known = found.includes(resultKey),
-        neededCount = entry.needed || entry.pieces.length,
-        requiredKeys = entry.required || [],
+        progress = fusionProgress(entry, owned || []),
         art = content.artifactInfo?.[resultKey]?.art;
-      const ownedCount = owned
-        ? requiredKeys.filter((pieceKey) => owned.includes(pieceKey)).length +
-          Math.min(
-            neededCount - requiredKeys.length,
-            entry.pieces.filter(
-              (pieceKey) =>
-                !requiredKeys.includes(pieceKey) && owned.includes(pieceKey),
-            ).length,
-          )
-        : 0;
       const line = !owned
         ? ""
         : owned.includes(resultKey)
           ? "<em>Fused this run</em>"
-          : `<em>${`You own {0} of {1}`.replace("{0}", ownedCount).replace("{1}", neededCount)}</em>`;
+          : `<em>${`You own {0} of {1}`.replace("{0}", progress.owned.length).replace("{1}", progress.needed)}</em>`;
       // A known fused relic opens its own card (ExFlow, Discord 2026-11-27: no more trips to the Collection); unknown ones stay
       // closed so recipes remain a discovery.
       const inner = `${art ? `<img src="${relicImage(art)}" alt="" decoding="async">` : ""}<span><small>Fusion Material for</small>${known ? `<b>${esc(content.artifacts[resultKey]?.[0] || resultKey)}</b>` : "<b data-no-i18n>???</b>"}${line}</span>`;
@@ -113,11 +107,11 @@ export function relicCard(
   const [name, , text = ""] = content.artifacts[id] || [id],
     info = content.artifactInfo?.[id] || {},
     kind = relicKind(content, id);
-  return `<article class="relic-card ${kind}${negated ? " negated" : ""}" data-relic-card="${esc(id)}"><div class="relic-card-art">${relicArtwork(relicImage(info.art))}${relicBadge(info, count)}</div><h3>${esc(name)}</h3>${status ? `<b class="relic-card-status">${status}</b>` : ""}${price ? `<span class="relic-card-price">${price}</span>` : ""}<div class="relic-card-text">${kind === "cursed" ? cursedMarkup(id, text, info.parts) : `<p>${esc(text)}</p>`}</div>${pureChaosMarkup(id)}${extra}${fusionHint(content, id)}${action}</article>`;
+  return `<article class="relic-card ${kind}${negated ? " negated" : ""}" data-relic-card="${esc(id)}"><div class="relic-card-art">${relicArtwork(relicImage(info.art))}${relicBadge(info, count)}</div><h3>${esc(name)}</h3>${status ? `<b class="relic-card-status">${status}</b>` : ""}${price ? `<span class="relic-card-price">${price}</span>` : ""}<div class="relic-card-text">${kind === "cursed" ? cursedMarkup(id, text, info.parts) : kind === "fused" ? effectLines(text) : `<p>${esc(text)}</p>`}</div>${pureChaosMarkup(id)}${extra}${fusionHint(content, id)}${action}</article>`;
 }
-// Challenge Level 6 curses stay for the whole run, so the Relics window lists them after the relics between duels
-// (user request, 2026-11-11), marked as curses so they are not taken for bought relics. In a duel the Curses window
-// shows them instead. keys: run.persistent_curses, repeats counted. describe: key -> curse text.
+// Challenge Level 6 curses stay for the whole run, so the Relics window lists them after the relics (user request,
+// 2026-11-11), marked as curses so they are not taken for bought relics. The curses of this duel alone are the icons
+// beside the board. keys: run.persistent_curses, repeats counted. describe: key -> curse text.
 export function permanentCurseEntries(content, keys, describe) {
   const counts = {};
   for (const key of keys || [])
@@ -155,10 +149,10 @@ export function challengeLevelStrip(level) {
   const rows = levels
     .map(
       (rowLevel) =>
-        `<li${rowLevel === level ? ' class="current"' : ""}>${levelBadge(rowLevel, { colored: true })}<span>${esc(levelDescription(rowLevel))}</span></li>`,
+        `<li${rowLevel === level ? ' class="current"' : ""}>${levelBadge(rowLevel)}<span>${esc(levelDescription(rowLevel))}</span></li>`,
     )
     .join("");
-  return `<details class="run-challenge-level"${levelOpen() ? " open" : ""}><summary>${levelBadge(level, { colored: true })}<b>Challenge level</b></summary><ul>${rows}</ul></details>`;
+  return `<details class="run-challenge-level"${levelOpen() ? " open" : ""}><summary>${levelBadge(level)}<b>Challenge level</b></summary><ul>${rows}</ul></details>`;
 }
 document.addEventListener(
   "toggle",
@@ -195,10 +189,16 @@ export function relicLedger(
   const curseButtons = curses.length
     ? `<h4 class="relic-grid-label">Permanent curses</h4>${curses.map((curse) => `<button type="button" role="option" aria-selected="${"curse:" + curse.key === pick}" data-relic-pick="curse:${esc(curse.key)}" class="permanent-curse" aria-label="${esc(curse.name)}"><img class="relic-artwork" src="${esc(curseIconFile(curse.key))}" alt="" loading="lazy" decoding="async">${countBadge(curse.count)}</button>`).join("")}`
     : "";
+  // The run's started fusions (user, 2026-12-25); the relics of another run than the player's own show none.
+  const state = fusionState(),
+    fusions =
+      state?.owned && ids.every((id) => state.owned.includes(id))
+        ? startedFusionsMarkup(content, state.owned, state.found)
+        : "";
   // Only the picked relic's card shows; the others are rendered hidden for the click handler below to swap.
   const hide = (markup, id) =>
     markup.replace("<article ", id === pick ? "<article " : "<article hidden ");
-  return `<div class="relic-ledger">${intro ? `<p>${intro}</p>` : ""}${level == null ? "" : challengeLevelStrip(level)}${ids.length >= LEDGER_TOOLS_FROM ? LEDGER_TOOLS : ""}<div class="relic-ledger-split"><div class="relic-icon-grid" role="listbox" aria-label="Run relics">${ids.map((id) => `<button type="button" role="option" aria-selected="${id === pick}" data-relic-pick="${esc(id)}" class="${relicKind(content, id)}${negated ? " negated" : ""}" aria-label="${esc(content.artifacts[id]?.[0])}">${relicArtwork(relicImage(content.artifactInfo?.[id]?.art), 'loading="lazy" decoding="async"')}${relicBadge(content.artifactInfo?.[id], counts(id))}</button>`).join("")}${curseButtons}</div><div class="relic-ledger-detail">${ids.map((id) => hide(cards(id), id)).join("")}${curses.map((curse) => hide(curseCard(curse), "curse:" + curse.key)).join("")}</div></div></div>`;
+  return `<div class="relic-ledger">${intro ? `<p>${intro}</p>` : ""}${level == null ? "" : challengeLevelStrip(level)}${ids.length >= LEDGER_TOOLS_FROM ? LEDGER_TOOLS : ""}<div class="relic-ledger-split"><div class="relic-icon-grid" role="listbox" aria-label="Run relics">${ids.map((id) => `<button type="button" role="option" aria-selected="${id === pick}" data-relic-pick="${esc(id)}" class="${relicKind(content, id)}${negated ? " negated" : ""}" aria-label="${esc(content.artifacts[id]?.[0])}">${relicArtwork(relicImage(content.artifactInfo?.[id]?.art), 'loading="lazy" decoding="async"')}${relicBadge(content.artifactInfo?.[id], counts(id))}</button>`).join("")}${curseButtons}</div><div class="relic-ledger-detail">${ids.map((id) => hide(cards(id), id)).join("")}${curses.map((curse) => hide(curseCard(curse), "curse:" + curse.key)).join("")}</div>${fusions}</div></div>`;
 }
 // 50K survey, Dec 10: with many relics the grid gets long, so it can be searched (name and effect, in the shown language),
 // narrowed to one kind and sorted. Only the icons move or hide; the window opens unfiltered each time.
@@ -275,14 +275,28 @@ for (const type of ["input", "change"])
     const ledger = el?.closest(".relic-ledger");
     if (ledger) applyLedgerTools(ledger);
   });
+// "Show all" under the started fusions.
 document.addEventListener("click", (event) => {
-  const button = event.target.closest?.("[data-relic-pick]");
+  const button = event.target.closest?.("[data-all-fusions]"),
+    list = button?.closest(".started-fusions");
+  if (!list) return;
+  const rest = [...list.querySelectorAll("li[hidden]")];
+  for (const row of rest) row.hidden = false;
+  rest[0]?.querySelector("button")?.focus({ preventScroll: true });
+  button.remove();
+});
+// Shows the relic of a tapped icon, in the grid or in a started fusion.
+document.addEventListener("click", (event) => {
+  const button = event.target.closest?.("[data-relic-pick],[data-relic-show]");
   if (!button) return;
   const ledger = button.closest(".relic-ledger");
   if (!ledger) return;
-  lastPick = button.dataset.relicPick;
+  lastPick = button.dataset.relicPick || button.dataset.relicShow;
   for (const other of ledger.querySelectorAll("[data-relic-pick]"))
-    other.setAttribute("aria-selected", String(other === button));
+    other.setAttribute(
+      "aria-selected",
+      String(other.dataset.relicPick === lastPick),
+    );
   let shown = null;
   for (const card of ledger.querySelectorAll("[data-relic-card]")) {
     card.hidden = card.dataset.relicCard !== lastPick;

@@ -4,15 +4,21 @@
 // Saved per device in settings.favoritePacks (storage.py). The star sits outside [data-shop-item], so it never selects a pack.
 // Pack ids the player starred; filled from settings by loadFavouritePacks.
 const favourites = new Set();
+// The starred packs every playable character has as a favourite ("Select all" in Collection): their star has its own colour
+// (Loyalpeanutbuter, Discord 2026-12-27).
+const forEveryone = new Set();
 // Escapes text for use inside an HTML attribute.
 const escapeAttribute = (text) =>
   String(text ?? "").replace(
     /[&<>"]/g,
     (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char],
   );
-// Replaces the favourites with the saved list (ignores anything that is not a string id).
-export function loadFavouritePacks(list) {
+// Replaces the favourites with the saved list (ignores anything that is not a string id); `everyones` lists the ones that
+// are every character's.
+export function loadFavouritePacks(list, everyones = []) {
   favourites.clear();
+  forEveryone.clear();
+  for (const id of everyones) forEveryone.add(id);
   for (const id of Array.isArray(list) ? list : [])
     if (typeof id === "string") favourites.add(id);
 }
@@ -30,15 +36,25 @@ export const favouritesFirst = (list, idOf = (x) => x) =>
     .map((x, i) => ({ x, i, f: favourites.has(idOf(x)) ? 1 : 0 }))
     .sort((a, b) => b.f - a.f || a.i - b.i)
     .map((entry) => entry.x);
+// The class of a pack every character has as a favourite; mobile.js takes it off again when it redraws a star.
+export const EVERYONES_CLASS = "everyones";
+const starTitle = (id) =>
+  !favourites.has(id)
+    ? "Add to favourites"
+    : forEveryone.has(id)
+      ? "Favourite pack of every character"
+      : "Favourite pack";
+const starClass = (id) =>
+  favourites.has(id) && forEveryone.has(id) ? ` ${EVERYONES_CLASS}` : "";
 // Small star button for shop offers and Collection tiles; data-do="pack-favourite" is handled by the screens' click handlers.
 export function packStar(id, name, cls = "") {
   const on = favourites.has(id);
-  return `<button type="button" class="pack-fav ${cls}" data-do="pack-favourite" data-pack="${escapeAttribute(id)}" aria-pressed="${on}" aria-label="${on ? "Remove from favourites" : "Add to favourites"}: ${escapeAttribute(name)}" title="${on ? "Favourite pack" : "Add to favourites"}"><span aria-hidden="true">${on ? "★" : "☆"}</span></button>`;
+  return `<button type="button" class="pack-fav${starClass(id)} ${cls}" data-do="pack-favourite" data-pack="${escapeAttribute(id)}" aria-pressed="${on}" aria-label="${on ? "Remove from favourites" : "Add to favourites"}: ${escapeAttribute(name)}" title="${starTitle(id)}"><span aria-hidden="true">${on ? "★" : "☆"}</span></button>`;
 }
 // Wider star + text toggle used in the pack details window.
 export function packFavouriteToggle(id) {
   const on = favourites.has(id);
-  return `<button type="button" class="pack-fav-toggle" data-do="pack-favourite" data-pack="${escapeAttribute(id)}" aria-pressed="${on}"><span aria-hidden="true">${on ? "★" : "☆"}</span> <span>${on ? "Favourite pack" : "Add to favourites"}</span></button>`;
+  return `<button type="button" class="pack-fav-toggle${starClass(id)}" data-do="pack-favourite" data-pack="${escapeAttribute(id)}" aria-pressed="${on}"><span aria-hidden="true">${on ? "★" : "☆"}</span> <span>${starTitle(id)}</span></button>`;
 }
 // Shelf heading badge, empty when no favourite pack is in stock.
 export const favouritesInStock = (count) =>

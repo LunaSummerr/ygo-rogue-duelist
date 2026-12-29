@@ -9,7 +9,13 @@
 //     start, before anything reads it; any other mod is removed at once. A removal that stopped the game is finished at
 //     the next start (finishRemovals), and one that stopped it twice offers to remove every mod instead.
 //   - The "Start with mods?" window and the start after a crashed one offer "Remove all mods…" (mod-loader.js).
-import { deleteMod } from "./mod-store.js";
+import { deleteMod, storedKeys } from "./mod-store.js";
+import {
+  MODS_DB,
+  PICTURES_DB,
+  dropModDatabase,
+  durableMark,
+} from "./mod-storage.js";
 
 const REMOVING = "ygo-mods-removing-v1";
 // What the mods leave besides their database: update offers, "what's new" notes, the crash mark, the mods folder marks
@@ -64,16 +70,52 @@ export const retryRemovals = () => {
   if (mark) {
     mark.tries = 1;
     write(mark);
+    void saveTries(1);
   }
 };
+// The tries are kept in IndexedDB too (Dec 27): removing the 287 MB All-in-One mod ran the browser out of memory within
+// seconds of each start (Windows app crash-log: "BrowserProcessExited ... 0xE0000008" every few seconds), which lost the
+// localStorage count with it, so the offer to remove every mod never came (mod-storage.js durableMark).
+const TRIES_KEY = "removal-tries";
+const storedTries = () =>
+  durableMark("readonly", (s) => s.get(TRIES_KEY)).then((n) => Number(n) || 0);
+const saveTries = (tries) =>
+  durableMark("readwrite", (s) =>
+    tries ? s.put(tries, TRIES_KEY) : s.delete(TRIES_KEY),
+  );
+// Every mod and its downloaded card pictures, dropped whole: nothing is read, however large the mods are. 'ok' or why not.
+async function dropEveryMod() {
+  const dropped = await dropModDatabase(MODS_DB);
+  if (dropped === "ok") await dropModDatabase(PICTURES_DB);
+  return dropped;
+}
 // At a start, before any mod is read: the marked mods are removed. {removed: [names], stuck: [names]}; stuck means the
-// removal already stopped two starts, so the player is offered to remove every mod.
-export async function finishRemovals({ remove = deleteMod } = {}) {
+// removal already stopped two starts, so the player is offered to remove every mod. When the marked mods are all the
+// installed ones, the database is dropped whole instead of deleting their records (Dec 27: deleting a large mod's record
+// ran the browser out of memory, "even removing the mod crashes the game").
+export async function finishRemovals({
+  remove = deleteMod,
+  installed = storedKeys,
+  dropAll = dropEveryMod,
+  tries: triesOf = storedTries,
+  keepTries = saveTries,
+} = {}) {
   const mark = read();
   if (!mark?.ids.length) return { removed: [], stuck: [] };
+  mark.tries = Math.max(mark.tries || 0, await triesOf().catch(() => 0));
   if (mark.tries >= 2) return { removed: [], stuck: [...mark.names] };
-  mark.tries = (mark.tries || 0) + 1;
+  mark.tries += 1;
   write(mark);
+  await keepTries(mark.tries);
+  const keys = await installed().catch(() => null);
+  if (
+    keys?.every((key) => mark.ids.includes(String(key))) &&
+    (await dropAll()) === "ok"
+  ) {
+    write(null);
+    await keepTries(0);
+    return { removed: [...mark.names], stuck: [] };
+  }
   const removed = [];
   for (const [i, id] of [...mark.ids].entries()) {
     const ok = await Promise.race([
@@ -91,10 +133,12 @@ export async function finishRemovals({ remove = deleteMod } = {}) {
     }
   }
   const left = read();
+  if (!left) await keepTries(0);
   return { removed, stuck: left && left.tries >= 2 ? [...left.names] : [] };
 }
 
-// Every mod gone: the database is dropped whole (no mod is read), the mods folder's ZIPs are kept out, the leftovers go.
+// Every mod gone: the databases are dropped whole (no mod is read, so this also works when the storage is full), the mods
+// folder's ZIPs are kept out, the leftovers go.
 // Resolves {ok, problem}. The game's files and the saves are not touched.
 export async function removeAllMods({ clearMark = null } = {}) {
   try {
@@ -103,20 +147,9 @@ export async function removeAllMods({ clearMark = null } = {}) {
   } catch (error) {
     console.warn("Mods folder", error);
   }
-  const dropped = await Promise.race([
-    new Promise((resolve) => {
-      try {
-        const request = globalThis.indexedDB.deleteDatabase("ygo-mods");
-        request.onsuccess = () => resolve("ok");
-        request.onerror = () => resolve("error");
-        // Another tab still has the game open: the drop waits for it.
-        request.onblocked = () => resolve("blocked");
-      } catch {
-        resolve("error");
-      }
-    }),
-    late(20000, "late"),
-  ]);
+  // "blocked": another tab still has the game open. The downloaded card pictures belong to the mods, so they go too.
+  const dropped = await dropEveryMod();
+  await saveTries(0);
   for (const key of [...LEFTOVERS, REMOVING])
     try {
       localStorage.removeItem(key);

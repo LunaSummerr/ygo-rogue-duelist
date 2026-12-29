@@ -15,6 +15,9 @@ const GOOD = KEY + "-good",
   GOOD_EVERY = 5 * 60000;
 // saveTime(): a time above this (in seconds that would be the year 5138) must be in milliseconds.
 const MILLISECONDS_ABOVE = 1e11;
+// A write the browser neither finishes nor refuses within this long (ms) is given up and tried on a fresh connection.
+// Long enough for a slow or busy disk: a write that is only slow must not be cut off.
+const WRITE_DEADLINE_MS = 20000;
 // exportSave() keeps the download's blob URL alive this long (ms).
 const BLOB_URL_LIFETIME_MS = 60000;
 let database,
@@ -46,20 +49,35 @@ function open() {
 }
 // The browser can close a connection it handed out (iOS Safari does when the tab sits in the background or memory
 // runs short: "The database connection is closing", seen on itch.io 2026-11-12). Drop it and open a fresh one.
-async function drop() {
+// Not waited for: the connection may be the part that never answers (withDeadline).
+function drop() {
   const pending = database;
   database = undefined;
-  try {
-    (await pending)?.close();
-  } catch {}
+  pending?.then((db) => db.close()).catch(() => {});
+}
+// Rejects after WRITE_DEADLINE_MS. A browser can also leave a write without any answer. Every campaign command waits for
+// the one before it, so a duel then stands still for good and Surrender does nothing (what flag c11888ed describes,
+// Dec 25; its cause could not be reproduced). The error has no text: storageError() then shows its own.
+function withDeadline(work, giveUp) {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      giveUp();
+      reject(Error());
+    }, WRITE_DEADLINE_MS);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 // Runs one request in a 'saves' transaction and resolves with its result once the transaction has committed.
 function once(mode, operation) {
-  return open().then(
+  let tx = null,
+    gaveUp = false;
+  const work = open().then(
     (db) =>
       new Promise((resolve, reject) => {
-        const tx = db.transaction("saves", mode),
-          request = operation(tx.objectStore("saves"));
+        if (gaveUp) return;
+        tx = db.transaction("saves", mode);
+        const request = operation(tx.objectStore("saves"));
         tx.oncomplete = () => resolve(request.result);
         tx.onerror = () =>
           reject(
@@ -68,6 +86,14 @@ function once(mode, operation) {
         tx.onabort = () => reject(tx.error || Error("Save interrupted"));
       }),
   );
+  if (mode !== "readwrite") return work;
+  // A write given up on is aborted, so it can never land later over a newer save.
+  return withDeadline(work, () => {
+    gaveUp = true;
+    try {
+      tx?.abort();
+    } catch {}
+  });
 }
 // One quiet retry on a fresh connection before anything is shown; a full device is not retried.
 async function transaction(mode, operation) {
@@ -75,7 +101,7 @@ async function transaction(mode, operation) {
     return await once(mode, operation);
   } catch (error) {
     if (error?.name === "QuotaExceededError") throw error;
-    await drop();
+    drop();
     return once(mode, operation);
   }
 }
@@ -245,7 +271,7 @@ export const webStorage = {
           error = next;
         }
       }
-      await drop();
+      drop();
       throw new Error(storageError(error), { cause: error });
     }
   },

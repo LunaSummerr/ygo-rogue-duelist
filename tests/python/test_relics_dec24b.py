@@ -82,7 +82,7 @@ def test_deal_with_the_devil_stocks_shadow_relics_at_doubling_prices(run):
     run["gold"] = 10_000
     rng = random.Random(5)
     devil = []
-    for _ in range(40):
+    for _ in range(400):  # the run itself is random: some sell few relics
         g.restock(run, rng)
         devil = [i for i, x in enumerate(run["shop"]) if x.get("devil")]
         if len(devil) >= 2:
@@ -109,6 +109,38 @@ def test_deal_with_the_devil_relic_costs_the_shown_price(run):
     g.buy(run, 0, random.Random(1))
     assert run["gold"] == 0 and run["devil_bought"] == 2
     assert key in run["cursed_artifacts"]
+
+
+def test_a_locked_shadow_relic_stays_through_rerolls(run):
+    """OGMagikarps (Discord, 2026-12-26): the lock was dropped at the next stock."""
+    run["artifacts"].append("deal_with_the_devil")
+    key = "cursed_brittle_armor"
+    run["relic_locks"] = [key]
+    for seed in range(5):
+        g.restock(run, random.Random(seed))
+        offers = [x for x in run["shop"] if x["id"] == key]
+        assert len(offers) == 1 and offers[0]["devil"]
+        assert offers[0]["price"] == relics_dec24b.devil_price(run)
+        assert run["relic_locks"] == [key]
+        relics = [x for x in run["shop"] if x["kind"] == "artifact"]
+        assert len({x["id"] for x in relics}) == len(relics) == 3
+
+
+@pytest.mark.parametrize(
+    "relics, lp", [(["gun", "phoenix_rebirth"], 1000), (["gun"], 1)]
+)
+def test_a_win_effect_at_0_lp_is_a_win(run, relics, lp):
+    """Shadox (Discord, 2026-12-26): Gun won the Duel at 0 LP before Phoenix Feather's save, and the run was lost."""
+    run["artifacts"].extend(relics)
+    rng = random.Random(1)
+    run["selected"] = list(range(len(run["pool"])))
+    run["opponent"] = run["routes"][0]
+    g.prepare_duel(run, rng)
+    result = dict(protocol=1, id=run["duel"]["id"], winner=0, lp=0, events=[], reason=1)
+    g.finish_duel(run, result, rng)
+    assert run["stage"] != "gameover"
+    assert run["lp"] >= lp
+    assert "phoenix_rebirth" not in run["artifacts"]
 
 
 def test_relic_picker_is_not_sold_with_no_relic_left_to_pick(run):

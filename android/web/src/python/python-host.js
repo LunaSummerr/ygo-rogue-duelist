@@ -155,6 +155,8 @@ export async function startPython({
     mode: host.mode,
     report: started?.report || null,
     files: (files) => call("files", files),
+    // campaign-pyc.zip's bytes (an ArrayBuffer) or null; true when Python uses them.
+    bytecode: (zip) => call("bytecode", zip && new Uint8Array(zip)),
     restoreSaves: (saved) => call("restoreSaves", saved),
     saves: () => call("saves"),
     run: (code, globals) => call("run", code, globals),

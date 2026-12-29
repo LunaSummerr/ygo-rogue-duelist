@@ -11,7 +11,7 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** Serves the image the player copies or shares (cache/share/*.png) read-only to the apps they paste or share it into. */
+/** Serves the image or replay the player copies or shares (cache/share) read-only to the apps they paste or share it into. */
 public final class ShareImageProvider extends ContentProvider {
     static final String AUTHORITY = "com.shadowrun.game.share";
     static File directory(Context context) { return new File(context.getCacheDir(), "share"); }
@@ -19,15 +19,15 @@ public final class ShareImageProvider extends ContentProvider {
 
     private File file(Uri uri) throws FileNotFoundException {
         String name = uri.getLastPathSegment();
-        if (name == null || !name.matches("[A-Za-z0-9 _.()-]{1,100}\\.png")) throw new FileNotFoundException();
+        if (name == null || !name.matches("[A-Za-z0-9 _.()-]{1,120}\\.(png|ygoreplay)")) throw new FileNotFoundException();
         File file = new File(directory(getContext()), name);
         if (!file.isFile()) throw new FileNotFoundException();
         return file;
     }
     @Override public boolean onCreate() { return true; }
-    @Override public String getType(Uri uri) { return "image/png"; }
+    @Override public String getType(Uri uri) { return String.valueOf(uri.getLastPathSegment()).endsWith(".png") ? "image/png" : "application/octet-stream"; }
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        if (!"r".equals(mode)) throw new SecurityException("Shared images are read-only.");
+        if (!"r".equals(mode)) throw new SecurityException("Shared files are read-only.");
         return ParcelFileDescriptor.open(file(uri), ParcelFileDescriptor.MODE_READ_ONLY);
     }
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] args, String sort) {

@@ -119,6 +119,10 @@ export const teamSeats = (room, team) =>
   Array.from({ length: roomSize(room) }, (_, seat) => seat).filter(
     (seat) => teamOf(room, seat) === team,
   );
+// The relics a team duels with: every copy each partner drafted, as in a 1v1 duel (Matt on Discord, 2026-12-28: three
+// relics that heal 200 LP healed 200 in 2v2, because a relic counted once per team).
+export const teamRelics = (room, team) =>
+  teamSeats(room, team).flatMap((seat) => room.relics?.[seat] || []);
 // The engine's duelist order: the team going first, then the other, partners in seat order. Partners take turns
 // leading off: in even-numbered games the higher seat goes first.
 export const duelOrder = (room) =>
@@ -213,7 +217,7 @@ export function validateDeck(
         : "Side Deck may contain 0–15 cards.",
     );
   if (!Array.isArray(deck.extra) || deck.extra.length > 15)
-    errors.push("Fusion Deck may contain 0–15 cards.");
+    errors.push("Extra Deck may contain 0–15 cards.");
   if (all.some((id) => !Number.isInteger(id))) errors.push("Invalid card ID.");
   const owned = counts(pool),
     used = counts(all),
@@ -253,13 +257,13 @@ export function validateDeck(
       );
   for (const id of deck.main || [])
     if (isExtraDeckCard(catalog.get(id)))
-      errors.push("Fusion Monsters belong in the Fusion Deck.");
+      errors.push("Fusion Monsters belong in the Extra Deck.");
   for (const id of deck.extra || [])
     if (
       !(randomOk && isRandomId(id) && !catalog.has(id)) &&
       !isExtraDeckCard(catalog.get(id))
     )
-      errors.push("Only Fusion Monsters belong in the Fusion Deck.");
+      errors.push("Only Fusion Monsters belong in the Extra Deck.");
   if (original) {
     if (deck.main.length !== original.main.length)
       errors.push("Keep your starting Main Deck size.");

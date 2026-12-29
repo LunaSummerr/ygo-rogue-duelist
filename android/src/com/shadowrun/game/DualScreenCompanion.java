@@ -224,6 +224,8 @@ public final class DualScreenCompanion implements DisplayManager.DisplayListener
             s.setGeolocationEnabled(false);
             browser.addJavascriptInterface(new PanelBridge(), "RogueDualPanelNative");
             browser.setWebViewClient(new WebViewClient() {
+                // The game's own WebView shares this process and restarts the app (MainActivity.restartAfterPageCrash).
+                @Override public boolean onRenderProcessGone(WebView w, RenderProcessGoneDetail detail) { return true; }
                 @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) { return true; }
                 @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest request) {
                     Uri uri = request.getUrl();

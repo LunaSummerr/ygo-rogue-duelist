@@ -16,10 +16,17 @@ from game_types import Run
 # Beast-Warrior in script() below.
 # Hint numbers for the client (duel.js): one of these plus the relic's index in ART_INFO says which relic it is about.
 RELIC_HINT = 1800000000  # the relic acted
+# The description of the Special Summon a relic gives a card (plus the relic's index), so the client names the relic when a
+# card has several ways to be Special Summoned (Lizard and RegalSeraph on Discord, 2026-12-28; effect-chooser.js).
+RELIC_SUMMON = 1870000000
 AMPLIFIED_LEVEL = 2  # Challenge Level from which curses are amplified
 TOON_SETCODE = 0x62  # the "Toon" archetype
 MIRROR_RELICS = 2  # relics Relic Mirror gives the opponent
 AMPLIFIED_MIRROR_RELICS = 4  # the same when amplified (duplicates counting)
+# Relics Relic Mirror never copies. Ring of Defense only reports losses in the Duel (its healing comes afterwards), so a
+# copy would do nothing. Solemn Relic's negate, and Royal Guard's, which fuses it in, would negate the player's first
+# effect with their own relic (Deds, Discord Dec 15; user, 2026-12-27: "Relic Mirror skips the Solemn relic").
+NEVER_MIRRORED = ("ring_of_defense", "solemn_relic", "royal_guard")
 RACES = {
     "Warrior": "RACE_WARRIOR",
     "Spellcaster": "RACE_SPELLCASTER",
@@ -243,6 +250,13 @@ local t=r:Clone() t:SetCode(EFFECT_CHANGE_ATTRIBUTE) t:SetValue({attribute}) if 
             lambda m: label + m.group(0),
             text,
         )
+        # A summon procedure gets the relic's own description, in place of a shared or missing one.
+        summon = f"SetDescription({RELIC_SUMMON + list(ART_INFO).index(current_relic)})"
+        text = re.sub(
+            r"(\w+):SetCode\(EFFECT_SPSUMMON_PROC\)",
+            lambda m: f"{m.group(0)} {m.group(1)}:{summon}",
+            text,
+        )
         # An effect the relic gives a card carries the relic's key next to its description (a Lua comment), so the client's
         # effect chooser names the relic that gave it, never the card or a relic that only mentions the card (user,
         # 2026-12-14: Living Monolith's face-down effect showed as the monster's own, with the monster's text).
@@ -339,6 +353,8 @@ Duel.RegisterEffect(e,0) end""")
                 "SET_IT_UP_CODES",
                 ",".join(str(int(c)) for c in run.get("set_it_up_cards", [])),
             )
+        # Deck Master's card and Naughty or Nice's Stinkers cards (relics_dec26).
+        expanded = __import__("relics_dec26").fill(kind, expanded, run)
         # Undying Legion: the first copy halves LP gains once per copy (UNDYING_LEGION_TOTAL is filled in below), later copies add nothing.
         if kind == "fused_undying_legion":
             undying_copies += 1
@@ -687,6 +703,9 @@ Duel.RegisterEffect(e,0) end""")
         lines.append(ashen_droll(scale))
     if "ojamagic" in run.get("curses", []):
         lines.append(ojamagic(scale, run["curses"].count("ojamagic")))
+    # Lich's Mastery's first-Standby banish comes after the Miller curse's mill (relics_dec26; user, 2026-12-26).
+    if not run.get("mirror_only"):
+        lines.append(__import__("relics_dec26").after_curses(run))
     # Blindfold (2026-12-21, never stacks): only what you see changes, so it is a marker the client reads (masked-monsters.js):
     # each opponent monster is shown face-down with this chance, every one when amplified.
     if "blindfold" in run.get("curses", []):
@@ -753,12 +772,11 @@ def mirror_relics(run: Run):
             else acts_in_duel(key)
         )
     ]
-    # Ring of Defense only reports losses in the Duel; its healing comes afterwards, so a copy would do nothing.
     usable = [
         key
         for key in usable
-        if key != "ring_of_defense"
-        and not (key == "magic_mirror" and copy == "ring_of_defense")
+        if key not in NEVER_MIRRORED
+        and not (key == "magic_mirror" and copy in NEVER_MIRRORED)
     ]
     # Defense Proficiency on both sides on top of Mercy left battle damage near zero and the duel crawled into the
     # slow-duel penalty (Prunk44/user, 2026-11-12): with Mercy, the opponent never gets a copy of it.

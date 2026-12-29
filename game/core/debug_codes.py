@@ -132,6 +132,7 @@ def give_relic(run: Run, wanted):
         ar.trim_to_copy_limit(run)
     relic_fusions.fuse(run)
     ar.reconcile_turn_order(run)
+    __import__("relics_dec26").settle(run)  # Millennium Puzzlebox's copies
     return dict(relic=content.ARTIFACTS[key][0], key=key)
 
 

@@ -23,6 +23,7 @@ const POSITION_ATTACK = 0x3; // POS_FACEUP_ATTACK 0x1 | POS_FACEDOWN_ATTACK 0x2
 const RELIC_LP_COST = 300; // Trapbound Idol's cost, and Spell/Trap Jammer's before the Challenge LVL doubling
 export const ACTIVATION_REASONS = {
   trapInHand: "Traps must be Set before they can be activated.",
+  trapSetMainOnly: "Traps can only be Set during your own Main Phase.",
   trapSetTurn: "Traps can’t be activated the turn they’re Set.",
   quickSetTurn: "Quick-Play Spells can’t be activated the turn they’re Set.",
   spellOpponentTurn:
@@ -65,6 +66,32 @@ const own = (entry, loc, seq) =>
   (entry.controller ?? entry.player ?? 0) === 0 &&
   entry.location === loc &&
   entry.sequence === seq;
+
+// Whether a Spell & Trap Zone is free. Narrow Gate closes the outer zones (approved_relic_effects.py), so the open ones are centred.
+const ALL_ZONES = 5;
+function hasFreeZone(info) {
+  const open = Math.max(
+      0,
+      Math.min(ALL_ZONES, Number(info.modifiers?.spellTrapZones ?? ALL_ZONES)),
+    ),
+    first = Math.floor((ALL_ZONES - open) / 2);
+  for (let i = first; i < first + open; i++) if (!info.spells?.[i]) return true;
+  return false;
+}
+// Why a Trap in the hand cannot be activated: it must be Set, and when it cannot be Set now either, what stops that
+// (Discord, 2026-12-25: "why can't I put this card face down?" under a note that only said to Set it).
+function handTrapReason(info, inMainPhase) {
+  const { pending, loc, seq, M } = info,
+    settable =
+      pending?.player === 0 &&
+      pending.type === M.SELECT_IDLECMD &&
+      pending.spell_sets?.some((entry) => own(entry, loc, seq));
+  if (settable) return ACTIVATION_REASONS.trapInHand;
+  if (!inMainPhase) return ACTIVATION_REASONS.trapSetMainOnly;
+  return hasFreeZone(info)
+    ? ACTIVATION_REASONS.trapInHand
+    : ACTIVATION_REASONS.zonesFull;
+}
 
 // Returns the reason text, or '' when no greyed Activate belongs in the menu (the card is not your Spell/Trap in hand
 // or Set, or the engine already lists an activation for it).
@@ -116,13 +143,15 @@ export function activationBlock(info) {
     (info.modifiers?.activeRelics?.[0] || []).includes("spell_ambush");
   const quick = spell && (!!(typeBits & TYPE_QUICKPLAY) || sanctuary || ambush),
     reasons = ACTIVATION_REASONS;
+  const myTurn = info.turnPlayer === 0,
+    main = info.phase === PHASE_MAIN1 || info.phase === PHASE_MAIN2;
   // Card rules first: they hold whatever the timing. A card whose own text makes an exception falls through.
   if (
     trap &&
     loc === L.HAND &&
     !/activate (this card )?(from|in) (your|the) hand/i.test(text)
   )
-    return reasons.trapInHand;
+    return handTrapReason(info, myTurn && main);
   // setTurnException: a face-up card of yours lets cards be activated the turn they are Set (Temple of the Kings).
   if (
     set &&
@@ -133,8 +162,6 @@ export function activationBlock(info) {
     !SET_TURN_TEXT.test(text)
   )
     return trap ? reasons.trapSetTurn : reasons.quickSetTurn;
-  const myTurn = info.turnPlayer === 0,
-    main = info.phase === PHASE_MAIN1 || info.phase === PHASE_MAIN2;
   if (spell && !quick) {
     if (!myTurn) return reasons.spellOpponentTurn;
     if (!main) return reasons.spellMainOnly;
@@ -149,15 +176,8 @@ export function activationBlock(info) {
     )
   )
     return reasons.finishChoice;
-  if (spell && loc === L.HAND && !(typeBits & TYPE_FIELD)) {
-    const zones = Math.max(
-      0,
-      Math.min(5, Number(info.modifiers?.spellTrapZones ?? 5)),
-    );
-    let free = 0;
-    for (let i = 0; i < zones; i++) if (!info.spells?.[i]) free++;
-    if (!free) return reasons.zonesFull;
-  }
+  if (spell && loc === L.HAND && !(typeBits & TYPE_FIELD) && !hasFreeZone(info))
+    return reasons.zonesFull;
   const cost = activationCost(info, spell);
   if (cost) return cost;
   if (trap && typeBits & TYPE_COUNTER) return reasons.counter;

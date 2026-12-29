@@ -17,6 +17,8 @@ monster of a "When ... is Summoned" moment.
 """
 
 import game_path
+import mod_blocks
+import relic_options
 from game_types import Rng, Run
 
 # Monster Type name (as the card data and the Mod Maker spell it) -> the EDOPro Lua constant.
@@ -108,20 +110,28 @@ def _game_archetypes():
 # Card names (a "card" parameter): the card pool's names (campaign.BY_NAME, mods' cards included once the run content is
 # loaded), else the card database. The Lua checks the card's code (c:IsCode also matches its alternate artworks).
 _names = None
+# The last card_codes() built from campaign.BY_NAME: (that dict, its size, the codes). A duel's finish asks about 60
+# times and building it each time cost 0.3 s on a PC (perf, 2026-12-26). campaign_expansion replaces BY_NAME with a new
+# dict when the pool changes, and the dict is kept here so its identity cannot be reused.
+_pool_codes = (None, 0, {})
 
 
 def card_codes():
-    """Card name -> card id for the "card" parameters (see above)."""
-    global _names
+    """Card name -> card id for the "card" parameters (see above). Callers only read it."""
+    global _names, _pool_codes
     try:
         import campaign
 
         if campaign.BY_NAME:
-            return {
-                name: int(card["id"])
-                for name, card in campaign.BY_NAME.items()
-                if isinstance(card, dict) and card.get("id")
-            }
+            pool, size, codes = _pool_codes
+            if pool is not campaign.BY_NAME or size != len(pool):
+                codes = {
+                    name: int(card["id"])
+                    for name, card in campaign.BY_NAME.items()
+                    if isinstance(card, dict) and card.get("id")
+                }
+                _pool_codes = (campaign.BY_NAME, len(campaign.BY_NAME), codes)
+            return codes
     except Exception:
         pass
     if _names is None:
@@ -268,6 +278,11 @@ CATALOGUE = {
         "banished": dict(text="When {side} card is banished", params={"side": "side"}),
         "monster_effect": dict(
             text="When {side} monster effect resolves", params={"side": "side"}
+        ),
+        # Every phase of the turn (user, Dec 26): the blocks above have only some of them.
+        "phase": dict(
+            text="At the start of {whose} {phase}",
+            params={"whose": "whose", "phase": "choice"},
         ),
         "always": dict(text="While you own this relic", params={}),
         # Summon procedures (Blue-Eyes Radiance): the card gets a way to be Special Summoned. Costs are cost_* "if" blocks.
@@ -1136,6 +1151,11 @@ CATALOGUE["when"].update(
             text="At the end of the Damage Step, if {side} monster attacked",
             params={"side": "side"},
         ),
+        # Farn Magi on Discord, Dec 26: "when a card is sent from <any place> to <any place>".
+        "card_moves": dict(
+            text="When {side} card is {moved_to} {moved_from}",
+            params={"side": "side", "moved_to": "choice", "moved_from": "choice"},
+        ),
     }
 )
 CATALOGUE["if"].update(
@@ -1233,6 +1253,9 @@ PARAM_CHOICES["indes"] = [
     ("battle", "battle"),
     ("effect", "card effects"),
 ]
+PARAM_CHOICES["phase"] = relic_options.PHASE_LABELS
+PARAM_CHOICES["moved_from"] = relic_options.place_labels(relic_options.MOVED_FROM)
+PARAM_CHOICES["moved_to"] = relic_options.place_labels(relic_options.MOVED_TO)
 PER_ACTIONS = {"boost_atk_per", "weaken_atk_per"}
 CONTINUOUS_ONLY |= {
     "double_battle_damage_taken",
@@ -1279,6 +1302,17 @@ GONE_WHENS = {
     "banished",
     "tributed",
     "leaves_field",
+    "card_moves",
+}
+# Moments about cards that are not an "it" but can name which cards (relic_options.moment_lua).
+CARD_WHENS = {
+    "added_to_hand",
+    "discarded",
+    "drawn",
+    "card_set",
+    "spell_activated",
+    "trap_activated",
+    "monster_effect",
 }
 FIELD_WHENS = (
     SUMMON_WHENS
@@ -1313,7 +1347,17 @@ def _choice(block, key: str):
 def _it_group(when, me, op) -> str:
     """Lua: the group "it" is at that moment (procedures make their own)."""
     k = when["k"]
+    if when.get("side") == "either":
+        yours = _it_group({**when, "side": "you"}, me, op)
+        theirs = _it_group({**when, "side": "opponent"}, me, op)
+        return f"(function() local g=Group.CreateGroup() g:Merge({yours}) g:Merge({theirs}) return g end)()"
+    if when.get("cards"):
+        plain = _it_group({**when, "cards": None}, me, op)
+        test = relic_options.filter_lua(when["cards"])
+        return f"({plain}):Filter(function(c) return {test} end,nil)"
     p = me if when.get("side", "you") == "you" else op
+    if k in CARD_WHENS:
+        return relic_options.moment_group(when, p, me, op)
     if k in ("attack_declared", "direct_attack", "damage_step_end"):
         return "Group.FromCards(Duel.GetAttacker())"
     if k == "attack_targeted":
@@ -1323,6 +1367,9 @@ def _it_group(when, me, op) -> str:
             f"(function() local a,d=Duel.GetAttacker(),Duel.GetAttackTarget() if a and a:IsControler({p}) then return Group.FromCards(a) end "
             f"if d and d:IsControler({p}) then return Group.FromCards(d) end return Group.CreateGroup() end)()"
         )
+    if k == "card_moves":
+        moved = relic_options.moved_lua(when, p)
+        return f"eg:Filter(function(c) return {moved} end,nil)"
     if k == "sent_to_gy":
         return f"eg:Filter(function(c) return c:IsControler({p}) end,nil)"
     if k == "leaves_field":
@@ -1455,7 +1502,7 @@ def _new_action(block, me, op):
         count = COUNT_LUA[_choice(block, "count")].format(me=me, op=op)
         if k == "boost_atk_per":
             return f"do local ct={count} if ct>0 then {_stat('EFFECT_UPDATE_ATTACK', f'ct*{n}', me, _monster_filter(block.get('monster')))} end end"
-        return f"do local ct={count} if ct>0 then {_stat('EFFECT_UPDATE_ATTACK', f'-ct*{n}', op, 'true')} end end"
+        return f"do local ct={count} if ct>0 then {_stat('EFFECT_UPDATE_ATTACK', f'-ct*{n}', op, _monster_filter(block.get('monster')))} end end"
     if k == "gain_lp_difference":
         return f"do local v=math.floor(math.abs(Duel.GetLP({me})-Duel.GetLP({op}))/2) if v>0 then Duel.Recover({me},v,REASON_EFFECT) end end"
     if k == "hand_refresh":
@@ -1526,7 +1573,39 @@ def card_blocks():
             }
         except (OSError, ValueError):
             _card_blocks = {"do": set(), "if": set()}
+        # The Mod Maker's own blocks say themselves whether a relic can use them (data/mod-blocks.json).
+        for category, blocks in mod_blocks.DATA["blocks"].items():
+            for key, block in blocks.items():
+                if block["relic"]:
+                    part = {"conds": "if", "costs": "if"}.get(category, "do")
+                    part = "when" if block.get("event") else part
+                    _card_blocks.setdefault(part, set()).add(key)
+        # The randomizer's own costs that need no card of their own.
+        _card_blocks["if"].update(mod_blocks.DATA["relic_costs"])
     return _card_blocks
+
+
+def _usable_piece(category, piece) -> bool:
+    """Whether a relic can use a block held by another one ("or" branches, "if ... do ...")."""
+    part = "do" if category == "acts" else "if"
+    return category == "limits" or piece.get("k") in card_blocks()[part]
+
+
+def _card_kind(block):
+    """Which of the randomizer's lists a relic's card block is of: conds, costs, acts, or auras (always on)."""
+    key = block["k"][len(CARD) :]
+    for category, blocks in mod_blocks.DATA["blocks"].items():
+        if key in blocks:
+            return category
+    return "costs" if key in mod_blocks.DATA["relic_costs"] else "acts"
+
+
+def _is_cost(block) -> bool:
+    return block["k"] in COSTS or _is_card(block) and _card_kind(block) == "costs"
+
+
+def _is_aura(block) -> bool:
+    return _is_card(block) and _card_kind(block) == "auras"
 
 
 def _is_card(block):
@@ -1540,6 +1619,8 @@ def _piece(block):
 
     import randomizer
 
+    if mod_blocks.spec_of({**block, "k": block["k"][len(CARD) :]}):
+        return relic_options.card_piece(block)
     p = json.loads(json.dumps(dict(block, k=block["k"][len(CARD) :])))
     for f in ("race", "exclude_race", "tk_race"):
         if isinstance(p.get(f), str):
@@ -1559,7 +1640,11 @@ def _card_text(block, part):
     import randomizer
 
     p = dict(block, k=block["k"][len(CARD) :])
-    if part == "if":
+    if p["k"] in randomizer.COSTS:
+        return randomizer._fmt(
+            randomizer.COSTS[p["k"]]["text"], p, {"slot": "s_normal", "name": ""}
+        )
+    if part in ("if", "when"):
         return randomizer._piece_text("conds", p, "s_normal").strip()
     meta = randomizer.CATEGORIES["acts"].get(p["k"], {})
     try:
@@ -1607,10 +1692,11 @@ def normalize(effects: list):
 
 def _check(block, part):
     if _is_card(block):
-        if part == "when" or block["k"][len(CARD) :] not in card_blocks()[part]:
+        if block["k"][len(CARD) :] not in card_blocks().get(part, ()):
             raise ValueError(
                 f'the card block {block["k"][len(CARD) :]} cannot be used in a relic\'s "{part}"'
             )
+        mod_blocks.check_piece({**block, "k": block["k"][len(CARD) :]}, _usable_piece)
         return CATALOGUE[part].get("chance")
     # Validate one block of the given part ('when', 'if' or 'do') against CATALOGUE; return its catalogue entry.
     if not isinstance(block, dict) or block.get("k") not in CATALOGUE[part]:
@@ -1620,13 +1706,14 @@ def _check(block, part):
     spec = CATALOGUE[part][block["k"]]
     if block["k"] == "token":
         _check_token(block)
+    relic_options.check(block, part)
     for key, kind in spec["params"].items():
         if isinstance(kind, tuple):
             _number(block, key, kind)
         elif kind == "whose" and block.get(key, "you") not in WHOSE_TEXT:
             raise ValueError(f'"{block["k"]}": whose must be you, opponent or each')
-        elif kind == "side" and block.get(key, "you") not in ("you", "opponent"):
-            raise ValueError(f'"{block["k"]}": side must be you or opponent')
+        elif kind == "side" and block.get(key, "you") not in relic_options.SIDES:
+            raise ValueError(f'"{block["k"]}": side must be you, opponent or either')
         elif kind == "card":
             card_code(block.get(key))
         elif kind == "from" and block.get(key, "hand") not in FROM:
@@ -1637,7 +1724,9 @@ def _check(block, part):
             )
         elif kind == "monster":
             monster = block.get(key, "any")
-            if str(monster).startswith("set:"):
+            if isinstance(monster, dict):
+                relic_options.check_filter(monster)
+            elif str(monster).startswith("set:"):
                 if monster[4:] not in archetypes():
                     raise ValueError(
                         f'"{block["k"]}": {monster[4:]} is not an archetype the game knows'
@@ -1673,6 +1762,8 @@ def _monster_filter(m):
     # Lua test on a card `c` for a monster parameter: any / a Type / an archetype (set code) / an Attribute.
     if not m or m == "any":
         return "true"
+    if isinstance(m, dict):
+        return relic_options.filter_lua(m)
     if m in RACE_CONST:
         return f"c:IsRace({RACE_CONST[m]})"
     if str(m).startswith("set:"):
@@ -1687,6 +1778,20 @@ def _fill(text, block):
     # A catalogue text with the block's parameters written in ({whose}, {card}, {from}, {side}, {monster}, {n}...).
     out = text
     side = block.get("side", "you")
+    if side == "either":
+        out = out.replace("{side} draws", "either player draws")
+        out = out.replace("{side}", "either player's")
+    monster = block.get("monster")
+    if isinstance(monster, dict):
+        out = out.replace(
+            "{monster} monsters", relic_options.filter_words(monster, True)
+        )
+        out = out.replace("{monster} monster", relic_options.filter_words(monster))
+    if block.get("k") == "phase":
+        words = relic_options.PHASES[_choice(block, "phase")][0]
+        if block.get("phase") == "battle_end":
+            out = out.replace("At the start", "At the end")
+        out = out.replace("{phase}", words)
     if block.get("k") in NAMED_TO:
         to = block.get("to", NAMED_TO[block["k"]][0])
         verb, dest = TO_TEXT[to]
@@ -1706,7 +1811,9 @@ def _fill(text, block):
         "{side} draws", "you draw" if side == "you" else "your opponent draws"
     )
     out = out.replace("{side}", "your" if side == "you" else "your opponent's")
-    monster_name = _monster_name(block.get("monster", "any"))
+    monster_name = _monster_name(
+        "any" if isinstance(monster, dict) else block.get("monster", "any")
+    )
     # Lower case: a sentence's first letter is made upper case where the sentence is put together (text).
     out = out.replace(
         "{monster} monsters",
@@ -1717,12 +1824,7 @@ def _fill(text, block):
         " monster" if monster_name is None else f" {monster_name} monster",
     )
     # Card kinds are written as on cards: "Normal Monsters you control", "if it is an Effect Monster".
-    if block.get("monster") in (
-        "kind:normal",
-        "kind:effect",
-        "kind:fusion",
-        "kind:ritual",
-    ):
+    if monster in ("kind:normal", "kind:effect", "kind:fusion", "kind:ritual"):
         out = out.replace(f"{monster_name} monster", f"{monster_name} Monster").replace(
             f"a {monster_name} Monster",
             (
@@ -1755,7 +1857,7 @@ def text(effects):
         if effect["when"]["k"] in PROCEDURES:
             sentences.append(_procedure_text(effect))
             continue
-        when = _fill(CATALOGUE["when"][effect["when"]["k"]]["text"], effect["when"])
+        when = _part_text(effect["when"], "when")
         limits = [
             block
             for block in effect.get("if", [])
@@ -1764,7 +1866,9 @@ def text(effects):
         conditions = [
             _part_text(block, "if")
             for block in effect.get("if", [])
-            if block["k"] not in LIMITS and block["k"] not in ROLLS
+            if block["k"] not in LIMITS
+            and block["k"] not in ROLLS
+            and not _is_cost(block)
         ]
         actions = [_part_text(block, "do") for block in effect.get("do", [])]
         if effect["when"]["k"] != "always":
@@ -1773,17 +1877,23 @@ def text(effects):
                 act.replace("Normal Summon each turn", "Normal Summon this turn")
                 for act in actions
             ]
-        body = ", then ".join(actions)
+        body = relic_options.join_words(effect.get("do", []), actions)
         # A coin toss or a die roll comes before the actions ("toss a coin, and if it is heads, draw 1 card").
         for block in effect.get("if", []):
             if block["k"] == "coin_heads":
-                body = "toss a coin, and if it is heads, " + body
+                body = (
+                    relic_options.coin_words(block)
+                    or "toss a coin, and if it is heads, "
+                ) + body
             elif block["k"] == "dice_at_least":
                 body = (
                     f"roll a six-sided die, and if the result is {block.get('n')} or higher, "
                     + body
                 )
         # "if you choose to" (you_choose): the relic asks first, so the text offers it ("you can draw 1 card").
+        costs = [_part_text(b, "if") for b in effect.get("if", []) if _is_cost(b)]
+        if costs:
+            body = " and ".join(costs) + "; " + body
         if any(block["k"] == "you_choose" for block in effect.get("if", [])):
             body = "you can " + body
         if conditions:
@@ -1797,7 +1907,10 @@ def text(effects):
             )
         else:
             sentence = f"{when}: {body}"
-        extra = [_fill(CATALOGUE["if"][block["k"]]["text"], block) for block in limits]
+        extra = [
+            relic_options.times_words(block, _part_text(block, "if"))
+            for block in limits
+        ]
         sentences.append(sentence + (f" ({', '.join(extra)})" if extra else "") + ".")
     return " ".join(sentences)
 
@@ -1807,7 +1920,16 @@ def _part_text(block, part):
         return _card_text(block, part)
     if part == "do" and block.get("k") == "token":
         return _token_text(block)
-    return _fill(CATALOGUE[part][block["k"]]["text"], block)
+    if part == "do" and relic_options.is_pick(block):
+        return relic_options.pick_words(block)
+    if part == "do" and isinstance(block.get("monster"), dict) and block["k"] in WEAKEN:
+        whom = relic_options.filter_words(block["monster"], True)
+        plain = _fill(CATALOGUE["do"][block["k"]]["text"], block)
+        return plain.replace("monsters", whom, 1)
+    if block["k"] == "cost_discard" and block.get("cards"):
+        return "discard " + mod_blocks.count_words({**block["cards"], "n": block["n"]})
+    words = _fill(CATALOGUE[part][block["k"]]["text"], block)
+    return relic_options.moment_words(block, words) if part == "when" else words
 
 
 def _procedure_text(e):
@@ -1864,6 +1986,8 @@ def _condition(block, me, op):
     # Lua expression for one "if" block, or None for blocks with no board test (chance is rolled in lua()).
     # me / op are the player numbers (0 or 1) passed to the Duel.* functions.
     k, n = block["k"], block.get("n")
+    if _is_cost(block):
+        return None
     if _is_card(block):
         import randomizer
 
@@ -1907,8 +2031,16 @@ def _condition(block, me, op):
         "control_level_at_least": f"Duel.IsExistingMatchingCard(function(c) return c:IsFaceup() and c:IsLevelAbove({n}) end,{me},LOCATION_MZONE,0,1,nil)",
         "field_spell": "Duel.IsExistingMatchingCard(function(c) return c:IsFaceup() and c:IsType(TYPE_FIELD) end,0,LOCATION_FZONE,LOCATION_FZONE,1,nil)",
         "battle_phase_now": "Duel.GetCurrentPhase()>=PHASE_BATTLE_START and Duel.GetCurrentPhase()<=PHASE_BATTLE",
-        "once_per_turn": "last_turn~=Duel.GetTurnCount()",
-        "once_per_duel": "not used",
+        "once_per_turn": (
+            "last_turn~=Duel.GetTurnCount()"
+            if relic_options.times(block) == 1
+            else f"(last_turn~=Duel.GetTurnCount() or uses<{relic_options.times(block)})"
+        ),
+        "once_per_duel": (
+            "not used"
+            if relic_options.times(block) == 1
+            else f"total<{relic_options.times(block)}"
+        ),
     }.get(k)
 
 
@@ -1929,15 +2061,24 @@ def _choose(me, l1, l2, flt, hint, then) -> str:
     )
 
 
+# ATK/DEF changes of your opponent's monsters: all of them, unless a filter says which (user, Dec 26).
+WEAKEN = {
+    "weaken_atk",
+    "weaken_def",
+    "opponent_boost_atk",
+    "opponent_boost_def",
+    "weaken_atk_turn",
+    "weaken_atk_per",
+}
 # (code, sign, whose monsters, uses the monster filter) of each ATK/DEF action; "me" or "op".
 STATS = {
     "boost_atk": ("EFFECT_UPDATE_ATTACK", 1, "me", True),
     "boost_def": ("EFFECT_UPDATE_DEFENSE", 1, "me", True),
     "lower_atk": ("EFFECT_UPDATE_ATTACK", -1, "me", True),
-    "weaken_atk": ("EFFECT_UPDATE_ATTACK", -1, "op", False),
-    "weaken_def": ("EFFECT_UPDATE_DEFENSE", -1, "op", False),
-    "opponent_boost_atk": ("EFFECT_UPDATE_ATTACK", 1, "op", False),
-    "opponent_boost_def": ("EFFECT_UPDATE_DEFENSE", 1, "op", False),
+    "weaken_atk": ("EFFECT_UPDATE_ATTACK", -1, "op", True),
+    "weaken_def": ("EFFECT_UPDATE_DEFENSE", -1, "op", True),
+    "opponent_boost_atk": ("EFFECT_UPDATE_ATTACK", 1, "op", True),
+    "opponent_boost_def": ("EFFECT_UPDATE_DEFENSE", 1, "op", True),
 }
 
 
@@ -1954,6 +2095,8 @@ def _ask_possible(block, me, op):
     relic does not ask (and show its picture) for nothing: "add 1 random Spell from your GY" with no Spell in the GY.
     None = always ask."""
     k = block["k"]
+    if relic_options.is_pick(block):
+        return relic_options.pick_possible(block, me)
     flt = _monster_filter(block.get("monster"))
     if k == "recover_spell":
         return f"Duel.IsExistingMatchingCard(function(c) return c:IsType(TYPE_SPELL) and c:IsAbleToHand() end,{me},LOCATION_GRAVE,0,1,nil)"
@@ -1985,6 +2128,8 @@ def _action(block, me, op):
         import randomizer
 
         return f"Randomizer.RelicAct(e,{me},eg,ep,ev,re,r,rp,{randomizer._lua(_piece(block))})"
+    if relic_options.is_pick(block):
+        return relic_options.pick_lua(block, me)
     if k in NAMED_FROM:
         return _named(block, me, op)
     new = _new_action(block, me, op)
@@ -2261,7 +2406,7 @@ def _action(block, me, op):
             "EFFECT_UPDATE_ATTACK",
             -n,
             op,
-            "true",
+            flt,
             "RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END",
         )
     if k == "negate_attack":
@@ -2355,6 +2500,19 @@ def _named(block, me, op) -> str:
 
 
 def _event_lines(when, me, op):
+    """(event codes, Lua condition) of a moment, with the cards and amounts its settings ask for."""
+    if _is_card(when):
+        return relic_options.card_moment(_piece(when), me)
+    if when.get("side") == "either":
+        codes, yours = _event_lines({**when, "side": "you"}, me, op)
+        _, theirs = _event_lines({**when, "side": "opponent"}, me, op)
+        return codes, f"(({yours}) or ({theirs}))"
+    codes, trigger = _plain_event_lines(when, me, op)
+    group = _it_group({**when, "cards": None}, me, op) if when.get("cards") else ""
+    return codes, trigger + relic_options.moment_lua(when, group)
+
+
+def _plain_event_lines(when, me, op):
     # For a "when" block: (EDOPro event codes to listen to, Lua condition on that event). eg/ep/re/rp are the usual
     # EDOPro event arguments (cards, player, effect, effect's player); `player` is the one whose cards count.
     k, side = when["k"], when.get("side", "you")
@@ -2379,6 +2537,10 @@ def _event_lines(when, me, op):
         return ["EVENT_PHASE_START+PHASE_BATTLE_START"], whose
     if k == "main_phase":
         return ["EVENT_PHASE_START+PHASE_MAIN1"], whose
+    if k == "phase":
+        _, code, repeats = relic_options.PHASES[_choice(when, "phase")]
+        once = " and last_turn~=Duel.GetTurnCount()" if repeats else ""
+        return [code], whose + once
     if k == "end_phase":
         return ["EVENT_PHASE+PHASE_END"], f"{whose} and last_turn~=Duel.GetTurnCount()"
     if k == "summon":
@@ -2424,6 +2586,9 @@ def _event_lines(when, me, op):
             ["EVENT_DESTROYED"],
             f"eg:IsExists(function(c) return c:IsPreviousControler({player}) end,1,nil)",
         )
+    if k == "card_moves":
+        moved = relic_options.moved_lua(when, player)
+        return ["EVENT_MOVE"], f"eg:IsExists(function(c) return {moved} end,1,nil)"
     if k == "sent_to_gy":
         return [
             "EVENT_TO_GRAVE"
@@ -2529,9 +2694,18 @@ def check(effects: list):
             _check(block, "do")
         k, action_keys = effect["when"]["k"], {block["k"] for block in effect["do"]}
         if_keys = {block["k"] for block in effect.get("if", [])}
-        if if_keys & COSTS and k not in PROCEDURES:
+        costs = [block for block in effect.get("if", []) if _is_cost(block)]
+        if costs and k not in PROCEDURES and "you_choose" not in if_keys:
             raise ValueError(
-                'costs ("send ... to the GY", "pay ... LP"...) only go with "You can Special Summon"'
+                'costs ("send ... to the GY", "pay ... LP"...) go with "You can Special Summon" or "if you choose to"'
+            )
+        if k in PROCEDURES and any(_is_card(block) for block in costs):
+            raise ValueError(
+                '"You can Special Summon" takes only the relic costs, not a card\'s'
+            )
+        if k != "always" and any(_is_aura(block) for block in effect["do"]):
+            raise ValueError(
+                'an always-on block needs no "when" block: it applies while you own the relic'
             )
         if "redirect_attack" in action_keys and not (
             k == "attack_declared" and effect["when"].get("side") == "opponent"
@@ -2606,7 +2780,8 @@ def check(effects: list):
                 )
             continue
         if k == "always":
-            if action_keys - ALWAYS_ACTIONS:
+            auras = {block["k"] for block in effect["do"] if _is_aura(block)}
+            if action_keys - ALWAYS_ACTIONS - auras:
                 raise ValueError(
                     '"While you own this relic" only takes ATK and DEF changes, piercing, battle damage and shop blocks'
                 )
@@ -2639,19 +2814,32 @@ def check(effects: list):
                 )
                 raise ValueError(
                     f'"{_fill(CATALOGUE["do"][block["k"]]["text"], block)}" is always active, so it cannot follow '
-                    f'"{_fill(CATALOGUE["when"][k]["text"], effect["when"])}": take the "when" block away (the effect then '
+                    f'"{_part_text(effect["when"], "when")}": take the "when" block away (the effect then '
                     "applies while you own the relic), or write this effect in Lua"
                 )
             wrong_moment = action_keys & (CAMPAIGN_ACTIONS | set(PASSIVE_ACTIONS))
             if wrong_moment:
+                # Val on Discord, Dec 27: "gain_coins" and "that moment" said neither which block nor which moment.
+                block = next(b for b in effect["do"] if b["k"] in wrong_moment)
+                advice = (
+                    'use a "when" block from outside the duel (after you win or lose a duel, when you get this relic, '
+                    "when a shop opens)"
+                    if block["k"] in CAMPAIGN_ACTIONS
+                    else 'take the "when" block away: it then always applies'
+                )
                 raise ValueError(
-                    f'"{sorted(wrong_moment)[0]}" does not work at that moment'
+                    f'"{_part_text(block, "do")}" does not work with "{_part_text(effect["when"], "when")}": {advice}'
                 )
 
 
 def _always(b, conds, me, op) -> str:
     # Lua for one lasting action: a global field effect that stays registered for the whole duel while the conditions hold.
     k = b["k"]
+    if _is_aura(b):
+        import randomizer
+
+        holds = " and ".join(conds) or "true"
+        return f"Randomizer.RelicAura({randomizer._lua(_piece(b))},{me},function(e) return {holds} end)"
     cond = f"e:SetCondition(function() return {' and '.join(conds) or 'true'} end) "
     flt = _monster_filter(b.get("monster"))
     if k in STATS:
@@ -2699,7 +2887,7 @@ def _always(b, conds, me, op) -> str:
         target_range, flt2, sign = (
             ("LOCATION_MZONE,0", flt, 1)
             if k == "boost_atk_per"
-            else ("0,LOCATION_MZONE", "true", -1)
+            else ("0,LOCATION_MZONE", flt, -1)
         )
         return (
             f"do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_UPDATE_ATTACK) e:SetTargetRange({target_range}) "
@@ -2797,7 +2985,8 @@ def lua(effects, owner=0):
         # A coin toss or a die roll, after the picture (and the question): the actions only on heads / a high roll.
         toss = "".join(
             (
-                f"if Duel.TossCoin({me},1)~=COIN_HEADS then return end "
+                relic_options.coin_lua(block, me)
+                or f"if Duel.TossCoin({me},1)~=COIN_HEADS then return end "
                 if block["k"] == "coin_heads"
                 else f"if Duel.TossDice({me},1)<{block['n']} then return end "
             )
@@ -2816,12 +3005,16 @@ def lua(effects, owner=0):
             continue
         events, trigger = _event_lines(effect["when"], me, op)
         cond = " and ".join([trigger] + conditions)
-        actions = " ".join(_action(block, me, op) for block in effect["do"])
+        actions = relic_options.chain_lua(
+            effect["do"], [_action(block, me, op) for block in effect["do"]]
+        ).rstrip()
         if any(
             block["k"] in IT_ACTIONS or block["k"] == "foe_move"
             for block in effect["do"]
         ):
             player = me if effect["when"].get("side", "you") == "you" else op
+            if effect["when"].get("side") == "either":
+                player = "(it:GetFirst() and it:GetFirst():GetControler() or 0)"
             actions = f"local it={_it_group(effect['when'], me, op)} local it_side={player} local it_reset=RESET_EVENT|RESETS_STANDARD {actions}"
         roll = (
             f"if Duel.GetRandomNumber(1,100)>{chance} then return end "
@@ -2856,17 +3049,31 @@ def lua(effects, owner=0):
             if asks
             else ""
         )
-        if asks and effect["when"]["k"] in ("standby", "end_phase"):
+        costs = [block for block in effect.get("if", []) if _is_cost(block)]
+        if costs:
+            payable, paying = relic_options.cost_lua(costs, me, _cost)
+            skip += f"if not ({payable}) then declined=Duel.GetTurnCount() return end "
+            ask += paying
+        repeats = effect["when"]["k"] in ("standby", "end_phase") or (
+            effect["when"].get("phase") == "battle_end"
+        )
+        if asks and repeats:
             cond = f"declined~=Duel.GetTurnCount() and {cond}"
         # At most USES_PER_TURN times a turn: "When you draw: draw 1" or "When a card is sent to the GY: mill 1" would
         # otherwise feed itself until the duel runs out of memory.
         # "busy": an effect never triggers itself from inside its own action ("When your opponent draws: they draw 1"
         # made the duel engine stop with a recursive event).
+        many = any(
+            block["k"] == "once_per_duel" and relic_options.times(block) > 1
+            for block in effect.get("if", [])
+        )
         body = (
             f"local used,started,last_turn,uses,use_turn,busy,declined=false,false,-1,0,-1,false,-1 "
-            f"local function cond(e,tp,eg,ep,ev,re,r,rp) if busy or (use_turn==Duel.GetTurnCount() and uses>={USES_PER_TURN}) then return false end return {cond} end "
+            + ("local total=0 " if many else "")
+            + f"local function cond(e,tp,eg,ep,ev,re,r,rp) if busy or (use_turn==Duel.GetTurnCount() and uses>={USES_PER_TURN}) then return false end return {cond} end "
             f"local function op(e,tp,eg,ep,ev,re,r,rp) started=true "
             + (f"{skip}{roll}{show}{ask}" if ask else "")
+            + ("total=total+1 " if many else "")
             + f"used=true last_turn=Duel.GetTurnCount() "
             f"if use_turn~=last_turn then use_turn,uses=last_turn,0 end uses=uses+1 {'' if ask else roll + show}{toss}busy=true {actions} busy=false end "
         )
@@ -2877,7 +3084,9 @@ def lua(effects, owner=0):
         )
         out.append(f"do {body}{regs} {_forecast(effect, me, op)}end")
     # Card blocks run in the game's card library (Randomizer.RelicAct / RelicState).
-    if any(
+    if relic_options.needs_library(effects):
+        out.insert(0, relic_options.LOAD_LUA)
+    elif any(
         _is_card(block)
         for effect in effects
         for block in effect.get("if", []) + effect.get("do", [])
@@ -2913,7 +3122,9 @@ def _forecast(e, me, op) -> str:
         k not in FORECAST_HOW
         or e["when"].get("side", "you") != "you"
         or not stats
+        or e["when"].get("cards")
         or any(b["k"] == "chance" or b["k"] in ROLLS or _is_card(b) for b in ifs)
+        or any(_is_cost(b) or relic_options.times(b) > 1 for b in ifs)
     ):
         return ""
     atk, df = sum(s[0] * n for s, n in stats), sum(s[1] * n for s, n in stats)
@@ -2939,7 +3150,11 @@ def _forecast(e, me, op) -> str:
 # Each cost: (candidates filter on x, where, how it is paid). The summoned card c is never a cost.
 def _cost(b):
     k, n = b["k"], b.get("n", 1)
-    flt = _monster_filter(b.get("monster")).replace("c:", "x:")
+    monster = b.get("monster")
+    if isinstance(monster, dict):
+        flt = relic_options.filter_lua(monster, "x")
+    else:
+        flt = _monster_filter(monster).replace("c:", "x:")
     if k in ("cost_send", "cost_send_monster"):
         what = (
             f"x:IsCode({card_code(b['card'])})"
@@ -2963,7 +3178,12 @@ def _cost(b):
         )
     if k == "cost_discard":
         return (
-            "x:IsDiscardable(REASON_COST)",
+            "x:IsDiscardable(REASON_COST)"
+            + (
+                f" and {relic_options.filter_lua(b['cards'], 'x')}"
+                if b.get("cards")
+                else ""
+            ),
             "LOCATION_HAND",
             "Duel.SendtoGrave(g,REASON_COST|REASON_DISCARD)",
             "HINTMSG_DISCARD",
@@ -3148,9 +3368,16 @@ def catalogue():
         ]
         for part, blocks in CATALOGUE.items()
     }
+    auras = sorted(
+        CARD + key for key in card_blocks()["do"] if _is_aura({"k": CARD + key})
+    )
     return blocks_out | dict(
         cardActs=sorted(card_blocks()["do"]),
         cardConds=sorted(card_blocks()["if"]),
+        cardWhens=sorted(card_blocks().get("when", ())),
+        cardCosts=sorted(k for k in card_blocks()["if"] if _is_cost({"k": CARD + k})),
+        settings=relic_options.SETTINGS,
+        **relic_options.maker_tables(),
         procedures=sorted(PROCEDURES),
         races=sorted(RACE_CONST),
         attributes=ATTRIBUTES,
@@ -3161,9 +3388,9 @@ def catalogue():
         goneWhens=sorted(GONE_WHENS),
         fieldIt=sorted(FIELD_IT_ACTIONS),
         archetypes=sorted(_game_archetypes(), key=str.lower),
-        always=sorted(ALWAYS_ACTIONS),
+        always=sorted(ALWAYS_ACTIONS) + auras,
         campaignWhens=sorted(CAMPAIGN_WHENS),
         campaignActions=sorted(CAMPAIGN_ACTIONS),
-        continuousOnly=sorted(CONTINUOUS_ONLY - MOMENT_TOO),
+        continuousOnly=sorted(CONTINUOUS_ONLY - MOMENT_TOO) + auras,
         passive=sorted(PASSIVE_ACTIONS),
     )

@@ -294,6 +294,8 @@ export function installVectorBackgrounds(app, modal, settings = () => ({})) {
             : "duel-aurora";
       else if (page.matches(".duel")) kind = settings().duelScene || "duel";
       else if (page.matches(".title")) kind = "hex";
+      // The Gallery stands before a wall of hieroglyphs (user, 2026-12-26).
+      else if (page.matches(".gallery-screen")) kind = "duel-glyphs";
       // Watch CPU duel tournaments burn on the fire background (user, Dec 10).
       else if (
         page.matches(".boss,.cpu-tournament") ||

@@ -9,7 +9,8 @@
 //   POST /v1/survey, /v1/survey-50k, /v1/survey-150k, GET ...csv   survey answers (survey.mjs).
 // All of it lives in one Durable Object, class GlobalStats, namespace STATS, object 'global-v1' (AGENTS.md: these names must never change).
 // Storage keys: 'total', 'results', 'cpu:t0'..'cpu:t4', receipts 'rcpt:<slot>' (batch ids grouped by expiry, plus older 'batch:'/'expiry:' rows),
-// and migration markers 'migration:aggregate-v2', 'migration:cpu-seed-v1', 'migration:cpu-foreign-v1' (each runs once; never re-add them).
+// and migration markers 'migration:aggregate-v2', 'migration:cpu-seed-v1', 'migration:cpu-foreign-v1' (each runs once; never re-add them),
+// plus 'migration:cpu-resets' (ids of the tier-move resets of cpu-resets.mjs already done).
 const headers = {
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": "*",
@@ -60,6 +61,8 @@ const CPU = /^(\d{1,3}):([0-4]):(\d{1,3}):([wl])$/,
   MAX_CPU = 16,
   MAX_CPU_KEYS = 12000,
   cpuRow = (tier) => "cpu:t" + tier,
+  // Marker of the tier-move resets already done: {ids, lastAt, lastDuels}.
+  RESETS_DONE = "migration:cpu-resets",
   CPU_TIERS = [0, 1, 2, 3, 4];
 // POSTs per address per RATE_WINDOW ms, and addresses tracked at most.
 const POST_LIMIT = 30;
@@ -106,6 +109,7 @@ export { RequestMeter } from "../cloudflare/meter.mjs";
 import { adminAllowed, surveyFor } from "./survey.mjs";
 import cpuSeed from "./cpu-seed.mjs";
 import cpuForeign from "./cpu-foreign.mjs";
+import { resets as cpuResets } from "./cpu-resets.mjs";
 export { SurveyAnswers } from "./survey.mjs";
 // Requests per address per minute for every route (rateLimited in shared/official-build.mjs).
 const RATE_LIMIT = 60;
@@ -146,7 +150,13 @@ export default {
   },
 };
 export class GlobalStats {
-  constructor(ctx, env, seed = cpuSeed, foreign = cpuForeign) {
+  constructor(
+    ctx,
+    env,
+    seed = cpuSeed,
+    foreign = cpuForeign,
+    resets = cpuResets,
+  ) {
     this.ctx = ctx;
     this.tail = Promise.resolve();
     // In memory only: rates = per-address POST counter {n, until} (30 a minute); pending = uploads waiting for the next
@@ -234,6 +244,31 @@ export class GlobalStats {
           rows["migration:cpu-foreign-v1"] = {
             removedAt: new Date().toISOString(),
             duels: removed,
+          };
+        }
+        // Tier moves (user, 2026-12-27): an opponent's counts in the tier its deck moved into start again, once per reset
+        // id (cpu-resets.mjs), with the list of ids done written in the same transaction.
+        const done = new Set((await storage.get(RESETS_DONE))?.ids || []),
+          todo = (resets || []).filter((reset) => !done.has(reset.id));
+        if (todo.length) {
+          let removed = 0;
+          for (const { id, opponent, tier } of todo) {
+            const tally =
+              rows[cpuRow(tier)] || (await storage.get(cpuRow(tier)));
+            if (tally?.counts) {
+              for (const [key, count] of Object.entries(tally.counts))
+                if (key.split(":")[0] === String(opponent)) {
+                  removed += Number(count) || 0;
+                  delete tally.counts[key];
+                }
+              rows[cpuRow(tier)] = tally;
+            }
+            done.add(id);
+          }
+          rows[RESETS_DONE] = {
+            ids: [...done],
+            lastAt: new Date().toISOString(),
+            lastDuels: removed,
           };
         }
         if (Object.keys(rows).length) await storage.put(rows);

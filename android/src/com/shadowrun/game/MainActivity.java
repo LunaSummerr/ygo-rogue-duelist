@@ -20,6 +20,10 @@ public final class MainActivity extends Activity {
     // The WebView that shows the game; set to null in onDestroy.
     private WebView web;
     private DualScreenCompanion dualScreen;
+    // When the page's process last died (SystemClock.elapsedRealtime, 0 = never); static, so it survives recreate().
+    private static long lastPageCrash;
+    // A second crash this soon after a restart means restarting does not help: let Android close the app.
+    private static final long PAGE_CRASH_GAP_MS = 20000;
     // Request codes for startActivityForResult (any unique numbers); onActivityResult tells the answers apart. 4102
     // is used for both deck images and mod ZIPs (see pendingIsMod).
     private static final int SAVE_DECK_IMAGE = 4102;
@@ -109,7 +113,22 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onStart(){super.onStart();if(dualScreen!=null)dualScreen.start();}
     @Override protected void onStop(){if(dualScreen!=null)dualScreen.stop();super.onStop();}
-    @Override protected void onDestroy(){if(dualScreen!=null){dualScreen.destroy();dualScreen=null;}synchronized(this){pendingDeckImage=null;}if(web!=null){web.removeJavascriptInterface("ShadowNative");web.stopLoading();web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onDestroy(){synchronized(this){pendingDeckImage=null;}closeGame();super.onDestroy();}
+    // Lets go of the WebView and the second screen.
+    private void closeGame(){if(dualScreen!=null){dualScreen.destroy();dualScreen=null;}if(web!=null){web.removeJavascriptInterface("ShadowNative");web.stopLoading();web.destroy();web=null;}}
+    // The process that draws the page died (graphics driver crash, or Android took its memory). Without this Android
+    // closes the whole app; now the game starts again at the main menu, where the settings can be changed (user,
+    // 2026-12-28). Returns false to let the app close.
+    private boolean restartAfterPageCrash() {
+        final long now=android.os.SystemClock.elapsedRealtime();
+        final boolean again=lastPageCrash!=0 && now-lastPageCrash<PAGE_CRASH_GAP_MS;
+        lastPageCrash=now;
+        if(again || isFinishing())return false;
+        setContentView(new View(this));
+        closeGame();
+        recreate();
+        return true;
+    }
 
     // Made-up https host the game loads from. No network request is made for it: shouldInterceptRequest below answers
     // it from the APK's assets/web folder.
@@ -182,6 +201,7 @@ public final class MainActivity extends Activity {
         // Keeps the WebView on the bundled game: shouldOverrideUrlLoading decides what links may do and
         // shouldInterceptRequest serves the game's files from the APK.
         web.setWebViewClient(new WebViewClient() {
+            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) { return view!=web || restartAfterPageCrash(); }
             // Called when the page navigates somewhere. Returning false lets the WebView load our own address; any
             // other link is refused (true), except that a tapped link to a host in OUTSIDE_LINKS opens in the phone's
             // browser or app.
@@ -405,6 +425,11 @@ public final class MainActivity extends Activity {
             if(bytes==null)return null;
             final String base=(name==null?"Image":name.replaceAll("[^a-zA-Z0-9 _.()-]","_"));
             final String filename=base.substring(0,Math.min(90,base.length()))+".png";
+            return shareableFile(filename,bytes);
+        }
+
+        // Puts the bytes into the share folder, replacing the last shared file. Returns its address, or null on failure.
+        private Uri shareableFile(String filename,byte[] bytes) {
             final File folder=ShareImageProvider.directory(MainActivity.this);
             if(!folder.isDirectory() && !folder.mkdirs())return null;
             File[] old=folder.listFiles();
@@ -438,6 +463,23 @@ public final class MainActivity extends Activity {
                     send.setClipData(clip);
                     startActivity(android.content.Intent.createChooser(send,"Share image"));
                 }catch(RuntimeException e){exportNotice("Could not share the image. Please try again.");}
+            });
+            return true;
+        }
+
+        /** Called by replay-files.js: opens the share window with a replay file (gzip bytes as Base64, name ending in .ygoreplay). */
+        @JavascriptInterface public boolean shareReplay(String name,String base64) {
+            if(name==null || !name.matches("[A-Za-z0-9 _-]{1,105}\\.ygoreplay") || base64==null || base64.length()>4000000)return false;
+            final byte[] bytes;
+            try{bytes=android.util.Base64.decode(base64,android.util.Base64.DEFAULT);}catch(IllegalArgumentException e){return false;}
+            final Uri uri=shareableFile(name,bytes);
+            if(uri==null)return false;
+            runOnUiThread(() -> {
+                try{
+                    android.content.Intent send=new android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/octet-stream").putExtra(android.content.Intent.EXTRA_STREAM,uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    send.setClipData(android.content.ClipData.newUri(getContentResolver(),"Replay",uri));
+                    startActivity(android.content.Intent.createChooser(send,null));
+                }catch(RuntimeException e){exportNotice("Could not share the replay. Please try again.");}
             });
             return true;
         }
@@ -577,9 +619,9 @@ public final class MainActivity extends Activity {
     }
     // The phone's Back button or gesture is passed to the game (window.androidBack in mobile.js) instead of closing
     // the app; the game decides what Back does.
-    @Override public void onBackPressed() { web.evaluateJavascript("window.androidBack && window.androidBack()",null); }
+    @Override public void onBackPressed() { if(web!=null)web.evaluateJavascript("window.androidBack && window.androidBack()",null); }
     // App goes to the background: stop the game's audio (suspendAudio in mobile.js) and pause the WebView.
-    @Override protected void onPause() { web.evaluateJavascript("window.suspendAudio && window.suspendAudio()",null); web.onPause(); super.onPause(); }
+    @Override protected void onPause() { if(web!=null){web.evaluateJavascript("window.suspendAudio && window.suspendAudio()",null);web.onPause();} super.onPause(); }
     // Back in the foreground: resume the WebView and the game's audio (resumeAudio in mobile.js).
     @Override protected void onResume() { super.onResume(); if(web!=null){web.onResume();web.evaluateJavascript("window.resumeAudio && window.resumeAudio()",null);} }
 }

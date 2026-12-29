@@ -10,6 +10,7 @@ import content
 import passives
 import random_cards
 import storage
+import warm_up
 
 # Longest active playtime one finished duel may add to a run's "Run time" (seconds; a day).
 MAX_DUEL_PLAYTIME = 86400
@@ -94,6 +95,7 @@ def state():
         activeSlot=slot,
         profile=profile,
         settings=storage.settings(),
+        settingsDefaults=storage.default_settings(),
         achievements=achievement_model.entries(profile),
         randomCards=random_cards.client_key(run),
     )
@@ -179,6 +181,11 @@ def restartable(r, later: bool = False):
         and not r.get("secret_challenge")
         and r.get("history_mode") != "tag"
     )
+
+
+def warm(step):
+    """One idle slice of the finish caches (warm_up.py); python-core.js calls it between commands."""
+    return warm_up.step(step, run)
 
 
 def dispatch(raw):
@@ -459,6 +466,7 @@ def dispatch(raw):
         except Exception:
             traceback.print_exc()
         run, run_set_aside = restore_run()
+        warm_up.ready = True
         return init_state(run_set_aside)
     elif action == "select-slot":
         slot = int(value)
@@ -668,10 +676,13 @@ def dispatch(raw):
 
         if mod_hooks.master_rule(run):
             run["mobile_duel"]["rules"] = mod_hooks.master_rule(run)
-        # Shiny cards (user, 2026-12-19): 1 in 100 per duel, one card of the player's deck turns shiny for good.
+        # Shiny cards (user, 2026-12-19): 1 in 100 per duel, one card of the player's deck turns shiny for good (one of the
+        # card pool when the whole deck is shiny).
         p = storage.profile()
         shiny = storage.roll_shiny(
-            p, run["mobile_duel"]["deck"] + run["mobile_duel"]["extra"]
+            p,
+            run["mobile_duel"]["deck"] + run["mobile_duel"]["extra"],
+            run.get("pool") or [],
         )
         if shiny:
             storage.write(storage.ROOT / "profile.json", p)
@@ -714,10 +725,7 @@ def dispatch(raw):
             import secret_challenge
 
             run = secret_challenge.return_after_win(g, run)
-    elif action == "active-curses":
-        import challenge_levels
 
-        result = challenge_levels.active_modifiers(run or {})
     elif action == "peek-deck":
         import deck_view
 
@@ -825,7 +833,8 @@ def dispatch(raw):
         if (value or {}).get("kind") == "copycat_mirror":
             __import__("relics_dec10_b").choose(run, value)
         else:
-            relics_dec9b.choose(run, value)
+            # Reprint Order's pick returns its card's old and new text (relics_dec27.reprint).
+            result = relics_dec9b.choose(run, value)
     elif action == "settings":
         storage.write(storage.ROOT / "settings.json", value)
     elif action == "notices":
@@ -934,7 +943,6 @@ def dispatch(raw):
     else:
         raise ValueError("Unknown mobile action")
     if action in {
-        "active-curses",
         "peek-deck",
         "tag-view",
         "tag-receipt",

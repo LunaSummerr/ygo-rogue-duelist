@@ -18,14 +18,29 @@ OFFER_SIZE = 3  # shadow relics in one offer
 MIN_CHOICES = 6  # an offer needs at least this many eligible shadow relics
 
 
+# data/cursed-relics.json's `approved` list by (path, modified time, size): a duel's finish asked for it six times, each one
+# reading and parsing the whole file (perf, 2026-12-26).
+_approved_files = {}
+
+
+def _approved_in(path):
+    """The `approved` list of a cursed-relics.json file, read again only after the file changed; () without one."""
+    try:
+        info = path.stat()
+        stamp = (str(path), info.st_mtime_ns, info.st_size)
+    except OSError:
+        return ()
+    if stamp not in _approved_files:
+        _approved_files.clear()
+        _approved_files[stamp] = tuple(
+            json.loads(path.read_text(encoding="utf8")).get("approved", [])
+        )
+    return _approved_files[stamp]
+
+
 def approved():
     """Keys of the shadow relics that can be offered: data/cursed-relics.json's `approved` list plus mods' own."""
-    path = game_path.DATA / "cursed-relics.json"
-    base = (
-        tuple(json.loads(path.read_text(encoding="utf8")).get("approved", []))
-        if path.exists()
-        else ()
-    )
+    base = _approved_in(game_path.DATA / "cursed-relics.json")
     # Shadow relics a mod adds (mod_hooks.SHADOW_RELICS, user 2026-12-07) are offered with the game's.
     import mod_hooks
 
@@ -141,6 +156,8 @@ def choose(run: Run, key: str, rng: Rng = random):
         offer["extra_picks"] -= 1
     run["artifacts"].append(key)
     run.setdefault("cursed_artifacts", []).append(key)
+    # Millennium Puzzlebox's card copies (relics_dec26).
+    __import__("relics_dec26").settle(run)
     # Singleton Pact takes effect at once: extra copies leave the Deck (they stay owned).
     if key == "cursed_singleton_pact":
         ar.trim_to_copy_limit(run)
